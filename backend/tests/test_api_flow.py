@@ -158,7 +158,7 @@ def test_voice_note_flow(unlocked):
 
 def test_process_today_and_report(unlocked, fake_ai):
     client, state, _ = unlocked
-    client.patch("/api/settings", json={"extract_on_save": False})
+    client.patch("/api/settings", json={"extract_on_save": False, "example_generator": "off"})
     client.post("/api/entries", json={"text": "So tired today. I work as a nurse and I'm tired of night shifts."})
     client.post("/api/entries", json={"text": "Still tired, but the walk helped."})
     r = client.post("/api/daily/process").json()
@@ -195,10 +195,10 @@ def test_secret_entry_never_sent(unlocked, fake_ai):
     assert client.get("/api/entries").json()[0]["status"] == "processed"
 
 
-def test_settings_and_example_generator_default_off(unlocked):
+def test_settings_defaults_and_validation(unlocked):
     client, _, _ = unlocked
     s = client.get("/api/settings").json()
-    assert s["example_generator"] == "off" and "terms" in s["terms_note"].lower()
+    assert s["example_generator"] == "local" and "terms" in s["terms_note"].lower()
     assert s["spending_cap_eur"] == 1.0 and s["autolock_minutes"] == 15
     s = client.patch("/api/settings", json={"redaction_allowed": ["email", "bogus"], "avatar": {"name": "Momo"}}).json()
     assert s["redaction_allowed"] == ["email"] and s["avatar"]["name"] == "Momo"

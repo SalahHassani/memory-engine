@@ -15,9 +15,8 @@ from app.security.wipe import secure_delete_tree
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 DELETE_PHRASE = "DELETE EVERYTHING"
 TERMS_NOTE = (
-    "Anthropic's terms restrict using Claude outputs to train other AI models. Training-example "
-    "generation stays off until you have checked the terms and chosen: 'claude' (uses Claude), "
-    "'local' (a local open model via Ollama) or 'off'. Generation itself arrives in Phase 2."
+    "Anthropic's terms restrict using Claude outputs to train other AI models. "
+    "Read anthropic.com/legal before choosing this."
 )
 
 
@@ -39,6 +38,8 @@ class SettingsPatch(BaseModel):
     large_text: bool | None = None
     user_name: str | None = Field(default=None, max_length=100)
     extract_on_save: bool | None = None
+    ollama_model: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[\w.:/-]+$")
+    claude_generator_opt_in: bool | None = None
 
 
 class ApiKeyIn(BaseModel):
@@ -80,11 +81,31 @@ def get_settings(s=Depends(require_session), state=Depends(get_state)):
 @router.patch("")
 def patch_settings(body: SettingsPatch, s=Depends(require_session), state=Depends(get_state)):
     changes = body.model_dump(exclude_none=True)
+    if changes.get("example_generator") == "claude":
+        opted_in = changes.get("claude_generator_opt_in", s.store.get_settings().get("claude_generator_opt_in"))
+        if not opted_in:
+            raise HTTPException(400, "Tick the opt-in box first: " + TERMS_NOTE)
+    if changes.get("claude_generator_opt_in") is False and "example_generator" not in changes:
+        if s.store.get_settings().get("example_generator") == "claude":
+            changes["example_generator"] = "off"  # withdrawing consent stops Claude generation
     if "redaction_allowed" in changes:
         changes["redaction_allowed"] = [c for c in changes["redaction_allowed"] if c in CATEGORIES]
     if changes:
         s.store.set_settings(changes)
     return _view(s, state)
+
+
+@router.get("/generator")
+def generator_status(s=Depends(require_session)):
+    """Which generator is chosen and whether it can run (Ollama installed, model pulled)."""
+    st = s.store.get_settings()
+    return {
+        "example_generator": st["example_generator"],
+        "ollama_model": st["ollama_model"],
+        "claude_generator_opt_in": st["claude_generator_opt_in"],
+        "ollama": s.local_ai.status(st["ollama_model"]),
+        "terms_note": TERMS_NOTE,
+    }
 
 
 @router.put("/api-key")

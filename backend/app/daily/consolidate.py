@@ -67,7 +67,7 @@ def process_today(ctx) -> dict:
     # 5. Training examples (Phase 2). Off by default until the user checks the terms.
     gen = settings.get("example_generator", "off")
     steps["training_examples"] = {
-        "skipped": "example_generator is off" if gen == "off" else f"'{gen}' generator arrives in Phase 2"
+        "skipped": "example_generator is off" if gen == "off" else f"'{gen}' generation is not built yet"
     }
 
     # 6. Daily Growth Report.

@@ -169,6 +169,22 @@ const en = {
   'common.error': 'Something went wrong',
   'common.loading': 'Loading…',
   'common.close': 'Close',
+  'common.save': 'Save',
+  'settings.genIntro': 'Turns your entries into training examples for your own model later. You review every example.',
+  'settings.recommended': 'recommended',
+  'settings.genLocal': 'Local model (Ollama)',
+  'settings.genLocalHelp': 'Runs on this computer (CPU, 16 GB RAM is enough). Slower, fully private, no terms issue.',
+  'settings.genClaude': 'Claude',
+  'settings.genClaudeHelp':
+    'Better quality. Your entries are sent to Anthropic (after masking). Needs the opt-in below.',
+  'settings.genOff': 'Off',
+  'settings.genOptIn': "I have read Anthropic's terms and want to allow Claude as the generator",
+  'settings.ollama': 'Local model status',
+  'settings.ollamaMissing': 'Ollama is not running or not installed.',
+  'settings.ollamaNoModel': 'Ollama is running, but the model is not downloaded yet. Run:',
+  'settings.ollamaReady': 'Ollama {version} is running and {model} is ready.',
+  'settings.ollamaModel': 'Model',
+  'settings.ollamaCheck': 'Check again',
 }
 
 type Dict = Record<keyof typeof en, string>
@@ -341,6 +357,24 @@ const de: Partial<Dict> = {
   'common.error': 'Etwas ist schiefgelaufen',
   'common.loading': 'Lädt…',
   'common.close': 'Schließen',
+  'common.save': 'Speichern',
+  'settings.genIntro':
+    'Macht aus deinen Einträgen Trainingsbeispiele für dein eigenes Modell. Du prüfst jedes Beispiel.',
+  'settings.recommended': 'empfohlen',
+  'settings.genLocal': 'Lokales Modell (Ollama)',
+  'settings.genLocalHelp':
+    'Läuft auf diesem Computer (CPU, 16 GB RAM reichen). Langsamer, ganz privat, keine Nutzungsbedingungen-Frage.',
+  'settings.genClaude': 'Claude',
+  'settings.genClaudeHelp':
+    'Bessere Qualität. Deine Einträge gehen (maskiert) an Anthropic. Braucht die Zustimmung unten.',
+  'settings.genOff': 'Aus',
+  'settings.genOptIn': 'Ich habe die Bedingungen von Anthropic gelesen und erlaube Claude als Generator',
+  'settings.ollama': 'Status des lokalen Modells',
+  'settings.ollamaMissing': 'Ollama läuft nicht oder ist nicht installiert.',
+  'settings.ollamaNoModel': 'Ollama läuft, aber das Modell ist noch nicht geladen. Führe aus:',
+  'settings.ollamaReady': 'Ollama {version} läuft und {model} ist bereit.',
+  'settings.ollamaModel': 'Modell',
+  'settings.ollamaCheck': 'Erneut prüfen',
 }
 
 export type Key = keyof typeof en

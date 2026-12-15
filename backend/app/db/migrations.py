@@ -152,6 +152,11 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_jobs_status ON jobs(status, id);
     """,
+    # 3: Phase 2 step 2: 'local' becomes the generator default (owner's decision,
+    # 2026-12-15), also for installs that still had the old default 'off'.
+    """
+    UPDATE settings SET value = '"local"' WHERE key = 'example_generator' AND value = '"off"';
+    """,
 ]
 
 
