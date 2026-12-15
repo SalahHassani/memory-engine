@@ -62,6 +62,21 @@ All notable changes to this project are documented here. The format follows
   `manifest.json` to `~/.memory-engine/exports/`, encrypted by default; plain export needs
   a confirmation. Edited examples count twice in `train.jsonl`. `make open-export` opens an
   encrypted export.
+- Phase 1 improvements (spec section 8):
+  - Change passphrase (Settings) with a strength meter, also at setup. The keys are now
+    wrapped by the passphrase, so a change re-wraps them and no data is re-encrypted.
+  - Recovery kit: optional printable recovery code at setup or in Settings; "Forgot your
+    passphrase?" on the unlock screen unlocks with it and sets a new passphrase.
+  - Weekly backup reminder on Home and "Last backup: X days ago" in Settings.
+  - Correct a memory from chat ("that's wrong, I actually…"): the twin proposes the change
+    and it is applied only after you confirm.
+  - Hybrid retrieval: keyword search (SQLite FTS5) plus vector search, fused by rank, with
+    a recency boost. "Memories used" chips show what kind of memory each one is.
+  - Cost dashboard (Settings → Costs): euros and tokens per day and month, by feature.
+  - Offline mode: if Claude can't be reached, the chat answers with the local Ollama model
+    and shows an "offline, lower quality" badge (can be turned off).
+  - Accessibility: keyboard shortcuts everywhere ("g" + letter for each screen, "/" for the
+    text box, "?" for the list), translated skip link, focusable main area.
 
 ### Changed
 - The Twin Score replaces the Phase 1 maturity score on the avatar ring, the Growth screen
@@ -76,6 +91,7 @@ All notable changes to this project are documented here. The format follows
 - Backend code formatted with ruff; mypy runs clean.
 
 ### Fixed
+- Review and Twin Test could miss a key pressed right after a new card appeared.
 - German text now gets German roles from English facts ("meine Schwester", not "mein sister").
 - `.gitignore`'s `dataset/` rule also hid the `backend/app/dataset/` code package; it is now
   excluded from that rule (real dataset files stay ignored).

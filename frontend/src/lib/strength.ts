@@ -35,7 +35,7 @@ export function passphraseStrength(p: string): Strength {
   if ([...p].some((ch) => ch.charCodeAt(0) > 127)) pool += 30
   let bits = p.length * Math.log2(Math.max(pool, 2))
   const lower = p.toLowerCase()
-  if (COMMON.some((w) => lower.includes(w))) bits -= 20
+  if (COMMON.some((w) => lower.includes(w))) bits = Math.min(bits - 20, 30)
   if (/(.)\1{2,}/.test(p)) bits -= 10 // aaa
   if (/(0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef)/i.test(p)) bits -= 10
   const unique = new Set(p).size

@@ -68,17 +68,19 @@ export default function App() {
               {t(`nav.${p}` as Key)}
             </a>
           ))}
-          <button
-            className="btn ml-auto text-sm"
-            onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
-            aria-label={t('shortcuts.title')}
-            title={t('shortcuts.title')}
-          >
-            ⌨️
-          </button>
-          <button className="btn text-sm" onClick={() => lock()} aria-label={t('nav.lock')}>
-            🔒 {t('nav.lock')}
-          </button>
+          <div className="ml-auto flex gap-1">
+            <button
+              className="btn text-sm"
+              onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
+              aria-label={t('shortcuts.title')}
+              title={t('shortcuts.title')}
+            >
+              ?
+            </button>
+            <button className="btn text-sm" onClick={() => lock()} aria-label={t('nav.lock')}>
+              🔒 {t('nav.lock')}
+            </button>
+          </div>
         </nav>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 w-full max-w-5xl mx-auto p-4 focus:outline-none">
