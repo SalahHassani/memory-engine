@@ -1,4 +1,5 @@
 """Daily Growth Report + twin maturity score (basic version)."""
+
 from __future__ import annotations
 
 import re
@@ -16,7 +17,13 @@ INSIGHT_TEXT = {
     "en": "You mentioned feeling {feeling} {n} times this week.",
     "de": "Du hast diese Woche {n}-mal erwähnt, dass du dich {feeling_de} fühlst.",
 }
-FEELING_DE = {"tired": "müde", "stressed": "gestresst", "happy": "glücklich", "anxious": "ängstlich", "lonely": "einsam"}
+FEELING_DE = {
+    "tired": "müde",
+    "stressed": "gestresst",
+    "happy": "glücklich",
+    "anxious": "ängstlich",
+    "lonely": "einsam",
+}
 
 
 def streak(store, today: str) -> int:
@@ -49,7 +56,12 @@ def maturity(store, style: dict | None, streak_days: int) -> dict:
 def insight(store, today: str, language: str) -> str | None:
     since = (date.fromisoformat(today) - timedelta(days=6)).isoformat()
     texts = [r["text"] for r in store.q("SELECT text FROM entries WHERE date(created_at,'localtime') >= ?", (since,))]
-    texts += [r["content"] for r in store.q("SELECT content FROM messages WHERE role='user' AND date(created_at,'localtime') >= ?", (since,))]
+    texts += [
+        r["content"]
+        for r in store.q(
+            "SELECT content FROM messages WHERE role='user' AND date(created_at,'localtime') >= ?", (since,)
+        )
+    ]
     blob = "\n".join(texts).lower()
     counts = {k: len(re.findall(rx, blob)) for k, rx in FEELINGS.items()}
     feeling, n = max(counts.items(), key=lambda kv: kv[1])
@@ -60,10 +72,15 @@ def insight(store, today: str, language: str) -> str | None:
 
 
 def build_report(store, today: str, language: str = "en") -> dict:
-    new_facts = store.q("SELECT id, subject, relation, object, confidence, status FROM facts "
-                        "WHERE date(created_at,'localtime') = ? AND status='suggested' ORDER BY id", (today,))
+    new_facts = store.q(
+        "SELECT id, subject, relation, object, confidence, status FROM facts "
+        "WHERE date(created_at,'localtime') = ? AND status='suggested' ORDER BY id",
+        (today,),
+    )
     entries_today = store.one("SELECT COUNT(*) c FROM entries WHERE date(created_at,'localtime') = ?", (today,))["c"]
-    ex_today = store.one("SELECT COUNT(*) c FROM training_examples WHERE date(created_at,'localtime') = ?", (today,))["c"]
+    ex_today = store.one("SELECT COUNT(*) c FROM training_examples WHERE date(created_at,'localtime') = ?", (today,))[
+        "c"
+    ]
     ex_total = store.one("SELECT COUNT(*) c FROM training_examples")["c"]
     s = streak(store, today)
     style = store.latest_style()

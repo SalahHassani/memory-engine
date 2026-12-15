@@ -1,5 +1,6 @@
 """Passphrase -> keys. Argon2id derives a master key; HKDF splits it into
 independent sub-keys (database, media vault, backups)."""
+
 from __future__ import annotations
 
 import json
@@ -24,7 +25,7 @@ class KdfParams:
     version: int = 1
 
     @classmethod
-    def new(cls, **overrides) -> "KdfParams":
+    def new(cls, **overrides) -> KdfParams:
         return cls(salt_hex=secrets.token_hex(16), **overrides)
 
 
@@ -45,8 +46,9 @@ def derive_master_key(passphrase: str, params: KdfParams) -> bytearray:
 
 def subkey(master: bytes | bytearray, purpose: str) -> bytearray:
     return bytearray(
-        HKDF(algorithm=hashes.SHA256(), length=KEY_LEN, salt=None,
-             info=f"memory-engine/{purpose}".encode()).derive(bytes(master))
+        HKDF(algorithm=hashes.SHA256(), length=KEY_LEN, salt=None, info=f"memory-engine/{purpose}".encode()).derive(
+            bytes(master)
+        )
     )
 
 

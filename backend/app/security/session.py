@@ -1,5 +1,6 @@
 """App state: locked/unlocked. While unlocked we hold the derived keys, the open
 database and a session token; locking closes everything and wipes the keys."""
+
 from __future__ import annotations
 
 import hmac
@@ -122,7 +123,8 @@ class AppState:
         try:
             conn = open_encrypted(self.config.db_path, db_key)
         except WrongKeyError:
-            wipe(db_key); wipe(media_key)
+            wipe(db_key)
+            wipe(media_key)
             raise
         migrate(conn)
         store = Store(conn)

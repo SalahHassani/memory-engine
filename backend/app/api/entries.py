@@ -13,7 +13,16 @@ from app.memory.facts import extract_entry
 router = APIRouter(prefix="/api", tags=["entries"])
 log = logging.getLogger(__name__)
 MAX_AUDIO = 50 * 1024 * 1024
-AUDIO_TYPES = {"audio/webm", "audio/ogg", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4", "audio/aac", "video/webm"}
+AUDIO_TYPES = {
+    "audio/webm",
+    "audio/ogg",
+    "audio/wav",
+    "audio/x-wav",
+    "audio/mpeg",
+    "audio/mp4",
+    "audio/aac",
+    "video/webm",
+}
 
 
 class EntryIn(BaseModel):
@@ -115,7 +124,7 @@ def learn_now(eid: int, s=Depends(require_session)):
     try:
         return extract_entry(s.store, s.ai, s.retriever, s.config, e)
     except AIError as exc:
-        raise HTTPException(402 if "cap" in str(exc) else 503, str(exc))
+        raise HTTPException(402 if "cap" in str(exc) else 503, str(exc)) from exc
 
 
 @router.get("/search")

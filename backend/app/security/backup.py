@@ -5,6 +5,7 @@ The archive holds the (already encrypted) database, the key-derivation params an
 the encrypted vault. The outer layer is encrypted with a fresh key derived from
 your passphrase, so the file is useless without it.
 """
+
 from __future__ import annotations
 
 import io

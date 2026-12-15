@@ -1,6 +1,7 @@
 """Local text embeddings. The real model (multilingual-e5-small, CPU) needs the
 `ml` extra; without it a simple hashing embedder keeps search working (lexical
 rather than semantic) and the UI shows a notice."""
+
 from __future__ import annotations
 
 import hashlib

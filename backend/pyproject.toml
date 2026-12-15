@@ -32,6 +32,9 @@ dev = [
     "pytest==9.2.0",
     "httpx==0.29.0",
     "pip-audit==2.10.1",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.7",
+    "mypy==2.4.1",
 ]
 
 # CPU-only PyTorch (no multi-GB CUDA download; no GPU needed in Phase 1).
@@ -49,3 +52,23 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008"]  # long lines: formatter; B008: FastAPI Depends()
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B017"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_ignores = true
+
+[tool.coverage.run]
+source = ["app"]

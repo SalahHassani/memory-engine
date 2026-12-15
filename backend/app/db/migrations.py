@@ -1,4 +1,5 @@
 """Numbered schema migrations, tracked with PRAGMA user_version."""
+
 from __future__ import annotations
 
 MIGRATIONS: list[str] = [

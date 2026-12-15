@@ -1,5 +1,6 @@
 """Memory retrieval for chat turns and search. Secret items are never returned,
 so they can never be placed into an AI request."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,7 +8,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Memory:
-    id: str            # "fact:12", "entry:3", "episode:7"
+    id: str  # "fact:12", "entry:3", "episode:7"
     kind: str
     text: str
     date: str | None
@@ -49,15 +50,27 @@ class Retriever:
         """Embed anything that has no vector yet or one from another model."""
         n = 0
         model = self.embedder.name
-        for e in self.store.q("SELECT e.* FROM entries e LEFT JOIN embeddings m ON m.owner_kind='entry' AND m.owner_id=e.id "
-                              "WHERE (m.id IS NULL OR m.model != ?) AND e.text != ''", (model,)):
-            self.index_entry(e); n += 1
-        for f in self.store.q("SELECT f.* FROM facts f LEFT JOIN embeddings m ON m.owner_kind='fact' AND m.owner_id=f.id "
-                              "WHERE m.id IS NULL OR m.model != ?", (model,)):
-            self.index_fact(f); n += 1
-        for ep in self.store.q("SELECT p.* FROM episodes p LEFT JOIN embeddings m ON m.owner_kind='episode' AND m.owner_id=p.id "
-                               "WHERE m.id IS NULL OR m.model != ?", (model,)):
-            self.index_episode(ep["id"], ep["summary"]); n += 1
+        for e in self.store.q(
+            "SELECT e.* FROM entries e LEFT JOIN embeddings m ON m.owner_kind='entry' AND m.owner_id=e.id "
+            "WHERE (m.id IS NULL OR m.model != ?) AND e.text != ''",
+            (model,),
+        ):
+            self.index_entry(e)
+            n += 1
+        for f in self.store.q(
+            "SELECT f.* FROM facts f LEFT JOIN embeddings m ON m.owner_kind='fact' AND m.owner_id=f.id "
+            "WHERE m.id IS NULL OR m.model != ?",
+            (model,),
+        ):
+            self.index_fact(f)
+            n += 1
+        for ep in self.store.q(
+            "SELECT p.* FROM episodes p LEFT JOIN embeddings m ON m.owner_kind='episode' AND m.owner_id=p.id "
+            "WHERE m.id IS NULL OR m.model != ?",
+            (model,),
+        ):
+            self.index_episode(ep["id"], ep["summary"])
+            n += 1
         return n
 
     # ---- lookup -----------------------------------------------------------
@@ -68,8 +81,15 @@ class Retriever:
                 return None
             if f["sensitivity"] == "secret" and not include_secret:
                 return None
-            return Memory(f"fact:{oid}", "fact", fact_text(f), f["valid_from"] or f["created_at"][:10],
-                          f["source_entry_id"], score, f["status"] == "confirmed")
+            return Memory(
+                f"fact:{oid}",
+                "fact",
+                fact_text(f),
+                f["valid_from"] or f["created_at"][:10],
+                f["source_entry_id"],
+                score,
+                f["status"] == "confirmed",
+            )
         if kind == "entry":
             e = self.store.get_entry(oid)
             if not e or (e["sensitivity"] == "secret" and not include_secret):
@@ -82,7 +102,9 @@ class Retriever:
             return Memory(f"episode:{oid}", "episode", p["summary"], p["happened_on"], p["entry_id"], score, True)
         return None
 
-    def search(self, query: str, kinds=("entry", "fact", "episode"), k: int = 10, include_secret: bool = False) -> list[Memory]:
+    def search(
+        self, query: str, kinds=("entry", "fact", "episode"), k: int = 10, include_secret: bool = False
+    ) -> list[Memory]:
         if not query.strip():
             return []
         qv = self.embedder.embed([query], kind="query")[0]
@@ -102,14 +124,16 @@ class Retriever:
         for m in self.search(message, k=8):
             picked.setdefault(m.id, m)
         for p in self.store.recent_episodes(3):
-            m = self._load("episode", p["id"], 0.0, False)
-            if m:
-                picked.setdefault(m.id, m)
-        for f in self.store.q("SELECT id FROM facts WHERE status='confirmed' AND sensitivity != 'secret' "
-                              "ORDER BY confidence DESC, updated_at DESC LIMIT 12"):
-            m = self._load("fact", f["id"], 0.0, False)
-            if m:
-                picked.setdefault(m.id, m)
+            ep = self._load("episode", p["id"], 0.0, False)
+            if ep:
+                picked.setdefault(ep.id, ep)
+        for f in self.store.q(
+            "SELECT id FROM facts WHERE status='confirmed' AND sensitivity != 'secret' "
+            "ORDER BY confidence DESC, updated_at DESC LIMIT 12"
+        ):
+            fm = self._load("fact", f["id"], 0.0, False)
+            if fm:
+                picked.setdefault(fm.id, fm)
         out, used = [], 0
         for m in picked.values():
             text = m.text if len(m.text) <= 600 else m.text[:600] + "…"

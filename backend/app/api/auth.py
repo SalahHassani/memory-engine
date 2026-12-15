@@ -42,7 +42,7 @@ def setup(body: SetupIn, response: Response, state: AppState = Depends(get_state
     try:
         s = state.setup(body.passphrase)
     except AlreadyInitialized:
-        raise HTTPException(409, "Already set up. Unlock instead.")
+        raise HTTPException(409, "Already set up. Unlock instead.") from None
     s.store.set_settings({"language": body.language, "user_name": body.user_name.strip()})
     s.store.save_style(empty_style())
     key_error = None
@@ -60,9 +60,9 @@ def unlock(body: UnlockIn, response: Response, state: AppState = Depends(get_sta
     try:
         s = state.unlock(body.passphrase)
     except NotInitialized:
-        raise HTTPException(409, "Not set up yet.")
+        raise HTTPException(409, "Not set up yet.") from None
     except WrongKeyError:
-        raise HTTPException(401, "Wrong passphrase.")
+        raise HTTPException(401, "Wrong passphrase.") from None
     set_session_cookie(response, s.token)
     return _session_payload(state, s)
 

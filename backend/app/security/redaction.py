@@ -5,6 +5,7 @@ stays local and placeholders in the model's reply are restored on this machine.
 One Redactor instance is used per AI request so the same value always gets the
 same placeholder across the system prompt, memories and messages.
 """
+
 from __future__ import annotations
 
 import re
@@ -12,8 +13,13 @@ from dataclasses import dataclass, field
 
 CATEGORIES = ("iban", "card", "password", "tax_id", "email", "phone", "address")
 LABELS = {
-    "iban": "IBAN", "card": "CARD", "password": "PASSWORD", "tax_id": "TAX_ID",
-    "email": "EMAIL", "phone": "PHONE", "address": "ADDRESS",
+    "iban": "IBAN",
+    "card": "CARD",
+    "password": "PASSWORD",
+    "tax_id": "TAX_ID",
+    "email": "EMAIL",
+    "phone": "PHONE",
+    "address": "ADDRESS",
 }
 
 
@@ -46,24 +52,47 @@ _STREET_SUFFIX = r"(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer
 _RULES: list[tuple[str, re.Pattern, int, object]] = [
     ("iban", re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b"), 0, _iban_ok),
     ("card", re.compile(r"\b\d(?:[ -]?\d){12,18}\b"), 0, _luhn_ok),
-    ("password", re.compile(
-        r"(?i)\b(?:password|passwort|kennwort|passcode|pwd|pin)\b\s*(?:is|ist|lautet|=|:)?\s*[\"']?([^\s\"',;]{3,})"),
-        1, None),
-    ("tax_id", re.compile(r"\b(?:DE\d{9}|\d{3}-\d{2}-\d{4}|\d{2,3}/\d{3,4}/\d{4,5}|\d{2} ?\d{3} ?\d{3} ?\d{3})\b"), 0, None),
+    (
+        "password",
+        re.compile(
+            r"(?i)\b(?:password|passwort|kennwort|passcode|pwd|pin)\b\s*(?:is|ist|lautet|=|:)?\s*[\"']?([^\s\"',;]{3,})"
+        ),
+        1,
+        None,
+    ),
+    (
+        "tax_id",
+        re.compile(r"\b(?:DE\d{9}|\d{3}-\d{2}-\d{4}|\d{2,3}/\d{3,4}/\d{4,5}|\d{2} ?\d{3} ?\d{3} ?\d{3})\b"),
+        0,
+        None,
+    ),
     ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), 0, None),
-    ("phone", re.compile(r"(?<![\w/])(?:\+|00)\d{1,3}[\s\-/]?(?:\(0\)\s?)?\d(?:[\s\-/]?\d){5,13}\b"
-                         r"|(?<![\w/])0\d{2,5}[\s\-/]?\d(?:[\s\-]?\d){4,10}\b"), 0, None),
-    ("address", re.compile(
-        rf"(?i)\b[A-ZÄÖÜa-zäöüß][\wäöüß\-]*{_STREET_SUFFIX}\s+\d+\s?[a-z]?\b"
-        rf"|\b[A-ZÄÖÜa-zäöüß][\wäöüß\-]*\s(?:Straße|Strasse|Weg|Allee|Platz|Gasse|Ring)\s+\d+\s?[a-z]?\b"
-        r"|\b\d{1,5}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St\.|Avenue|Ave\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Boulevard|Blvd\.?)"
-        r"|\b\d{5}\s+[A-ZÄÖÜ][a-zäöüß]+(?:\s(?:am|an der)\s[A-ZÄÖÜ][a-zäöüß]+)?\b"), 0, None),
+    (
+        "phone",
+        re.compile(
+            r"(?<![\w/])(?:\+|00)\d{1,3}[\s\-/]?(?:\(0\)\s?)?\d(?:[\s\-/]?\d){5,13}\b"
+            r"|(?<![\w/])0\d{2,5}[\s\-/]?\d(?:[\s\-]?\d){4,10}\b"
+        ),
+        0,
+        None,
+    ),
+    (
+        "address",
+        re.compile(
+            rf"(?i)\b[A-ZÄÖÜa-zäöüß][\wäöüß\-]*{_STREET_SUFFIX}\s+\d+\s?[a-z]?\b"
+            rf"|\b[A-ZÄÖÜa-zäöüß][\wäöüß\-]*\s(?:Straße|Strasse|Weg|Allee|Platz|Gasse|Ring)\s+\d+\s?[a-z]?\b"
+            r"|\b\d{1,5}\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St\.|Avenue|Ave\.?|Road|Rd\.?|Lane|Ln\.?|Drive|Dr\.?|Boulevard|Blvd\.?)"
+            r"|\b\d{5}\s+[A-ZÄÖÜ][a-zäöüß]+(?:\s(?:am|an der)\s[A-ZÄÖÜ][a-zäöüß]+)?\b"
+        ),
+        0,
+        None,
+    ),
 ]
 
 # Public help lines used in our own prompts; never masked.
 PUBLIC_VALUES = {"0800 111 0 111", "0800 111 0 222", "112"}
 
-_PLACEHOLDER = re.compile(r"\[(?:%s)_\d+\]" % "|".join(LABELS.values()))
+_PLACEHOLDER = re.compile(r"\[(?:" + "|".join(LABELS.values()) + r")_\d+\]")
 
 
 @dataclass

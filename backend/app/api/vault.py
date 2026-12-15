@@ -33,8 +33,9 @@ def get_media(media_id: str, s=Depends(require_session)):
     m = s.store.get_media(media_id)
     if not m:
         raise HTTPException(404)
-    return Response(s.vault.get(media_id), media_type=m["mime"] or "application/octet-stream",
-                    headers={"Cache-Control": "no-store"})
+    return Response(
+        s.vault.get(media_id), media_type=m["mime"] or "application/octet-stream", headers={"Cache-Control": "no-store"}
+    )
 
 
 @router.delete("/{media_id}")

@@ -1,4 +1,5 @@
 """FastAPI app. Listens on 127.0.0.1 only; strict CSP; no third-party anything."""
+
 from __future__ import annotations
 
 import asyncio
@@ -19,9 +20,11 @@ from app.speech.transcribe import WhisperTranscriber
 
 log = logging.getLogger("memory_engine")
 LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "[::1]", "::1"}
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-       "media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; "
-       "frame-ancestors 'none'; form-action 'self'")
+CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; "
+    "frame-ancestors 'none'; form-action 'self'"
+)
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 
@@ -33,9 +36,11 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
     config = config or load_config()
     assert_localhost(config.host)
     if state is None:
-        state = AppState(config,
-                         embedder_factory=lambda: make_embedder(config.embedding_model, config.embedding_dim),
-                         transcriber_factory=lambda: WhisperTranscriber(config.whisper_model))
+        state = AppState(
+            config,
+            embedder_factory=lambda: make_embedder(config.embedding_model, config.embedding_dim),
+            transcriber_factory=lambda: WhisperTranscriber(config.whisper_model),
+        )
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -99,8 +104,9 @@ def run() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     config = load_config()
     host = assert_localhost(config.host)
-    uvicorn.run(create_app(config), host=host, port=config.port, log_level="info",
-                server_header=False, proxy_headers=False)
+    uvicorn.run(
+        create_app(config), host=host, port=config.port, log_level="info", server_header=False, proxy_headers=False
+    )
 
 
 if __name__ == "__main__":

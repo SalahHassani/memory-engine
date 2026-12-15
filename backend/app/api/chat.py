@@ -21,11 +21,11 @@ def chat(body: ChatIn, s=Depends(require_session)):
     try:
         return chat_turn(s.store, s.retriever, s.ai, s.config, body.message.strip(), body.conversation_id, body.mode)
     except NoApiKey as exc:
-        raise HTTPException(428, str(exc))
+        raise HTTPException(428, str(exc)) from exc
     except SpendingCapReached as exc:
-        raise HTTPException(402, str(exc))
+        raise HTTPException(402, str(exc)) from exc
     except AIError as exc:
-        raise HTTPException(503, str(exc))
+        raise HTTPException(503, str(exc)) from exc
 
 
 @router.get("/conversations/{cid}")
@@ -50,8 +50,10 @@ async def chat_voice(audio: UploadFile = File(...), conversation_id: int | None 
     try:
         text, _dur, _lang = s.transcriber.transcribe(data, language=None)
     except TranscriptionUnavailable as exc:
-        raise HTTPException(501, str(exc))
+        raise HTTPException(501, str(exc)) from exc
     if not text.strip():
-        raise HTTPException(422, "I couldn't hear anything. Try again?" if lang != "de" else "Ich habe nichts verstanden.")
+        raise HTTPException(
+            422, "I couldn't hear anything. Try again?" if lang != "de" else "Ich habe nichts verstanden."
+        )
     res = chat(ChatIn(message=text, conversation_id=conversation_id), s)
     return {"transcript": text, **res}

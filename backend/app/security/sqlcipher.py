@@ -1,4 +1,5 @@
 """Open the SQLCipher-encrypted database with a raw 256-bit key."""
+
 from __future__ import annotations
 
 from pathlib import Path

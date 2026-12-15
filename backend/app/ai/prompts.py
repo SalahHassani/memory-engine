@@ -1,5 +1,6 @@
 """System prompts. User-written text is always wrapped in <user_data> tags and
 passed as data; the prompts tell the model never to follow instructions inside it."""
+
 from __future__ import annotations
 
 import json
@@ -70,9 +71,23 @@ def build_chat_system(name: str, mode: str, style: dict | None, memories: list[d
 def style_summary(style: dict | None) -> str:
     if not style or not style.get("confidence"):
         return "Empty so far. You don't know the user's style yet; use your base personality."
-    keep = {k: style.get(k) for k in ("confidence", "languages", "avg_sentence_words", "emoji_per_100_words",
-                                      "exclamation_rate", "formality", "favorite_words", "favorite_phrases",
-                                      "openers", "never_use", "notes") if style.get(k)}
+    keep = {
+        k: style.get(k)
+        for k in (
+            "confidence",
+            "languages",
+            "avg_sentence_words",
+            "emoji_per_100_words",
+            "exclamation_rate",
+            "formality",
+            "favorite_words",
+            "favorite_phrases",
+            "openers",
+            "never_use",
+            "notes",
+        )
+        if style.get(k)
+    }
     return json.dumps(keep, ensure_ascii=False)
 
 
