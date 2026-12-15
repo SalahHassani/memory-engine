@@ -76,31 +76,54 @@ export type SettingsView = Settings & {
 }
 
 export type Entry = {
-  id: number; created_at: string; kind: string; text: string; mood: string | null
-  media_id: string | null; status: string; sensitivity: string
+  id: number
+  created_at: string
+  kind: string
+  text: string
+  mood: string | null
+  media_id: string | null
+  status: string
+  sensitivity: string
 }
 
 export type Fact = {
-  id: number; subject: string; relation: string; object: string; topic: string; confidence: number
-  status: 'suggested' | 'confirmed' | 'rejected' | 'outdated'; sensitivity: string
-  source_entry_id: number | null; valid_from: string | null; valid_to: string | null
-  created_at: string; updated_at: string
+  id: number
+  subject: string
+  relation: string
+  object: string
+  topic: string
+  confidence: number
+  status: 'suggested' | 'confirmed' | 'rejected' | 'outdated'
+  sensitivity: string
+  source_entry_id: number | null
+  valid_from: string | null
+  valid_to: string | null
+  created_at: string
+  updated_at: string
   source?: { id: number; created_at: string; text: string } | null
 }
 
 export type MemoryRef = { id: string; kind: string; text: string; date: string | null; source_entry_id: number | null }
 
 export type ChatReply = {
-  conversation_id: number; reply: string; mood: Mood; used_memories: MemoryRef[]
-  help: { title: string; lines: string[] } | null; transcript?: string
+  conversation_id: number
+  reply: string
+  mood: Mood
+  used_memories: MemoryRef[]
+  help: { title: string; lines: string[] } | null
+  transcript?: string
 }
 
 export type Mood = 'neutral' | 'happy' | 'curious' | 'concerned'
 
 export type Report = {
-  day: string; learned_count: number
+  day: string
+  learned_count: number
   new_facts: { id: number; subject: string; relation: string; object: string; confidence: number; status: string }[]
-  entries_today: number; training_examples: { today: number; total: number; milestone: number }
-  streak_days: number; maturity: { score: number; parts: Record<string, number> }
-  next_milestone: string; insight: string | null
+  entries_today: number
+  training_examples: { today: number; total: number; milestone: number }
+  streak_days: number
+  maturity: { score: number; parts: Record<string, number> }
+  next_milestone: string
+  insight: string | null
 }

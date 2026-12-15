@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, ApiError, type ChatReply, type MemoryRef, type Mood, type Report } from '../lib/api'
+import { api, ApiError, type ChatReply, type MemoryRef, type Mood, type Report, type Settings } from '../lib/api'
 import { useApp } from '../lib/app'
 import { Recorder } from '../lib/recorder'
 import { speak, stopSpeaking, ttsSupported } from '../lib/tts'
@@ -27,27 +27,39 @@ export function Home() {
   const voiceOn = !!settings?.voice_replies && ttsSupported()
 
   useEffect(() => {
-    api.get<Report>('/api/daily/today').then((r) => setMaturity(r.maturity.score)).catch(() => {})
+    api
+      .get<Report>('/api/daily/today')
+      .then((r) => setMaturity(r.maturity.score))
+      .catch(() => {})
     return () => stopSpeaking()
   }, [])
 
-  const handleReply = useCallback((r: ChatReply) => {
-    setConv(r.conversation_id)
-    setTurns((ts) => [...ts, ...(r.transcript ? [{ role: 'user' as const, text: r.transcript }] : []),
-      { role: 'assistant', text: r.reply, memories: r.used_memories }])
-    setMood(r.mood)
-    setHelp(r.help)
-    if (voiceOn) {
-      setActivity('speaking')
-      speak(r.reply, lang, setMouth, () => setActivity('idle'))
-    } else setActivity('idle')
-  }, [voiceOn, lang])
+  const handleReply = useCallback(
+    (r: ChatReply) => {
+      setConv(r.conversation_id)
+      setTurns((ts) => [
+        ...ts,
+        ...(r.transcript ? [{ role: 'user' as const, text: r.transcript }] : []),
+        { role: 'assistant', text: r.reply, memories: r.used_memories },
+      ])
+      setMood(r.mood)
+      setHelp(r.help)
+      if (voiceOn) {
+        setActivity('speaking')
+        speak(r.reply, lang, setMouth, () => setActivity('idle'))
+      } else setActivity('idle')
+    },
+    [voiceOn, lang],
+  )
 
-  const fail = (err: unknown) => {
-    setActivity('idle')
-    setMood('concerned')
-    setError(err instanceof ApiError && err.status === 428 ? t('home.noKey') : (err as Error).message)
-  }
+  const fail = useCallback(
+    (err: unknown) => {
+      setActivity('idle')
+      setMood('concerned')
+      setError(err instanceof ApiError && err.status === 428 ? t('home.noKey') : (err as Error).message)
+    },
+    [t],
+  )
 
   async function send(e?: FormEvent) {
     e?.preventDefault()
@@ -92,23 +104,35 @@ export function Home() {
     } catch (err) {
       fail(err)
     }
-  }, [conv, handleReply])
+  }, [conv, handleReply, fail])
 
   // Space bar push-to-talk when not typing in a field.
   useEffect(() => {
-    const typing = (el: EventTarget | null) => el instanceof HTMLElement && /INPUT|TEXTAREA|SELECT|BUTTON/.test(el.tagName)
+    const typing = (el: EventTarget | null) =>
+      el instanceof HTMLElement && /INPUT|TEXTAREA|SELECT|BUTTON/.test(el.tagName)
     const down = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.repeat && !typing(e.target)) { e.preventDefault(); startTalk() }
+      if (e.code === 'Space' && !e.repeat && !typing(e.target)) {
+        e.preventDefault()
+        startTalk()
+      }
     }
-    const up = (e: KeyboardEvent) => { if (e.code === 'Space' && !typing(e.target)) { e.preventDefault(); endTalk() } }
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !typing(e.target)) {
+        e.preventDefault()
+        endTalk()
+      }
+    }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up) }
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
   }, [startTalk, endTalk])
 
   async function toggleVoice() {
     if (!settings) return
-    const s = await api.patch<any>('/api/settings', { voice_replies: !settings.voice_replies })
+    const s = await api.patch<Settings>('/api/settings', { voice_replies: !settings.voice_replies })
     setSettings(s)
   }
 
@@ -125,27 +149,46 @@ export function Home() {
             <option disabled>{t('home.futureSoon')}</option>
           </select>
         </label>
-        <span className="chip" title={t('home.growth')}>🌱 {t('home.growth')} {maturity}/100</span>
+        <span className="chip" title={t('home.growth')}>
+          🌱 {t('home.growth')} {maturity}/100
+        </span>
         {ttsSupported() && (
-          <button className="chip" onClick={toggleVoice} aria-pressed={voiceOn}>{voiceOn ? '🔊 ' + t('home.voiceOn') : '🔇 ' + t('home.voiceOff')}</button>
+          <button className="chip" onClick={toggleVoice} aria-pressed={voiceOn}>
+            {voiceOn ? '🔊 ' + t('home.voiceOn') : '🔇 ' + t('home.voiceOff')}
+          </button>
         )}
       </div>
 
-      <Avatar state={state} mouthOpen={mouth} color={avatar?.color} accent={avatar?.accent} shape={avatar?.shape}
-        maturity={maturity} name={avatar?.name} />
+      <Avatar
+        state={state}
+        mouthOpen={mouth}
+        color={avatar?.color}
+        accent={avatar?.accent}
+        shape={avatar?.shape}
+        maturity={maturity}
+        name={avatar?.name}
+      />
 
       {/* Captions for everything spoken */}
       <div className="min-h-16 max-w-xl text-center" aria-live="polite">
         {activity === 'listening' && <p className="muted">{t('home.listening')}</p>}
         {activity === 'thinking' && <p className="muted">{t('home.thinking')}</p>}
         {activity !== 'listening' && activity !== 'thinking' && (
-          <p className="text-lg leading-relaxed">{last ? last.text : !hasApiKey ? t('home.noKey') : t('home.greeting')}</p>
+          <p className="text-lg leading-relaxed">
+            {last ? last.text : !hasApiKey ? t('home.noKey') : t('home.greeting')}
+          </p>
         )}
         {last?.memories && last.memories.length > 0 && activity === 'idle' && (
           <div className="mt-2 flex flex-wrap gap-1 justify-center" aria-label={t('home.memoriesUsed')}>
             {last.memories.map((m) => (
-              <button key={m.id} className="chip hover:bg-black/5" onClick={() => setSource(m)} title={t('home.source')}>
-                📎 {m.text.slice(0, 40)}{m.text.length > 40 ? '…' : ''}
+              <button
+                key={m.id}
+                className="chip hover:bg-black/5"
+                onClick={() => setSource(m)}
+                title={t('home.source')}
+              >
+                📎 {m.text.slice(0, 40)}
+                {m.text.length > 40 ? '…' : ''}
               </button>
             ))}
           </div>
@@ -154,27 +197,62 @@ export function Home() {
 
       {source && (
         <div className="card max-w-xl w-full text-sm" role="dialog" aria-label={t('home.source')}>
-          <div className="flex justify-between"><strong>{t('home.source')} · {source.date}</strong>
-            <button className="underline" onClick={() => setSource(null)}>{t('common.close')}</button></div>
+          <div className="flex justify-between">
+            <strong>
+              {t('home.source')} · {source.date}
+            </strong>
+            <button className="underline" onClick={() => setSource(null)}>
+              {t('common.close')}
+            </button>
+          </div>
           <p className="mt-1 whitespace-pre-wrap">{source.text}</p>
-          {source.source_entry_id && <a className="underline text-xs" href="#/journal">→ {t('nav.journal')} #{source.source_entry_id}</a>}
+          {source.source_entry_id && (
+            <a className="underline text-xs" href="#/journal">
+              → {t('nav.journal')} #{source.source_entry_id}
+            </a>
+          )}
         </div>
       )}
       {help && <HelpCard help={help} />}
-      {error && <p role="alert" className="text-red-600 text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="text-red-600 text-sm">
+          {error}
+        </p>
+      )}
 
       <form onSubmit={send} className="w-full max-w-xl flex gap-2">
-        <label className="sr-only" htmlFor="chat-input">{t('home.placeholder')}</label>
-        <input id="chat-input" className="input" value={input} onChange={(e) => setInput(e.target.value)}
-          placeholder={t('home.placeholder')} autoComplete="off" maxLength={20000} />
-        <button className="btn btn-primary" disabled={!input.trim() || activity === 'thinking'}>{t('home.send')}</button>
+        <label className="sr-only" htmlFor="chat-input">
+          {t('home.placeholder')}
+        </label>
+        <input
+          id="chat-input"
+          className="input"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={t('home.placeholder')}
+          autoComplete="off"
+          maxLength={20000}
+        />
+        <button className="btn btn-primary" disabled={!input.trim() || activity === 'thinking'}>
+          {t('home.send')}
+        </button>
       </form>
       <button
         className={`btn !rounded-full !px-6 !py-3 ${activity === 'listening' ? 'ring-4 ring-indigo-300' : ''}`}
-        onPointerDown={startTalk} onPointerUp={endTalk} onPointerLeave={endTalk}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.repeat) startTalk() }} onKeyUp={(e) => { if (e.key === 'Enter') endTalk() }}
-        aria-label={t('home.hold')} disabled={!Recorder.supported()}
-      >🎙️ {t('home.hold')}</button>
+        onPointerDown={startTalk}
+        onPointerUp={endTalk}
+        onPointerLeave={endTalk}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.repeat) startTalk()
+        }}
+        onKeyUp={(e) => {
+          if (e.key === 'Enter') endTalk()
+        }}
+        aria-label={t('home.hold')}
+        disabled={!Recorder.supported()}
+      >
+        🎙️ {t('home.hold')}
+      </button>
       <p className="text-xs muted">{t('home.holdHint')}</p>
 
       {turns.length > 1 && (
@@ -183,7 +261,11 @@ export function Home() {
           <ol className="mt-2 space-y-2">
             {turns.map((x, i) => (
               <li key={i} className={x.role === 'user' ? 'text-right' : ''}>
-                <span className={`inline-block rounded-2xl px-3 py-2 ${x.role === 'user' ? 'bg-indigo-100 dark:bg-indigo-900' : 'bg-[var(--color-card)] border border-[var(--color-line)]'}`}>{x.text}</span>
+                <span
+                  className={`inline-block rounded-2xl px-3 py-2 ${x.role === 'user' ? 'bg-indigo-100 dark:bg-indigo-900' : 'bg-[var(--color-card)] border border-[var(--color-line)]'}`}
+                >
+                  {x.text}
+                </span>
               </li>
             ))}
           </ol>

@@ -29,7 +29,10 @@ describe('api client', () => {
   })
 
   it('raises ApiError with the server detail', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: 'cap reached' }), { status: 402 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ detail: 'cap reached' }), { status: 402 })),
+    )
     await expect(api.post('/api/chat', { message: 'x' })).rejects.toEqual(new ApiError(402, 'cap reached'))
   })
 })

@@ -2,7 +2,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api, setCsrf, type Settings } from './api'
 import { translate, type Key, type Lang } from './i18n'
 
-type Status = { initialized: boolean; unlocked: boolean; csrf?: string; settings?: Settings; has_api_key?: boolean }
+export type Status = {
+  initialized: boolean
+  unlocked: boolean
+  csrf?: string
+  settings?: Settings
+  has_api_key?: boolean
+}
 
 type Ctx = {
   status: Status | null
@@ -31,15 +37,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('me.lang', l) // UI language only; no personal data in localStorage
   }, [])
 
-  const onUnlocked = useCallback((s: Status) => {
-    if (s.csrf) setCsrf(s.csrf)
-    if (s.settings) {
-      setSettings(s.settings)
-      setLang(s.settings.language)
-    }
-    setHasApiKey(!!s.has_api_key)
-    setStatus({ initialized: true, unlocked: true })
-  }, [setLang])
+  const onUnlocked = useCallback(
+    (s: Status) => {
+      if (s.csrf) setCsrf(s.csrf)
+      if (s.settings) {
+        setSettings(s.settings)
+        setLang(s.settings.language)
+      }
+      setHasApiKey(!!s.has_api_key)
+      setStatus({ initialized: true, unlocked: true })
+    },
+    [setLang],
+  )
 
   const refresh = useCallback(async () => {
     const s = await api.get<Status>('/api/auth/status')
@@ -71,11 +80,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle('large-text', !!settings?.large_text)
   }, [lang, settings?.large_text])
 
-  const value = useMemo<Ctx>(() => ({
-    status, settings, hasApiKey, lang,
-    t: (k, vars) => translate(lang, k, vars),
-    refresh, onUnlocked, setSettings, setHasApiKey, setLang, lock,
-  }), [status, settings, hasApiKey, lang, refresh, onUnlocked, setLang, lock])
+  const value = useMemo<Ctx>(
+    () => ({
+      status,
+      settings,
+      hasApiKey,
+      lang,
+      t: (k, vars) => translate(lang, k, vars),
+      refresh,
+      onUnlocked,
+      setSettings,
+      setHasApiKey,
+      setLang,
+      lock,
+    }),
+    [status, settings, hasApiKey, lang, refresh, onUnlocked, setLang, lock],
+  )
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>
 }

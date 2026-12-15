@@ -6,7 +6,9 @@ export class Recorder {
   private stream: MediaStream | null = null
 
   static supported(): boolean {
-    return typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
+    return (
+      typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined'
+    )
   }
 
   get recording(): boolean {
@@ -14,8 +16,12 @@ export class Recorder {
   }
 
   async start(): Promise<void> {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
-    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported(m))
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
+    })
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) =>
+      MediaRecorder.isTypeSupported(m),
+    )
     this.rec = new MediaRecorder(this.stream, mime ? { mimeType: mime } : undefined)
     this.chunks = []
     this.rec.ondataavailable = (e) => e.data.size && this.chunks.push(e.data)
