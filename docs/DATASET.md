@@ -1,7 +1,5 @@
 # Dataset
 
-> Skeleton (Phase 2 step 0). Completed as the dataset steps land.
-
 ## Format
 One JSON object per line (chat format used by Unsloth, Axolotl, LLaMA-Factory):
 

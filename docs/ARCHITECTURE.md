@@ -1,7 +1,5 @@
 # Architecture
 
-> Skeleton (Phase 2 step 0). Completed in step 10.
-
 ```
  Browser UI (Vite/React, 127.0.0.1:5173 or :8765)
         │  same-origin JSON API, HttpOnly session cookie + CSRF header
