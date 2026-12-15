@@ -144,6 +144,8 @@ def test_parsing_runs_in_a_separate_process():
     assert parse_isolated("whatsapp", files, "Alex Beispiel") == parse("whatsapp", files, "Alex Beispiel")
     with pytest.raises(ImportFormatError):
         parse_isolated("whatsapp", [("x.bin", b"\x00\x01")])
+    with pytest.raises(ImportFormatError, match="too long"):
+        parse_isolated("whatsapp", files, timeout=0.001)  # a parser that hangs is killed
 
 
 # ---- only my own words become answers --------------------------------------------
