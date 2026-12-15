@@ -1,0 +1,51 @@
+[project]
+name = "memory-engine"
+version = "0.1.0"
+description = "Private, local-first digital twin (Phase 1)"
+readme = "../README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi==0.168.1",
+    "uvicorn==0.57.0",
+    "python-multipart==0.0.34",
+    "pydantic==2.14.4",
+    "sqlcipher3-binary==0.6.0",
+    "sqlite-vec==0.1.9",
+    "numpy==2.5.5",
+    "anthropic==2.21.0",
+    "keyring==25.7.0",
+    "argon2-cffi==25.1.0",
+    "cryptography==51.0.1",
+]
+
+[project.optional-dependencies]
+# Local AI models. Large downloads (PyTorch CPU build, Whisper, embedding model),
+# so they are an extra: `make setup` installs them; the test suite does not need them.
+ml = [
+    "sentence-transformers==6.3.0",
+    "faster-whisper==1.2.1",
+    "torch==2.15.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "httpx==0.29.0",
+    "pip-audit==2.10.1",
+]
+
+# CPU-only PyTorch (no multi-GB CUDA download; no GPU needed in Phase 1).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

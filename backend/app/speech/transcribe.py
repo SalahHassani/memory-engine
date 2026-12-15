@@ -1,0 +1,48 @@
+"""Local speech-to-text with faster-whisper (CPU, int8). Audio is decrypted into
+memory only and handed to the decoder as a stream, so no plaintext copy is
+written to disk."""
+from __future__ import annotations
+
+import io
+import logging
+import threading
+
+log = logging.getLogger(__name__)
+
+
+class TranscriptionUnavailable(RuntimeError):
+    pass
+
+
+class WhisperTranscriber:
+    def __init__(self, model_size: str = "small"):
+        self.model_size = model_size
+        self._model = None
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def available() -> bool:
+        try:
+            import faster_whisper  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def _load(self):
+        with self._lock:
+            if self._model is None:
+                try:
+                    from faster_whisper import WhisperModel
+                except ImportError as exc:
+                    raise TranscriptionUnavailable(
+                        "Local transcription isn't installed. Run `make setup` (installs the ml extra)."
+                    ) from exc
+                self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
+        return self._model
+
+    def transcribe(self, audio: bytes, language: str | None = None) -> tuple[str, float, str]:
+        """Returns (text, duration_seconds, detected_language)."""
+        model = self._load()
+        segments, info = model.transcribe(io.BytesIO(audio), language=language, vad_filter=True, beam_size=5)
+        text = " ".join(s.text.strip() for s in segments).strip()
+        return text, float(info.duration or 0.0), info.language

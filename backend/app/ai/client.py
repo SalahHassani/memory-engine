@@ -1,0 +1,158 @@
+"""The only door to the internet. Every AI call goes through AIClient.complete, which:
+1. checks the daily spending cap,
+2. runs the redaction filter over everything being sent,
+3. saves the exact (redacted) payload to the local "what was sent" log,
+4. calls the Anthropic API,
+5. records tokens and cost, and restores placeholders locally.
+"""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from app.security.redaction import Redactor
+
+from .cost import estimate_cost_eur, request_cost_eur
+
+
+class AIError(Exception):
+    """Something went wrong talking to the AI; message is safe to show the user."""
+
+
+class SpendingCapReached(AIError):
+    pass
+
+
+class NoApiKey(AIError):
+    pass
+
+
+@dataclass
+class AIResult:
+    text: str                     # restored text (placeholders replaced locally)
+    data: Any = None              # parsed JSON, restored
+    log_id: int | None = None
+    cost_eur: float = 0.0
+    redaction_counts: dict = field(default_factory=dict)
+
+
+def _restore_obj(obj, redactor: Redactor):
+    if isinstance(obj, str):
+        return redactor.restore(obj)
+    if isinstance(obj, list):
+        return [_restore_obj(x, redactor) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _restore_obj(v, redactor) for k, v in obj.items()}
+    return obj
+
+
+def parse_json_text(text: str) -> Any:
+    """Tolerant JSON parse: strips code fences and surrounding prose."""
+    t = text.strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t, flags=re.S)
+    try:
+        return json.loads(t)
+    except json.JSONDecodeError:
+        start, end = t.find("{"), t.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(t[start : end + 1])
+        raise
+
+
+class AIClient:
+    def __init__(self, store, config, api_key_getter: Callable[[], str | None], transport=None):
+        self.store = store
+        self.config = config
+        self.api_key_getter = api_key_getter
+        self._transport = transport  # tests inject a fake with .create(**kwargs)
+        self._client = None
+
+    def _messages_api(self):
+        if self._transport is not None:
+            return self._transport
+        key = self.api_key_getter()
+        if not key:
+            raise NoApiKey("No Anthropic API key yet. Add one in Settings.")
+        if self._client is None or getattr(self, "_key", None) != key:
+            import anthropic
+
+            self._client = anthropic.Anthropic(api_key=key, max_retries=2, timeout=120.0)
+            self._key = key
+        return self._client.messages
+
+    def complete(self, *, task: str, model: str, system: str, messages: list[dict],
+                 schema: dict | None = None, max_tokens: int = 4000, effort: str = "low") -> AIResult:
+        settings = self.store.get_settings()
+        cap = float(settings.get("spending_cap_eur", 1.0))
+        spent = self.store.spend_today_eur()
+        redactor = Redactor(allowed=frozenset(settings.get("redaction_allowed", [])))
+        red_system = redactor.redact(system)
+        red_messages = [{"role": m["role"], "content": redactor.redact(m["content"])} for m in messages]
+        payload_chars = len(red_system) + sum(len(m["content"]) for m in red_messages)
+        estimate = estimate_cost_eur(self.config, model, payload_chars, expected_output_tokens=600)
+        if spent + estimate > cap:
+            raise SpendingCapReached(
+                f"Today's AI spending cap (€{cap:.2f}) is reached (spent €{spent:.3f}). "
+                "You can raise it in Settings, or continue tomorrow."
+            )
+        api = self._messages_api()
+        kwargs: dict[str, Any] = dict(model=model, max_tokens=max_tokens, system=red_system,
+                                      messages=red_messages, output_config={"effort": effort})
+        if schema:
+            kwargs["output_config"]["format"] = {"type": "json_schema", "schema": schema}
+        log_id = self.store.log_ai_request(
+            timestamp=_now(), task=task, model=model,
+            redacted_payload=json.dumps({"system": red_system, "messages": red_messages}, ensure_ascii=False),
+            status="sending", redaction_counts=json.dumps(redactor.counts),
+        )
+        try:
+            resp = api.create(**kwargs)
+        except Exception as exc:  # map SDK errors to friendly messages
+            msg = _friendly_error(exc)
+            self.store.update_ai_request(log_id, status="error", response_text=msg)
+            raise AIError(msg) from exc
+
+        usage = getattr(resp, "usage", None)
+        in_tok = int(getattr(usage, "input_tokens", 0) or 0) + int(getattr(usage, "cache_read_input_tokens", 0) or 0) \
+            + int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+        out_tok = int(getattr(usage, "output_tokens", 0) or 0)
+        cost = request_cost_eur(self.config, model, in_tok, out_tok)
+        stop = getattr(resp, "stop_reason", None)
+        raw = "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text")
+        status = "ok" if stop != "refusal" else "refused"
+        self.store.update_ai_request(log_id, status=status, response_text=raw,
+                                     input_tokens=in_tok, output_tokens=out_tok, cost_eur=cost)
+        if stop == "refusal":
+            raise AIError("The AI declined to answer this one.")
+        data = None
+        if schema:
+            try:
+                data = _restore_obj(parse_json_text(raw), redactor)
+            except (json.JSONDecodeError, ValueError):
+                data = None
+        return AIResult(text=redactor.restore(raw), data=data, log_id=log_id, cost_eur=cost,
+                        redaction_counts=redactor.counts)
+
+
+def _now() -> str:
+    from app.db.store import now_iso
+
+    return now_iso()
+
+
+def _friendly_error(exc: Exception) -> str:
+    try:
+        import anthropic
+    except ImportError:  # pragma: no cover
+        return str(exc)
+    if isinstance(exc, anthropic.AuthenticationError):
+        return "The Anthropic API key was rejected. Check it in Settings."
+    if isinstance(exc, anthropic.RateLimitError):
+        return "The AI service is busy (rate limit). Try again in a minute."
+    if isinstance(exc, anthropic.APIConnectionError):
+        return "Couldn't reach the AI service. Are you offline?"
+    if isinstance(exc, anthropic.APIStatusError):
+        return f"The AI service returned an error ({exc.status_code})."
+    return f"AI call failed: {exc.__class__.__name__}"

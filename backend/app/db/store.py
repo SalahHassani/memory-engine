@@ -1,0 +1,238 @@
+"""Data access for the encrypted database. Every change goes through here so it
+can be written to the audit log."""
+from __future__ import annotations
+
+import json
+import threading
+from datetime import datetime, timezone
+from typing import Any, Iterable
+
+DEFAULT_SETTINGS: dict[str, Any] = {
+    "language": "en",
+    "spending_cap_eur": 1.0,
+    "autolock_minutes": 15,
+    "example_generator": "off",  # claude | local | off (spec section 9: off until terms checked)
+    "redaction_allowed": [],      # categories the user allows to be sent unmasked
+    "voice_replies": True,
+    "avatar": {"name": "Doppel", "color": "#7c9cff", "accent": "#ffb4a2", "shape": "blob"},
+    "large_text": False,
+    "user_name": "",
+    "extract_on_save": True,  # learn facts right after an entry is saved (else only on "Process today")
+}
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def today_local() -> str:
+    return datetime.now().astimezone().date().isoformat()
+
+
+def _row(r) -> dict | None:
+    return dict(r) if r is not None else None
+
+
+class Store:
+    def __init__(self, conn):
+        self.conn = conn
+        self.lock = threading.RLock()
+
+    # ---- low level -------------------------------------------------------
+    def q(self, sql: str, params: Iterable = ()) -> list[dict]:
+        with self.lock:
+            return [dict(r) for r in self.conn.execute(sql, tuple(params)).fetchall()]
+
+    def one(self, sql: str, params: Iterable = ()) -> dict | None:
+        with self.lock:
+            return _row(self.conn.execute(sql, tuple(params)).fetchone())
+
+    def x(self, sql: str, params: Iterable = ()) -> int:
+        with self.lock:
+            cur = self.conn.execute(sql, tuple(params))
+            return cur.lastrowid
+
+    def audit(self, action: str, target: str | None = None, details: Any = None, actor: str = "user") -> None:
+        self.x(
+            "INSERT INTO audit_log (timestamp, actor, action, target, details) VALUES (?,?,?,?,?)",
+            (now_iso(), actor, action, target, json.dumps(details, ensure_ascii=False) if details is not None else None),
+        )
+
+    # ---- settings ----------------------------------------------------------
+    def get_settings(self) -> dict:
+        out = json.loads(json.dumps(DEFAULT_SETTINGS))
+        for r in self.q("SELECT key, value FROM settings"):
+            out[r["key"]] = json.loads(r["value"])
+        return out
+
+    def set_settings(self, changes: dict) -> dict:
+        allowed = set(DEFAULT_SETTINGS)
+        for k, v in changes.items():
+            if k not in allowed:
+                raise KeyError(k)
+            self.x("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                   (k, json.dumps(v, ensure_ascii=False)))
+        self.audit("settings.update", details=changes)
+        return self.get_settings()
+
+    # ---- media ------------------------------------------------------------
+    def add_media(self, media_id: str, kind: str, path: str, sha256: str, mime: str | None, duration: float | None = None):
+        self.x("INSERT INTO media (id, kind, path, sha256, duration, mime, created_at) VALUES (?,?,?,?,?,?,?)",
+               (media_id, kind, path, sha256, duration, mime, now_iso()))
+        self.audit("media.add", media_id, {"kind": kind})
+
+    def list_media(self) -> list[dict]:
+        return self.q("SELECT m.*, e.id AS entry_id FROM media m LEFT JOIN entries e ON e.media_id = m.id ORDER BY m.created_at DESC")
+
+    def get_media(self, media_id: str) -> dict | None:
+        return self.one("SELECT * FROM media WHERE id=?", (media_id,))
+
+    def delete_media(self, media_id: str) -> None:
+        self.x("DELETE FROM media WHERE id=?", (media_id,))
+        self.audit("media.delete", media_id)
+
+    # ---- entries ----------------------------------------------------------
+    def add_entry(self, kind: str, text: str = "", media_id: str | None = None, status: str = "new",
+                  created_at: str | None = None, sensitivity: str = "normal", actor: str = "user") -> dict:
+        eid = self.x(
+            "INSERT INTO entries (created_at, kind, text, media_id, status, sensitivity) VALUES (?,?,?,?,?,?)",
+            (created_at or now_iso(), kind, text, media_id, status, sensitivity),
+        )
+        self.audit("entry.add", f"entry:{eid}", {"kind": kind}, actor=actor)
+        return self.get_entry(eid)
+
+    def get_entry(self, eid: int) -> dict | None:
+        return self.one("SELECT * FROM entries WHERE id=?", (eid,))
+
+    def list_entries(self, day_from: str | None = None, day_to: str | None = None, limit: int = 200) -> list[dict]:
+        sql, params = "SELECT * FROM entries WHERE 1=1", []
+        if day_from:
+            sql += " AND date(created_at, 'localtime') >= ?"; params.append(day_from)
+        if day_to:
+            sql += " AND date(created_at, 'localtime') <= ?"; params.append(day_to)
+        sql += " ORDER BY created_at DESC LIMIT ?"; params.append(limit)
+        return self.q(sql, params)
+
+    def update_entry(self, eid: int, actor: str = "user", **fields) -> dict | None:
+        allowed = {"text", "mood", "status", "sensitivity"}
+        sets = {k: v for k, v in fields.items() if k in allowed}
+        if sets:
+            self.x(f"UPDATE entries SET {', '.join(f'{k}=?' for k in sets)} WHERE id=?", (*sets.values(), eid))
+            self.audit("entry.update", f"entry:{eid}", sorted(sets), actor=actor)
+        return self.get_entry(eid)
+
+    def delete_entry(self, eid: int) -> None:
+        self.x("DELETE FROM embeddings WHERE owner_kind='entry' AND owner_id=?", (eid,))
+        self.x("DELETE FROM entries WHERE id=?", (eid,))
+        self.audit("entry.delete", f"entry:{eid}")
+
+    # ---- facts --------------------------------------------------------------
+    def add_fact(self, subject: str, relation: str, obj: str, *, topic: str = "other", confidence: float = 0.5,
+                 status: str = "suggested", sensitivity: str = "normal", source_entry_id: int | None = None,
+                 valid_from: str | None = None, actor: str = "system") -> dict:
+        ts = now_iso()
+        fid = self.x(
+            """INSERT INTO facts (subject, relation, object, topic, confidence, status, sensitivity,
+               source_entry_id, valid_from, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            (subject, relation, obj, topic, confidence, status, sensitivity, source_entry_id, valid_from, ts, ts),
+        )
+        self.x("INSERT INTO fact_history (fact_id, changed_at, change, new_value) VALUES (?,?,?,?)",
+               (fid, ts, "created", json.dumps({"subject": subject, "relation": relation, "object": obj, "status": status})))
+        self.audit("fact.add", f"fact:{fid}", {"status": status}, actor=actor)
+        return self.get_fact(fid)
+
+    def get_fact(self, fid: int) -> dict | None:
+        return self.one("SELECT * FROM facts WHERE id=?", (fid,))
+
+    def list_facts(self, status: str | None = None, include_rejected: bool = False) -> list[dict]:
+        sql, params = "SELECT * FROM facts WHERE 1=1", []
+        if status:
+            sql += " AND status=?"; params.append(status)
+        elif not include_rejected:
+            sql += " AND status != 'rejected'"
+        return self.q(sql + " ORDER BY topic, updated_at DESC", params)
+
+    def update_fact(self, fid: int, actor: str = "user", note: str | None = None, **fields) -> dict | None:
+        allowed = {"subject", "relation", "object", "topic", "confidence", "status", "sensitivity", "valid_to"}
+        sets = {k: v for k, v in fields.items() if k in allowed}
+        old = self.get_fact(fid)
+        if not old or not sets:
+            return old
+        ts = now_iso()
+        self.x(f"UPDATE facts SET {', '.join(f'{k}=?' for k in sets)}, updated_at=? WHERE id=?",
+               (*sets.values(), ts, fid))
+        change = f"status:{sets['status']}" if "status" in sets else "edited"
+        self.x("INSERT INTO fact_history (fact_id, changed_at, change, old_value, new_value, note) VALUES (?,?,?,?,?,?)",
+               (fid, ts, change, json.dumps({k: old[k] for k in sets}, ensure_ascii=False),
+                json.dumps(sets, ensure_ascii=False), note))
+        self.audit("fact.update", f"fact:{fid}", sets, actor=actor)
+        return self.get_fact(fid)
+
+    def delete_fact(self, fid: int) -> None:
+        self.x("DELETE FROM embeddings WHERE owner_kind='fact' AND owner_id=?", (fid,))
+        self.x("DELETE FROM facts WHERE id=?", (fid,))
+        self.audit("fact.delete", f"fact:{fid}")
+
+    def fact_history(self, fid: int) -> list[dict]:
+        return self.q("SELECT * FROM fact_history WHERE fact_id=? ORDER BY changed_at, id", (fid,))
+
+    # ---- episodes ---------------------------------------------------------
+    def add_episode(self, entry_id: int | None, happened_on: str, summary: str, sensitivity: str = "normal") -> int:
+        return self.x("INSERT INTO episodes (entry_id, happened_on, summary, sensitivity, created_at) VALUES (?,?,?,?,?)",
+                      (entry_id, happened_on, summary, sensitivity, now_iso()))
+
+    def recent_episodes(self, limit: int = 5) -> list[dict]:
+        return self.q("SELECT * FROM episodes WHERE sensitivity != 'secret' ORDER BY happened_on DESC, id DESC LIMIT ?", (limit,))
+
+    # ---- conversations ------------------------------------------------------
+    def new_conversation(self, mode: str = "companion") -> int:
+        return self.x("INSERT INTO conversations (started_at, mode) VALUES (?, ?)", (now_iso(), mode))
+
+    def add_message(self, conv_id: int, role: str, content: str, mode: str = "companion",
+                    mood: str | None = None, used_memory_ids: list | None = None) -> int:
+        return self.x(
+            "INSERT INTO messages (conversation_id, created_at, role, content, mode, mood, used_memory_ids) VALUES (?,?,?,?,?,?,?)",
+            (conv_id, now_iso(), role, content, mode, mood, json.dumps(used_memory_ids or [])),
+        )
+
+    def conversation_messages(self, conv_id: int, limit: int = 20) -> list[dict]:
+        rows = self.q("SELECT * FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT ?", (conv_id, limit))
+        return list(reversed(rows))
+
+    # ---- style profile ------------------------------------------------------
+    def latest_style(self) -> dict | None:
+        r = self.one("SELECT * FROM style_profile ORDER BY version DESC LIMIT 1")
+        if not r:
+            return None
+        return {"version": r["version"], "created_at": r["created_at"], "edited_by_user": bool(r["edited_by_user"]),
+                **json.loads(r["profile_json"])}
+
+    def save_style(self, profile: dict, edited_by_user: bool = False) -> int:
+        clean = {k: v for k, v in profile.items() if k not in ("version", "created_at", "edited_by_user")}
+        v = self.x("INSERT INTO style_profile (created_at, profile_json, edited_by_user) VALUES (?,?,?)",
+                   (now_iso(), json.dumps(clean, ensure_ascii=False), int(edited_by_user)))
+        self.audit("style.save", f"style:{v}", actor="user" if edited_by_user else "system")
+        return v
+
+    # ---- AI log -------------------------------------------------------------
+    def log_ai_request(self, **row) -> int:
+        cols = ", ".join(row)
+        return self.x(f"INSERT INTO ai_request_log ({cols}) VALUES ({', '.join('?' * len(row))})", tuple(row.values()))
+
+    def update_ai_request(self, rid: int, **fields) -> None:
+        self.x(f"UPDATE ai_request_log SET {', '.join(f'{k}=?' for k in fields)} WHERE id=?", (*fields.values(), rid))
+
+    def spend_today_eur(self) -> float:
+        r = self.one("SELECT COALESCE(SUM(cost_eur),0) AS s FROM ai_request_log WHERE date(timestamp,'localtime') = ?",
+                     (today_local(),))
+        return float(r["s"])
+
+    # ---- reports ------------------------------------------------------------
+    def save_report(self, day: str, report: dict) -> None:
+        self.x("INSERT INTO daily_reports (day, created_at, report_json) VALUES (?,?,?) "
+               "ON CONFLICT(day) DO UPDATE SET created_at=excluded.created_at, report_json=excluded.report_json",
+               (day, now_iso(), json.dumps(report, ensure_ascii=False)))
+
+    def list_reports(self, limit: int = 30) -> list[dict]:
+        return [{"day": r["day"], **json.loads(r["report_json"])}
+                for r in self.q("SELECT * FROM daily_reports ORDER BY day DESC LIMIT ?", (limit,))]

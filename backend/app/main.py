@@ -1,0 +1,107 @@
+"""FastAPI app. Listens on 127.0.0.1 only; strict CSP; no third-party anything."""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+from pathlib import Path
+from urllib.parse import urlparse
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.api import auth, chat, daily, entries, memory, settings, vault
+from app.config import Config, assert_localhost, load_config
+from app.memory.embeddings import make_embedder
+from app.security.session import AppState
+from app.speech.transcribe import WhisperTranscriber
+
+log = logging.getLogger("memory_engine")
+LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "[::1]", "::1"}
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; "
+       "frame-ancestors 'none'; form-action 'self'")
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+def _hostname(value: str) -> str:
+    return (urlparse(f"//{value}").hostname or "").lower()
+
+
+def create_app(config: Config | None = None, state: AppState | None = None) -> FastAPI:
+    config = config or load_config()
+    assert_localhost(config.host)
+    if state is None:
+        state = AppState(config,
+                         embedder_factory=lambda: make_embedder(config.embedding_model, config.embedding_dim),
+                         transcriber_factory=lambda: WhisperTranscriber(config.whisper_model))
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI):
+        async def autolock_loop():
+            while True:
+                await asyncio.sleep(30)
+                try:
+                    if state.autolock_if_idle():
+                        log.info("auto-locked after inactivity")
+                except Exception:
+                    log.exception("autolock check failed")
+
+        task = asyncio.create_task(autolock_loop())
+        yield
+        task.cancel()
+        state.lock()
+
+    app = FastAPI(title="Memory Engine", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.me = state
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        # DNS-rebinding / cross-site protection: only local Host and Origin headers.
+        if _hostname(request.headers.get("host", "")) not in LOCAL_HOSTNAMES:
+            return JSONResponse({"detail": "forbidden host"}, status_code=403)
+        origin = request.headers.get("origin")
+        if origin and _hostname(urlparse(origin).netloc) not in LOCAL_HOSTNAMES:
+            return JSONResponse({"detail": "forbidden origin"}, status_code=403)
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CSP
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=()"
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        if request.url.path.startswith("/api"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    for r in (auth, entries, memory, chat, daily, settings, vault):
+        app.include_router(r.router)
+
+    if FRONTEND_DIST.exists():
+        app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def spa(path: str):
+            if path.startswith("api/"):
+                return JSONResponse({"detail": "Not Found"}, status_code=404)
+            f = (FRONTEND_DIST / path).resolve()
+            if path and f.is_file() and FRONTEND_DIST in f.parents:
+                return FileResponse(f)
+            return FileResponse(FRONTEND_DIST / "index.html")
+
+    return app
+
+
+def run() -> None:
+    import uvicorn
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    config = load_config()
+    host = assert_localhost(config.host)
+    uvicorn.run(create_app(config), host=host, port=config.port, log_level="info",
+                server_header=False, proxy_headers=False)
+
+
+if __name__ == "__main__":
+    run()

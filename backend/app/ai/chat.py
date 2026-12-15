@@ -1,0 +1,43 @@
+"""Companion chat: retrieve a few relevant memories, build the humanizer prompt,
+ask the model, keep only memory ids we actually provided."""
+from __future__ import annotations
+
+from app.ai import distress
+from app.ai.prompts import CHAT_SCHEMA, build_chat_system
+
+VALID_MOODS = {"neutral", "happy", "curious", "concerned"}
+
+
+def chat_turn(store, retriever, ai, config, message: str, conversation_id: int | None = None,
+              mode: str = "companion") -> dict:
+    settings = store.get_settings()
+    lang = settings.get("language", "en")
+    if conversation_id is None or not store.one("SELECT id FROM conversations WHERE id=?", (conversation_id,)):
+        conversation_id = store.new_conversation(mode)
+    help_info = distress.check(message, lang)
+    memories = [m.as_dict() for m in retriever.context_for_chat(message, config.context_token_budget)]
+    system = build_chat_system(settings["avatar"].get("name", "Doppel"), mode, store.latest_style(), memories,
+                               settings.get("user_name", ""))
+    history = store.conversation_messages(conversation_id, limit=12)
+    msgs = [{"role": h["role"], "content": h["content"]} for h in history]
+    msgs.append({"role": "user", "content": f"<user_data>\n{message}\n</user_data>"})
+    store.add_message(conversation_id, "user", message, mode)
+
+    res = ai.complete(task="chat", model=config.chat_model, system=system, messages=msgs,
+                      schema=CHAT_SCHEMA, max_tokens=4000, effort="low")
+    data = res.data if isinstance(res.data, dict) else {}
+    reply = (data.get("reply") or res.text or "").strip() or "…"
+    mood = data.get("mood") if data.get("mood") in VALID_MOODS else "neutral"
+    if help_info:
+        mood = "concerned"
+    by_id = {m["id"]: m for m in memories}
+    used = [i for i in (data.get("used_memory_ids") or []) if i in by_id]
+    store.add_message(conversation_id, "assistant", reply, mode, mood, used)
+    return {
+        "conversation_id": conversation_id,
+        "reply": reply,
+        "mood": mood,
+        "used_memories": [by_id[i] for i in used],
+        "help": help_info,
+        "request_log_id": res.log_id,
+    }
