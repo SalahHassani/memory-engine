@@ -43,6 +43,19 @@ One JSON object per line (chat format used by Unsloth, Axolotl, LLaMA-Factory):
 - Batch: approve all pending examples from one source entry with quality ≥ 0.85.
 - Daily target: review 10 a day; a day where you meet it counts in the streak.
 
+## Coverage map and Interview mode
+- The Interview screen shows a grid of 14 life areas with the number of approved examples
+  in each (goal ≈ 71 per area, so the first 1,000 are balanced). An area is weak when it has
+  fewer than 3 examples or less than half the average; weak areas glow.
+- "Start interview" asks 5 questions, weakest areas first. With the local (or opted-in
+  Claude) generator, a new question is written from a short summary of your approved
+  answers in that area (inside `<user_data>`, redacted) and checked against every question
+  already asked. Without a generator, or if the model fails or repeats, the built-in
+  question bank is used. Each question is stored, so none is ever asked twice.
+- An answer is saved as a `reflection` entry (or `checkin` from the Journal), linked to its
+  question. The generator then uses the question as context and marks the examples
+  `source_kind = interview`. Secret answers are never used.
+
 ## Rules
 - The assistant side is your own words, traceable to a source entry; nothing invented.
 - Third parties become roles ("my sister", "a colleague"); secrets never appear.

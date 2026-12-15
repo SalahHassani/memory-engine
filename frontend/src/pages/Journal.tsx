@@ -3,6 +3,7 @@ import { api, type Entry } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
 import { Recorder } from '../lib/recorder'
+import type { Question } from '../lib/interview'
 
 type Hit = { id: string; kind: string; text: string; date: string | null; score: number }
 
@@ -22,7 +23,18 @@ export function Journal() {
   const [editing, setEditing] = useState<number | null>(null)
   const [editText, setEditText] = useState('')
   const [audio, setAudio] = useState<Record<string, string>>({})
+  const [checkinQ, setCheckinQ] = useState<Question | null>(null)
+  const [useQ, setUseQ] = useState(true)
   const rec = useRef(new Recorder())
+
+  // A check-in can answer one question from the weakest life area (Phase 2 coverage map).
+  useEffect(() => {
+    if (kind !== 'checkin' || checkinQ) return
+    api
+      .get<{ question: Question | null }>('/api/interview/checkin-question')
+      .then((r) => setCheckinQ(r.question))
+      .catch(() => setCheckinQ(null))
+  }, [kind, checkinQ])
 
   const load = useCallback(async () => {
     const q = new URLSearchParams()
@@ -56,7 +68,10 @@ export function Journal() {
     if (!text.trim()) return
     setError('')
     try {
-      await api.post('/api/entries', { text, kind, sensitivity: sens })
+      if (kind === 'checkin' && checkinQ && useQ) {
+        await api.post(`/api/interview/questions/${checkinQ.id}/answer`, { text, kind, sensitivity: sens })
+        setCheckinQ(null)
+      } else await api.post('/api/entries', { text, kind, sensitivity: sens })
       setText('')
       setFrom('')
       setTo('')
@@ -149,6 +164,16 @@ export function Journal() {
       <h1 className="text-2xl font-semibold">{t('journal.title')}</h1>
 
       <form onSubmit={save} className="card space-y-3">
+        {kind === 'checkin' && checkinQ && (
+          <div className="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 p-3 text-sm space-y-1">
+            <p className="font-medium">{t('journal.checkinQuestion')}</p>
+            <p>{checkinQ.text}</p>
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={useQ} onChange={(e) => setUseQ(e.target.checked)} />
+              {t('journal.answerQuestion')}
+            </label>
+          </div>
+        )}
         <label className="block">
           <span className="text-sm font-medium">{t('journal.write')}</span>
           <textarea

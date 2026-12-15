@@ -115,7 +115,7 @@ class Source:
     context: str | None = None  # chat: what the twin asked before
     entry_id: int | None = None
     date: str | None = None
-    origin: str = "entry"  # source_kind stored on the examples: entry | chat
+    origin: str = "entry"  # source_kind stored on the examples: entry | chat | interview
 
 
 @dataclass
@@ -141,12 +141,24 @@ def get_backend(s) -> Backend:
 def pending_sources(store, limit: int = 50) -> list[Source]:
     out: list[Source] = []
     for e in store.q(
-        "SELECT e.id, e.text, e.created_at FROM entries e "
+        "SELECT e.id, e.text, e.created_at, q.text AS asked FROM entries e "
+        "LEFT JOIN interview_questions q ON q.entry_id = e.id "
         "WHERE e.examples_generated_at IS NULL AND e.sensitivity != 'secret' "
         "AND e.status IN ('new','processed') AND length(trim(e.text)) >= ? ORDER BY e.id LIMIT ?",
         (MIN_SOURCE_CHARS, limit),
     ):
-        out.append(Source("entry", e["id"], e["text"], entry_id=e["id"], date=e["created_at"][:10]))
+        origin = "interview" if e["asked"] else "entry"
+        out.append(
+            Source(
+                "entry",
+                e["id"],
+                e["text"],
+                context=e["asked"],
+                entry_id=e["id"],
+                date=e["created_at"][:10],
+                origin=origin,
+            )
+        )
     left = limit - len(out)
     if left > 0:
         for m in store.q(
@@ -252,7 +264,8 @@ def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndar
     user_msg = f"<user_data>\n{source_text}\n</user_data>"
     if src.context:
         asked = anonymize(_mask_secrets(src.context, secrets), people, lang)
-        user_msg = f"This was my reply in a chat. The question I was answering:\n<user_data>\n{asked}\n</user_data>\n\nMy reply:\n{user_msg}"
+        where = "an interview" if src.origin == "interview" else "a chat"
+        user_msg = f"This was my reply in {where}. The question I was answering:\n<user_data>\n{asked}\n</user_data>\n\nMy reply:\n{user_msg}"
     system = GENERATION_PROMPT.format(
         min_n=MIN_EXAMPLES,
         max_n=MAX_EXAMPLES,

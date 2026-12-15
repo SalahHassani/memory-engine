@@ -36,6 +36,15 @@ All notable changes to this project are documented here. The format follows
   topic balance. The PII scanner blocks approving an example with a secret; edited examples
   are marked `edited`.
 - Fact corrections on the Memory screen are saved as `correction` training examples.
+- Coverage map (Interview screen): approved examples per life area (work, family, values,
+  money, health, humor, learning, culture, opinions, decisions, childhood, daily life, …);
+  weak areas glow and are labelled "needs stories".
+- Interview mode (`app/interview/`, `/api/interview`): 5 questions about the weakest areas.
+  With a generator on, the model writes fresh follow-ups from what you already said
+  (treated as data, redacted, never a repeat); otherwise a built-in EN/DE question bank is
+  used. Answers become journal entries and then `interview` examples, with the question as
+  context. Questions never repeat. Secret answers are kept out of the dataset.
+- Journal check-in can answer one question from the weakest area.
 
 ### Changed
 - The growth report and maturity score count approved examples (not all generated ones).
@@ -46,6 +55,10 @@ All notable changes to this project are documented here. The format follows
 - Frontend linting moved from oxlint to ESLint + Prettier; TypeScript pinned to 6.0
   (ESLint's TypeScript parser does not support TypeScript 7 yet).
 - Backend code formatted with ruff; mypy runs clean.
+
+### Fixed
+- `.gitignore`'s `dataset/` rule also hid the `backend/app/dataset/` code package; it is now
+  excluded from that rule (real dataset files stay ignored).
 
 ## [0.1.0] - 2026-12-15
 
