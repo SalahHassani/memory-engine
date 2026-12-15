@@ -3,6 +3,8 @@ import { api, type GeneratorStatus, type SettingsView } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Lang } from '../lib/i18n'
 import { Avatar } from '../components/Avatar/Avatar'
+import { CostDashboard } from '../components/CostDashboard'
+import { BackupLine, ChangePassphrase, RecoverySettings } from './SettingsSecurity'
 
 type LogRow = {
   id: number
@@ -47,6 +49,7 @@ export function SettingsPage() {
   const [importPass, setImportPass] = useState('')
   const [importFile, setImportFile] = useState<File | null>(null)
   const [confirm, setConfirm] = useState('')
+  const [backups, setBackups] = useState(0)
 
   useEffect(() => {
     api.get<SettingsView>('/api/settings').then(setS)
@@ -92,6 +95,7 @@ export function SettingsPage() {
       a.click()
       URL.revokeObjectURL(a.href)
       setExportPass('')
+      setBackups((n) => n + 1)
     } catch (err) {
       flash((err as Error).message)
     }
@@ -188,6 +192,30 @@ export function SettingsPage() {
             {t('settings.spentToday')}: €{s.spent_today_eur.toFixed(3)}
           </span>
         </div>
+      </Section>
+
+      <Section title={t('costs.title')}>
+        <CostDashboard />
+      </Section>
+
+      <Section title={t('settings.offline')}>
+        <label className="flex gap-2 items-start text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={s.offline_fallback}
+            onChange={(e) => patch({ offline_fallback: e.target.checked })}
+          />
+          {t('settings.offlineText')}
+        </label>
+      </Section>
+
+      <Section title={t('settings.passphrase')}>
+        <ChangePassphrase />
+      </Section>
+
+      <Section title={t('recovery.title')}>
+        <RecoverySettings />
       </Section>
 
       <Section title={t('settings.redaction')}>
@@ -370,6 +398,7 @@ export function SettingsPage() {
       </Section>
 
       <Section title={t('settings.backup')}>
+        <BackupLine refreshKey={backups} />
         <form onSubmit={doExport} className="flex flex-wrap gap-2">
           <input
             className="input !w-64"

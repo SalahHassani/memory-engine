@@ -64,6 +64,8 @@ export type Settings = {
   extract_on_save: boolean
   ollama_model: string
   claude_generator_opt_in: boolean
+  offline_fallback: boolean
+  last_backup_at: string | null
 }
 
 export type GeneratorStatus = {
@@ -129,6 +131,10 @@ export type ChatReply = {
   used_memories: MemoryRef[]
   help: { title: string; lines: string[] } | null
   transcript?: string
+  /** A proposed fact correction ("that's wrong, I actually…"); applied only after the user confirms. */
+  correction?: { fact_id: number; old: string; new: string; new_object: string } | null
+  /** Claude was unreachable and the local model answered (lower quality). */
+  offline?: boolean
 }
 
 export type Mood = 'neutral' | 'happy' | 'curious' | 'concerned'

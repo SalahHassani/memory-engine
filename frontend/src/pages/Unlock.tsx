@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { api, ApiError } from '../lib/api'
+import { api, ApiError, setCsrf } from '../lib/api'
 import { useApp, type Status } from '../lib/app'
 import type { Lang } from '../lib/i18n'
 import { Avatar } from '../components/Avatar/Avatar'
+import { PassphraseMeter } from '../components/PassphraseMeter'
+import { RecoveryKit } from '../components/RecoveryKit'
 
 type SessionRes = Status & { api_key_error?: string | null }
 
@@ -16,6 +18,12 @@ export function Unlock() {
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [recovering, setRecovering] = useState(false)
+  // After setup: offer the optional recovery kit before entering the app.
+  const [afterSetup, setAfterSetup] = useState<{ res: SessionRes; pass: string } | null>(null)
+
+  if (afterSetup) return <RecoveryOffer pass={afterSetup.pass} onFinish={() => onUnlocked(afterSetup.res)} />
+  if (recovering) return <Recover onCancel={() => setRecovering(false)} />
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -35,7 +43,10 @@ export function Unlock() {
           })
         : await api.post<SessionRes>('/api/auth/unlock', { passphrase: pass })
       if (res.api_key_error) alertOnce(res.api_key_error)
-      onUnlocked(res)
+      if (firstRun) {
+        if (res.csrf) setCsrf(res.csrf)
+        setAfterSetup({ res, pass })
+      } else onUnlocked(res)
     } catch (err) {
       setError(err instanceof ApiError && err.status === 401 ? t('unlock.wrong') : (err as Error).message)
     } finally {
@@ -66,8 +77,10 @@ export function Unlock() {
             onChange={(e) => setPass(e.target.value)}
             autoFocus
             required
+            aria-describedby={firstRun ? 'pass-strength' : undefined}
           />
         </label>
+        {firstRun && <PassphraseMeter value={pass} id="pass-strength" />}
 
         {firstRun && (
           <>
@@ -131,6 +144,11 @@ export function Unlock() {
         <button className="btn btn-primary w-full justify-center" disabled={busy || (firstRun && !understood)}>
           {busy ? t('common.loading') : firstRun ? t('setup.button') : t('unlock.button')}
         </button>
+        {!firstRun && status?.recovery_available && (
+          <button type="button" className="underline text-sm w-full text-center" onClick={() => setRecovering(true)}>
+            {t('recovery.forgot')}
+          </button>
+        )}
         {!firstRun && (
           <div className="flex justify-center gap-3 text-sm">
             <button type="button" className="underline" onClick={() => setLang('en')}>
@@ -141,6 +159,130 @@ export function Unlock() {
             </button>
           </div>
         )}
+      </form>
+    </main>
+  )
+}
+
+function RecoveryOffer({ pass, onFinish }: { pass: string; onFinish: () => void }) {
+  const { t } = useApp()
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  async function create() {
+    try {
+      setCode((await api.post<{ code: string }>('/api/settings/recovery', { passphrase: pass })).code)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+  return (
+    <main className="min-h-screen flex items-center justify-center p-6">
+      <section className="card w-full max-w-md space-y-4" aria-labelledby="recovery-title">
+        <h1 id="recovery-title" className="text-2xl font-semibold">
+          {t('recovery.offerTitle')}
+        </h1>
+        {code ? (
+          <RecoveryKit code={code} onDone={onFinish} />
+        ) : (
+          <>
+            <p className="muted">{t('recovery.offerText')}</p>
+            {error && (
+              <p role="alert" className="text-red-600 text-sm">
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button className="btn btn-primary" onClick={create} autoFocus>
+                {t('recovery.create')}
+              </button>
+              <button className="btn" onClick={onFinish}>
+                {t('recovery.skip')}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  )
+}
+
+function Recover({ onCancel }: { onCancel: () => void }) {
+  const { t, onUnlocked } = useApp()
+  const [code, setCode] = useState('')
+  const [pass, setPass] = useState('')
+  const [pass2, setPass2] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (pass.length < 10) return setError(t('setup.tooShort'))
+    if (pass !== pass2) return setError(t('setup.mismatch'))
+    setBusy(true)
+    setError('')
+    try {
+      onUnlocked(await api.post<SessionRes>('/api/auth/recover', { code, new_passphrase: pass }))
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 401 ? t('recovery.wrong') : (err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <main className="min-h-screen flex items-center justify-center p-6">
+      <form onSubmit={submit} className="card w-full max-w-md space-y-4" aria-labelledby="recover-title">
+        <h1 id="recover-title" className="text-2xl font-semibold">
+          {t('recovery.forgotTitle')}
+        </h1>
+        <p className="muted text-sm">{t('recovery.forgotText')}</p>
+        <label className="block space-y-1">
+          <span className="text-sm">{t('recovery.code')}</span>
+          <input
+            className="input font-mono"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            autoFocus
+            required
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-sm">{t('settings.newPassphrase')}</span>
+          <input
+            className="input"
+            type="password"
+            autoComplete="new-password"
+            value={pass}
+            onChange={(e) => setPass(e.target.value)}
+            aria-describedby="recover-strength"
+            required
+          />
+        </label>
+        <PassphraseMeter value={pass} id="recover-strength" />
+        <label className="block space-y-1">
+          <span className="text-sm">{t('setup.repeat')}</span>
+          <input
+            className="input"
+            type="password"
+            autoComplete="new-password"
+            value={pass2}
+            onChange={(e) => setPass2(e.target.value)}
+            required
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-red-600 text-sm">
+            {error}
+          </p>
+        )}
+        <div className="flex gap-2">
+          <button className="btn btn-primary" disabled={busy}>
+            {t('recovery.unlock')}
+          </button>
+          <button type="button" className="btn" onClick={onCancel}>
+            {t('dataset.cancel')}
+          </button>
+        </div>
       </form>
     </main>
   )

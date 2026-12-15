@@ -1,0 +1,24 @@
+import { passphraseStrength } from '../lib/strength'
+import { useApp } from '../lib/app'
+import type { Key } from '../lib/i18n'
+
+const COLORS = ['bg-red-500', 'bg-orange-500', 'bg-amber-500', 'bg-lime-600', 'bg-green-600']
+
+export function PassphraseMeter({ value, id }: { value: string; id?: string }) {
+  const { t } = useApp()
+  const { score } = passphraseStrength(value)
+  if (!value) return null
+  return (
+    <div id={id} className="space-y-1" aria-live="polite">
+      <div className="flex gap-1" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= score ? COLORS[score] : 'bg-black/10'}`} />
+        ))}
+      </div>
+      <p className="text-xs muted">
+        {t('strength.label')}: <strong>{t(`strength.${score}` as Key)}</strong>
+        {score < 3 && <> · {t('strength.tip')}</>}
+      </p>
+    </div>
+  )
+}

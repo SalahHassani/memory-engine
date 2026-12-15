@@ -8,6 +8,7 @@ export type Status = {
   csrf?: string
   settings?: Settings
   has_api_key?: boolean
+  recovery_available?: boolean
 }
 
 type Ctx = {

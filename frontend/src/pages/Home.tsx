@@ -6,8 +6,11 @@ import { speak, stopSpeaking, ttsSupported } from '../lib/tts'
 import { Avatar } from '../components/Avatar/Avatar'
 import { resolveState, type Activity } from '../components/Avatar/avatarState'
 import { HelpCard } from '../components/HelpCard'
+import { BackupReminder } from './SettingsSecurity'
 
-type Turn = { role: 'user' | 'assistant'; text: string; memories?: MemoryRef[] }
+type Turn = { role: 'user' | 'assistant'; text: string; memories?: MemoryRef[]; offline?: boolean }
+type Correction = NonNullable<ChatReply['correction']>
+const KIND_ICON: Record<string, string> = { fact: '💡', entry: '📓', episode: '🗓️' }
 
 export function Home() {
   const { t, settings, hasApiKey, lang, setSettings } = useApp()
@@ -21,6 +24,8 @@ export function Home() {
   const [error, setError] = useState('')
   const [maturity, setMaturity] = useState(0)
   const [source, setSource] = useState<MemoryRef | null>(null)
+  const [correction, setCorrection] = useState<Correction | null>(null)
+  const [corrected, setCorrected] = useState('')
   const recorder = useRef(new Recorder())
   const holding = useRef(false)
   const avatar = settings?.avatar
@@ -40,8 +45,10 @@ export function Home() {
       setTurns((ts) => [
         ...ts,
         ...(r.transcript ? [{ role: 'user' as const, text: r.transcript }] : []),
-        { role: 'assistant', text: r.reply, memories: r.used_memories },
+        { role: 'assistant', text: r.reply, memories: r.used_memories, offline: r.offline },
       ])
+      setCorrection(r.correction ?? null)
+      setCorrected('')
       setMood(r.mood)
       setHelp(r.help)
       if (voiceOn) {
@@ -136,11 +143,23 @@ export function Home() {
     setSettings(s)
   }
 
+  async function applyCorrection() {
+    if (!correction) return
+    try {
+      await api.patch(`/api/facts/${correction.fact_id}`, { object: correction.new_object })
+      setCorrected(t('home.correctionDone'))
+      setCorrection(null)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
+
   const last = [...turns].reverse().find((x) => x.role === 'assistant')
   const state = resolveState(activity, mood)
 
   return (
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
+      <BackupReminder />
       <div className="flex items-center gap-3 text-sm">
         <label className="flex items-center gap-2">
           <span className="muted">{t('home.mode')}</span>
@@ -178,6 +197,13 @@ export function Home() {
             {last ? last.text : !hasApiKey ? t('home.noKey') : t('home.greeting')}
           </p>
         )}
+        {last?.offline && activity === 'idle' && (
+          <p className="mt-1">
+            <span className="chip border-amber-400 text-amber-800 dark:text-amber-200" title={t('home.offlineHint')}>
+              📴 {t('home.offline')}
+            </span>
+          </p>
+        )}
         {last?.memories && last.memories.length > 0 && activity === 'idle' && (
           <div className="mt-2 flex flex-wrap gap-1 justify-center" aria-label={t('home.memoriesUsed')}>
             {last.memories.map((m) => (
@@ -187,7 +213,7 @@ export function Home() {
                 onClick={() => setSource(m)}
                 title={t('home.source')}
               >
-                📎 {m.text.slice(0, 40)}
+                <span aria-hidden="true">{KIND_ICON[m.kind] ?? '📎'}</span> {m.text.slice(0, 40)}
                 {m.text.length > 40 ? '…' : ''}
               </button>
             ))}
@@ -212,6 +238,29 @@ export function Home() {
             </a>
           )}
         </div>
+      )}
+      {correction && (
+        <div className="card max-w-xl w-full text-sm space-y-2" role="group" aria-labelledby="correction-title">
+          <p id="correction-title" className="font-medium">
+            {t('home.correctionTitle')}
+          </p>
+          <p>
+            <s className="muted">{correction.old}</s> → <strong>{correction.new}</strong>
+          </p>
+          <div className="flex gap-2">
+            <button className="btn btn-primary !py-1" onClick={applyCorrection}>
+              {t('home.correctionYes')}
+            </button>
+            <button className="btn !py-1" onClick={() => setCorrection(null)}>
+              {t('home.correctionNo')}
+            </button>
+          </div>
+        </div>
+      )}
+      {corrected && (
+        <p role="status" className="text-sm">
+          {corrected}
+        </p>
       )}
       {help && <HelpCard help={help} />}
       {error && (
@@ -257,7 +306,7 @@ export function Home() {
 
       {turns.length > 1 && (
         <details className="w-full max-w-xl text-sm">
-          <summary className="cursor-pointer muted">Transcript</summary>
+          <summary className="cursor-pointer muted">{t('home.transcript')}</summary>
           <ol className="mt-2 space-y-2">
             {turns.map((x, i) => (
               <li key={i} className={x.role === 'user' ? 'text-right' : ''}>
