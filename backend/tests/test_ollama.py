@@ -25,7 +25,8 @@ def fake_ollama(reply: dict | str, models=("qwen2.5:7b-instruct",), seen: list |
                 return httpx.Response(status, json={"error": "nope"})
             content = reply if isinstance(reply, str) else json.dumps(reply)
             return httpx.Response(
-                200, json={"message": {"role": "assistant", "content": content}, "prompt_eval_count": 50, "eval_count": 9}
+                200,
+                json={"message": {"role": "assistant", "content": content}, "prompt_eval_count": 50, "eval_count": 9},
             )
         return httpx.Response(404)
 
@@ -55,8 +56,13 @@ def test_complete_logs_locally_with_zero_cost(unlocked):
     seen: list = []
     client = OllamaClient(store, transport=fake_ollama({"ok": True}, seen=seen))
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
-    res = client.complete(task="generate_examples", model="qwen2.5:7b-instruct", system="sys",
-                          messages=[{"role": "user", "content": "mail me at alex@example.org"}], schema=schema)
+    res = client.complete(
+        task="generate_examples",
+        model="qwen2.5:7b-instruct",
+        system="sys",
+        messages=[{"role": "user", "content": "mail me at alex@example.org"}],
+        schema=schema,
+    )
     assert res.data == {"ok": True} and res.cost_eur == 0.0
     assert seen[0]["format"] == schema and seen[0]["stream"] is False
     assert seen[0]["messages"][0] == {"role": "system", "content": "sys"}
@@ -83,7 +89,9 @@ def test_errors_are_friendly(unlocked):
     with pytest.raises(OllamaUnavailable):
         OllamaClient(store, transport=refuse_all()).complete(task="t", model="m", system="s", messages=[])
     with pytest.raises(AIError, match="ollama pull m"):
-        OllamaClient(store, transport=fake_ollama({}, status=404)).complete(task="t", model="m", system="s", messages=[])
+        OllamaClient(store, transport=fake_ollama({}, status=404)).complete(
+            task="t", model="m", system="s", messages=[]
+        )
     statuses = [r["status"] for r in store.q("SELECT status FROM ai_request_log")]
     assert statuses == ["error", "error"]
 

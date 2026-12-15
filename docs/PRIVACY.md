@@ -12,7 +12,9 @@ Anthropic API key is in your OS keyring. Nothing is stored in the repository.
 Only when a feature needs it, and only the minimum: the current entry or message plus a
 few relevant non-secret memories, after the redaction filter has masked IBANs, card
 numbers, passwords, tax IDs, phone numbers, emails and addresses. Each request is shown in
-Settings → "What was sent". With the local generator (Ollama) nothing leaves the computer.
+Settings → "What was sent". With the local generator (Ollama, the default) nothing leaves
+the computer: the app refuses an Ollama address that is not 127.0.0.1/localhost, and local
+requests are logged too (cost €0). Claude as the generator needs an explicit opt-in.
 
 ## Other people
 Only your own data. Other people's names are turned into roles in training examples, and
