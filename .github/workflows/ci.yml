@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+      # No `ml` extra: CI never downloads Whisper/embedding models, and every AI
+      # client (Anthropic, Ollama) is mocked in the tests.
+      - run: uv sync --group dev
+      - name: ruff (lint)
+        run: uv run ruff check app tests
+      - name: ruff (format)
+        run: uv run ruff format --check app tests
+      - name: mypy
+        run: uv run mypy app
+      - name: pytest + coverage
+        run: uv run pytest --cov=app --cov-report=term
+      - name: coverage >= 80% for security/, memory/, dataset/
+        run: uv run coverage report --include='app/security/*,app/memory/*,app/dataset/*' --fail-under=80
+      - name: pip-audit
+        run: uv run pip-audit --progress-spinner off
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+      - name: Self-test (gitleaks must fail on a planted secret)
+        run: |
+          tmp=$(mktemp -d)
+          # Built at runtime so no secret-shaped string lives in the repo.
+          key="ghp_$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 36)"
+          echo "token = \"$key\"" > "$tmp/leak.txt"
+          if gitleaks dir "$tmp" --no-banner --exit-code 1; then
+            echo "gitleaks did NOT detect the planted secret"; exit 1
+          fi
+          echo "OK: gitleaks detects secrets and fails the build"
+      - name: Scan repository history
+        run: gitleaks git . --no-banner --redact --exit-code 1
