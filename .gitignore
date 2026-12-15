@@ -9,6 +9,8 @@
 vault/
 exports/
 dataset/
+# ...but not the source package that builds the dataset (it holds code, never data)
+!backend/app/dataset/
 data/*
 !data/README.md
 # Datasets (synthetic test fixtures are the only exception)
