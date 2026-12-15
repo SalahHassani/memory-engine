@@ -1,0 +1,11 @@
+# Default gitleaks rules, plus allowlisting for the deliberately fake secrets used
+# in tests (fixture person "Alex Beispiel"; none of these values are real).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "synthetic test fixtures"
+paths = [
+  '''backend/tests/.*''',
+  '''frontend/src/.*\.test\.tsx?''',
+]
