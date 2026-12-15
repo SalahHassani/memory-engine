@@ -24,6 +24,7 @@ from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 
+from app.dataset import pii
 from app.security.kdf import KdfParams, derive_master_key, subkey, wipe
 from app.security.media_crypto import decrypt_bytes, encrypt_bytes
 
@@ -35,6 +36,27 @@ PLAIN_WARNING = "This file contains your personal data. Keep it safe."
 
 class ExportError(Exception):
     pass
+
+
+def _blocked(messages: list[dict]) -> list[str]:
+    return sorted({f["kind"] for f in pii.scan_messages(messages) if f["kind"] in pii.BLOCKING})
+
+
+def pii_check(rows) -> None:
+    """The PII scanner runs before freeze and export; any unredacted secret blocks it."""
+    bad = [(r["id"], _blocked(json.loads(r["messages_json"]))) for r in rows]
+    bad = [(i, kinds) for i, kinds in bad if kinds]
+    if bad:
+        ids = ", ".join(f"#{i}" for i, _ in bad[:10])
+        kinds = ", ".join(sorted({k for _, ks in bad for k in ks}))
+        raise ExportError(f"Blocked: example(s) {ids} contain something secret ({kinds}). Edit it out first.")
+
+
+def _pii_check_jsonl(*texts: str) -> None:
+    for text in texts:
+        for line in text.splitlines():
+            if line.strip() and _blocked(json.loads(line)["messages"]):
+                raise ExportError("Blocked: this version contains something secret. Freeze a clean version.")
 
 
 def _line(messages: list[dict]) -> str:
@@ -56,6 +78,7 @@ def freeze(store, note: str | None = None) -> dict:
     rows = store.q("SELECT * FROM training_examples WHERE status='approved' ORDER BY id")
     if not rows:
         raise ExportError("There are no approved examples to freeze yet.")
+    pii_check(rows)
     train, evals = [], []
     for r in rows:
         line = _line(json.loads(r["messages_json"]))
@@ -128,6 +151,7 @@ def archive_bytes(store, sid: int) -> tuple[str, bytes]:
         raise LookupError(sid)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        _pii_check_jsonl(r["train_jsonl"], r["eval_jsonl"])
         zf.writestr("train.jsonl", r["train_jsonl"])
         zf.writestr("eval.jsonl", r["eval_jsonl"])
         zf.writestr("manifest.json", json.dumps(json.loads(r["manifest_json"]), indent=2, ensure_ascii=False))

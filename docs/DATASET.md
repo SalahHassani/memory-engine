@@ -111,6 +111,8 @@ Takeout Keep notes.
   - a plain folder with the three files only after you confirm "this file contains your
     personal data, keep it safe".
   Files are created readable by you only (0600). Every export is in the audit log.
+- **PII check:** the scanner runs again before freezing and before every export. An
+  unredacted secret (IBAN, card, ID number, password, API key) blocks it.
 
 ## Rules
 - The assistant side is your own words, traceable to a source entry; nothing invented.

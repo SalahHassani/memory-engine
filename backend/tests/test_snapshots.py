@@ -195,3 +195,25 @@ def test_encrypt_roundtrip_with_fast_kdf():
     tampered = blob[:-1] + bytes([blob[-1] ^ 1])
     with pytest.raises(snap.ExportError):
         snap.decrypt_archive(tampered, "pw")
+
+
+def test_pii_scanner_blocks_freeze_and_export(alex):
+    client, s, config = alex
+    approve_n(s, 3)
+    leaky = add(s, 7)
+    s.store.x(
+        "UPDATE training_examples SET status='approved', messages_json=? WHERE id=?",
+        (json.dumps([SYS, {"role": "user", "content": "Bank?"},
+                     {"role": "assistant", "content": "Pay to DE89 3704 0044 0532 0130 00 please"}]), leaky),
+    )  # fmt: skip
+    r = client.post("/api/dataset/snapshots", json={})
+    assert r.status_code == 409 and "iban" in r.json()["detail"] and f"#{leaky}" in r.json()["detail"]
+    assert snap.list_snapshots(s.store) == []
+    # a version stored before the check (or tampered with) is still blocked at export
+    s.store.x("UPDATE training_examples SET status='rejected' WHERE id=?", (leaky,))
+    sid = snap.freeze(s.store)["id"]
+    s.store.x("UPDATE dataset_snapshots SET train_jsonl=train_jsonl || ? WHERE id=?",
+              (json.dumps({"messages": [{"role": "assistant", "content": "key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123"}]}) + "\n", sid))  # fmt: skip
+    r = client.post(f"/api/dataset/snapshots/{sid}/export", json={"encrypted": False, "confirm_plain": True})
+    assert r.status_code == 409 and "secret" in r.json()["detail"]
+    assert not config.export_dir.exists() or not any(config.export_dir.iterdir())
