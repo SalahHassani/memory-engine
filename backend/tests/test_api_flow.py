@@ -241,3 +241,12 @@ def test_delete_everything(unlocked, memory_keyring):
     assert not config.home.exists()
     assert memory_keyring.data == {}
     assert client.get("/api/auth/status").json() == {"initialized": False, "unlocked": False}
+
+
+def test_push_to_talk_chat(unlocked, fake_ai):
+    client, _, config = unlocked
+    r = client.post("/api/chat/voice", files={"audio": ("ptt.webm", b"x" * 500, "audio/webm")})
+    assert r.status_code == 200, r.text
+    assert r.json()["transcript"] == "Today I went jogging by the river."
+    assert "jogging" in fake_ai.calls[-1]["messages"][-1]["content"]
+    assert not config.vault_dir.exists() or list(config.vault_dir.iterdir()) == []

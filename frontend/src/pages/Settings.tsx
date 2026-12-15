@@ -1,0 +1,198 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { api, type SettingsView } from '../lib/api'
+import { useApp } from '../lib/app'
+import type { Lang } from '../lib/i18n'
+import { Avatar } from '../components/Avatar/Avatar'
+
+type LogRow = { id: number; timestamp: string; task: string; model: string; status: string; input_tokens: number; output_tokens: number;
+  cost_eur: number; redaction_counts: Record<string, number>; redacted_payload: { system: string; messages: { role: string; content: string }[] }; response_text: string | null }
+type Audit = { id: number; timestamp: string; actor: string; action: string; target: string | null; details: string | null }
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="card space-y-3"><h2 className="font-semibold">{title}</h2>{children}</section>
+}
+
+export function SettingsPage() {
+  const { t, setSettings, setHasApiKey, setLang, refresh } = useApp()
+  const [s, setS] = useState<SettingsView | null>(null)
+  const [key, setKey] = useState('')
+  const [msg, setMsg] = useState('')
+  const [log, setLog] = useState<LogRow[] | null>(null)
+  const [audit, setAudit] = useState<Audit[] | null>(null)
+  const [openLog, setOpenLog] = useState<number | null>(null)
+  const [exportPass, setExportPass] = useState('')
+  const [importPass, setImportPass] = useState('')
+  const [importFile, setImportFile] = useState<File | null>(null)
+  const [confirm, setConfirm] = useState('')
+
+  useEffect(() => { api.get<SettingsView>('/api/settings').then(setS) }, [])
+  if (!s) return <p className="muted">{t('common.loading')}</p>
+
+  const flash = (m: string) => { setMsg(m); window.setTimeout(() => setMsg(''), 2500) }
+  async function patch(changes: Partial<SettingsView>) {
+    try {
+      const next = await api.patch<SettingsView>('/api/settings', changes as Record<string, unknown>)
+      setS(next); setSettings(next)
+      if (changes.language) setLang(changes.language as Lang)
+      flash(t('settings.saved'))
+    } catch (e) { flash((e as Error).message) }
+  }
+
+  async function saveKey(e: FormEvent) {
+    e.preventDefault()
+    try { await api.put('/api/settings/api-key', { api_key: key }); setKey(''); setHasApiKey(true); setS({ ...s!, has_api_key: true }); flash(t('settings.saved')) }
+    catch (err) { flash((err as Error).message) }
+  }
+
+  async function doExport(e: FormEvent) {
+    e.preventDefault()
+    try {
+      const blob = await api.blob('/api/settings/export', 'POST', { passphrase: exportPass })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `memory-engine-${new Date().toISOString().slice(0, 10)}.mebackup`
+      a.click()
+      URL.revokeObjectURL(a.href)
+      setExportPass('')
+    } catch (err) { flash((err as Error).message) }
+  }
+
+  async function doImport(e: FormEvent) {
+    e.preventDefault()
+    if (!importFile || !window.confirm(t('settings.importWarn'))) return
+    const fd = new FormData()
+    fd.append('passphrase', importPass)
+    fd.append('file', importFile)
+    try { await api.post('/api/settings/import', fd); await refresh() } catch (err) { flash((err as Error).message) }
+  }
+
+  async function deleteAll(e: FormEvent) {
+    e.preventDefault()
+    try { await api.post('/api/settings/delete-everything', { confirm }); await refresh() } catch (err) { flash((err as Error).message) }
+  }
+
+  const av = s.avatar
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3"><h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
+        {msg && <span role="status" className="chip">{msg}</span>}</div>
+
+      <Section title={t('settings.apiKey')}>
+        <p className="text-sm muted">{s.has_api_key ? t('settings.keySet') : t('settings.keyMissing')}</p>
+        <form onSubmit={saveKey} className="flex gap-2">
+          <input className="input" type="password" autoComplete="off" placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} aria-label={t('settings.apiKey')} />
+          <button className="btn btn-primary" disabled={key.length < 10}>{t('settings.saveKey')}</button>
+          {s.has_api_key && <button type="button" className="btn" onClick={async () => { await api.del('/api/settings/api-key'); setHasApiKey(false); setS({ ...s, has_api_key: false }) }}>{t('settings.removeKey')}</button>}
+        </form>
+        <p className="text-xs muted">{t('settings.models')}: {Object.entries(s.models).map(([k, v]) => `${k} = ${v}`).join(' · ')}</p>
+        {!s.semantic_search && <p className="text-xs text-amber-700">{t('settings.semanticOff')}</p>}
+        {!s.transcription_available && <p className="text-xs text-amber-700">{t('settings.transcriptionOff')}</p>}
+      </Section>
+
+      <Section title={t('settings.spending')}>
+        <div className="flex items-center gap-3">
+          <input className="input !w-32" type="number" min={0} max={100} step={0.1} defaultValue={s.spending_cap_eur}
+            onBlur={(e) => patch({ spending_cap_eur: Number(e.target.value) })} aria-label={t('settings.spending')} />
+          <span className="text-sm muted">{t('settings.spentToday')}: €{s.spent_today_eur.toFixed(3)}</span>
+        </div>
+      </Section>
+
+      <Section title={t('settings.redaction')}>
+        <div className="flex flex-wrap gap-3">
+          {s.redaction_categories.map((c) => (
+            <label key={c} className="flex items-center gap-1 text-sm">
+              <input type="checkbox" checked={s.redaction_allowed.includes(c)}
+                onChange={(e) => patch({ redaction_allowed: e.target.checked ? [...s.redaction_allowed, c] : s.redaction_allowed.filter((x) => x !== c) })} />
+              {c}
+            </label>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={t('settings.language')}>
+        <div className="grid sm:grid-cols-2 gap-3 text-sm">
+          <label>{t('settings.language')}
+            <select className="input mt-1" value={s.language} onChange={(e) => patch({ language: e.target.value as Lang })}>
+              <option value="en">English</option><option value="de">Deutsch</option>
+            </select></label>
+          <label>{t('settings.autolock')}
+            <input className="input mt-1" type="number" min={1} max={1440} defaultValue={s.autolock_minutes} onBlur={(e) => patch({ autolock_minutes: Number(e.target.value) })} /></label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={s.voice_replies} onChange={(e) => patch({ voice_replies: e.target.checked })} /> {t('settings.voice')}</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={s.large_text} onChange={(e) => patch({ large_text: e.target.checked })} /> {t('settings.largeText')}</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={s.extract_on_save} onChange={(e) => patch({ extract_on_save: e.target.checked })} /> {t('settings.extractOnSave')}</label>
+        </div>
+      </Section>
+
+      <Section title={t('settings.avatar')}>
+        <div className="flex flex-wrap items-center gap-6">
+          <Avatar state="happy" color={av.color} accent={av.accent} shape={av.shape} size={120} name={av.name} />
+          <div className="grid gap-2 text-sm">
+            <label>{t('settings.avatarName')} <input className="input !w-48" defaultValue={av.name} maxLength={40} onBlur={(e) => patch({ avatar: { ...av, name: e.target.value || 'Doppel' } })} /></label>
+            <label className="flex items-center gap-2">{t('settings.color')} <input type="color" value={av.color} onChange={(e) => patch({ avatar: { ...av, color: e.target.value } })} /></label>
+            <label className="flex items-center gap-2">{t('settings.accent')} <input type="color" value={av.accent} onChange={(e) => patch({ avatar: { ...av, accent: e.target.value } })} /></label>
+            <label>{t('settings.shape')} <select className="input !w-auto" value={av.shape} onChange={(e) => patch({ avatar: { ...av, shape: e.target.value as 'blob' } })}>
+              <option value="blob">blob</option><option value="round">round</option><option value="tall">tall</option></select></label>
+          </div>
+        </div>
+      </Section>
+
+      <Section title={t('settings.exampleGen')}>
+        <p className="text-sm rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 dark:bg-amber-950 dark:text-amber-100">{s.terms_note}</p>
+        <select className="input !w-auto" value={s.example_generator} onChange={(e) => patch({ example_generator: e.target.value as 'off' })}>
+          <option value="off">off</option><option value="claude">claude</option><option value="local">local (Ollama)</option>
+        </select>
+      </Section>
+
+      <Section title={t('settings.sent')}>
+        <p className="text-sm muted">{t('settings.sentIntro')}</p>
+        <button className="btn" onClick={async () => setLog(log ? null : await api.get<LogRow[]>('/api/settings/ai-log'))}>{log ? t('settings.hide') : t('settings.show')}</button>
+        {log && (
+          <ul className="space-y-2 text-sm">
+            {log.length === 0 && <li className="muted">–</li>}
+            {log.map((r) => (
+              <li key={r.id} className="border border-[var(--color-line)] rounded-xl p-2">
+                <button className="w-full text-left flex flex-wrap gap-2" onClick={() => setOpenLog(openLog === r.id ? null : r.id)} aria-expanded={openLog === r.id}>
+                  <span>{new Date(r.timestamp).toLocaleString()}</span><span className="chip">{r.task}</span><span className="chip">{r.model}</span>
+                  <span className="chip">{r.status}</span><span className="muted">{r.input_tokens}+{r.output_tokens} tok · €{r.cost_eur.toFixed(4)}</span>
+                  {Object.keys(r.redaction_counts).length > 0 && <span className="chip">🛡 {Object.entries(r.redaction_counts).map(([k, v]) => `${k}×${v}`).join(' ')}</span>}
+                </button>
+                {openLog === r.id && (
+                  <pre className="mt-2 text-xs whitespace-pre-wrap break-words max-h-96 overflow-auto bg-black/5 rounded p-2">
+{`SYSTEM:\n${r.redacted_payload.system}\n\n${r.redacted_payload.messages.map((m) => `${m.role.toUpperCase()}:\n${m.content}`).join('\n\n')}\n\nRESPONSE:\n${r.response_text ?? ''}`}
+                  </pre>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={t('settings.audit')}>
+        <button className="btn" onClick={async () => setAudit(audit ? null : await api.get<Audit[]>('/api/settings/audit-log'))}>{audit ? t('settings.hide') : t('settings.show')}</button>
+        {audit && <ul className="text-xs space-y-0.5 max-h-80 overflow-auto">{audit.map((a) => (
+          <li key={a.id}><span className="muted">{new Date(a.timestamp).toLocaleString()}</span> · {a.actor} · <strong>{a.action}</strong> {a.target} {a.details && <code>{a.details}</code>}</li>))}</ul>}
+      </Section>
+
+      <Section title={t('settings.backup')}>
+        <form onSubmit={doExport} className="flex flex-wrap gap-2">
+          <input className="input !w-64" type="password" placeholder={t('settings.passphrasePrompt')} value={exportPass} onChange={(e) => setExportPass(e.target.value)} aria-label={t('settings.passphrasePrompt')} />
+          <button className="btn" disabled={!exportPass}>⬇ {t('settings.export')}</button>
+        </form>
+        <form onSubmit={doImport} className="flex flex-wrap gap-2 items-center">
+          <input type="file" accept=".mebackup" onChange={(e) => setImportFile(e.target.files?.[0] ?? null)} aria-label={t('settings.import')} />
+          <input className="input !w-64" type="password" placeholder={t('settings.passphrasePrompt')} value={importPass} onChange={(e) => setImportPass(e.target.value)} />
+          <button className="btn" disabled={!importFile || !importPass}>⬆ {t('settings.import')}</button>
+        </form>
+        <p className="text-xs muted">{t('settings.importWarn')} · {s.data_dir}</p>
+      </Section>
+
+      <Section title={t('settings.danger')}>
+        <p className="text-sm">{t('settings.dangerText')}</p>
+        <form onSubmit={deleteAll} className="flex gap-2">
+          <input className="input !w-64" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="DELETE EVERYTHING" aria-label={t('settings.danger')} />
+          <button className="btn btn-danger" disabled={confirm !== 'DELETE EVERYTHING'}>{t('settings.deleteButton')}</button>
+        </form>
+      </Section>
+    </div>
+  )
+}

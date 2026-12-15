@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app.ai.chat import chat_turn
@@ -36,3 +36,22 @@ def conversation(cid: int, s=Depends(require_session)):
 @router.get("/conversations")
 def conversations(s=Depends(require_session)):
     return s.store.q("SELECT * FROM conversations ORDER BY id DESC LIMIT 50")
+
+
+@router.post("/chat/voice")
+async def chat_voice(audio: UploadFile = File(...), conversation_id: int | None = None, s=Depends(require_session)):
+    """Push-to-talk: transcribe locally, then chat. The audio is not stored."""
+    from app.speech.transcribe import TranscriptionUnavailable
+
+    data = await audio.read(20 * 1024 * 1024 + 1)
+    if not data or len(data) > 20 * 1024 * 1024:
+        raise HTTPException(400, "Recording empty or too long")
+    lang = s.store.get_settings().get("language")
+    try:
+        text, _dur, _lang = s.transcriber.transcribe(data, language=None)
+    except TranscriptionUnavailable as exc:
+        raise HTTPException(501, str(exc))
+    if not text.strip():
+        raise HTTPException(422, "I couldn't hear anything. Try again?" if lang != "de" else "Ich habe nichts verstanden.")
+    res = chat(ChatIn(message=text, conversation_id=conversation_id), s)
+    return {"transcript": text, **res}

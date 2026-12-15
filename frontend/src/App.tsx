@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react'
+import { useApp } from './lib/app'
+import type { Key } from './lib/i18n'
+import { Unlock } from './pages/Unlock'
+import { Home } from './pages/Home'
+import { Journal } from './pages/Journal'
+import { Memory } from './pages/Memory'
+import { Growth } from './pages/Growth'
+import { Vault } from './pages/Vault'
+import { SettingsPage } from './pages/Settings'
+
+const PAGES = ['home', 'journal', 'memory', 'growth', 'vault', 'settings'] as const
+type Page = (typeof PAGES)[number]
+
+function pageFromHash(): Page {
+  const h = window.location.hash.replace('#/', '') as Page
+  return PAGES.includes(h) ? h : 'home'
+}
+
+export default function App() {
+  const { status, t, lock } = useApp()
+  const [page, setPage] = useState<Page>(pageFromHash)
+
+  useEffect(() => {
+    const onHash = () => setPage(pageFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  if (!status) return <p className="p-8 muted">{t('common.loading')}</p>
+  if (!status.unlocked) return <Unlock />
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-2">Skip to content</a>
+      <header className="border-b border-[var(--color-line)] bg-[var(--color-card)]">
+        <nav className="max-w-5xl mx-auto flex flex-wrap items-center gap-1 px-4 py-2" aria-label="Main">
+          <span className="font-semibold mr-3">{t('appName')}</span>
+          {PAGES.map((p) => (
+            <a key={p} href={`#/${p}`} aria-current={page === p ? 'page' : undefined}
+              className={`px-3 py-1.5 rounded-lg text-sm ${page === p ? 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900 dark:text-indigo-100' : 'hover:bg-black/5'}`}>
+              {t(`nav.${p}` as Key)}
+            </a>
+          ))}
+          <button className="btn ml-auto text-sm" onClick={() => lock()} aria-label={t('nav.lock')}>🔒 {t('nav.lock')}</button>
+        </nav>
+      </header>
+      <main id="main" className="flex-1 w-full max-w-5xl mx-auto p-4">
+        {page === 'home' && <Home />}
+        {page === 'journal' && <Journal />}
+        {page === 'memory' && <Memory />}
+        {page === 'growth' && <Growth />}
+        {page === 'vault' && <Vault />}
+        {page === 'settings' && <SettingsPage />}
+      </main>
+    </div>
+  )
+}
