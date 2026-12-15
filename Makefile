@@ -3,7 +3,7 @@ SHELL := /bin/bash
 BACKEND := backend
 FRONTEND := frontend
 
-.PHONY: help setup setup-lite dev run build test test-backend test-frontend audit clean
+.PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean
 
 help:
 	@echo "make setup      install everything (incl. local AI models: Whisper, embeddings)"
@@ -11,6 +11,9 @@ help:
 	@echo "make dev        backend (127.0.0.1:8765) + frontend dev server (127.0.0.1:5173)"
 	@echo "make run        build the UI and serve everything from 127.0.0.1:8765"
 	@echo "make test       backend + frontend tests and dependency audits"
+	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
+	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
+	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
 
 setup:
 	cd $(BACKEND) && uv sync --extra ml
@@ -35,7 +38,7 @@ run: build
 	cd $(BACKEND) && uv run python -m app.main
 
 test-backend:
-	cd $(BACKEND) && uv run pytest
+	cd $(BACKEND) && uv run pytest --cov=app --cov-report=term
 
 test-frontend:
 	cd $(FRONTEND) && npm test
@@ -43,6 +46,18 @@ test-frontend:
 audit:
 	cd $(BACKEND) && uv run pip-audit --progress-spinner off
 	cd $(FRONTEND) && npm audit --audit-level=high
+
+lint:
+	cd $(BACKEND) && uv run ruff check app tests && uv run ruff format --check app tests && uv run mypy app
+	cd $(FRONTEND) && npm run lint && npm run format:check && npm run typecheck
+
+format:
+	cd $(BACKEND) && uv run ruff check --fix app tests && uv run ruff format app tests
+	cd $(FRONTEND) && npm run format
+
+hooks:
+	uv tool install pre-commit
+	pre-commit install
 
 test: test-backend test-frontend audit
 

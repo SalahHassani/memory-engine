@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the phases
+(Phase 1 = 0.1.x, Phase 2 = 0.2.x, …).
+
+## [Unreleased]
+
+### Added
+- Repo hygiene: stricter `.gitignore` (personal data can never be committed), pre-commit
+  hooks (ruff, mypy, prettier, eslint, gitleaks, large-file check), GitHub Actions CI
+  (lint, types, tests with coverage, dependency audits, gitleaks secret scan),
+  issue templates, `docs/` with architecture, security, privacy and dataset notes, and the
+  Phase 1 and Phase 2 specs under `docs/specs/`.
+- Fact corrections on the Memory screen are saved as `correction` training examples.
+
+### Changed
+- Frontend linting moved from oxlint to ESLint + Prettier; TypeScript pinned to 6.0
+  (ESLint's TypeScript parser does not support TypeScript 7 yet).
+- Backend code formatted with ruff; mypy runs clean.
+
+## [0.1.0] - 2026-12-15
+
+### Added
+- Phase 1: encrypted local journal (text + voice with local Whisper), fact memory with
+  review, semantic search, avatar chat (Companion mode), "Process today" with Daily Growth
+  Report, redaction filter, "what was sent" log, spending cap, encrypted backup, delete
+  everything.
