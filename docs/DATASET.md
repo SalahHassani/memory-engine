@@ -74,6 +74,24 @@ Takeout Keep notes.
   question. The generator then uses the question as context and marks the examples
   `source_kind = interview`. Secret answers are never used.
 
+## Twin Test (how much is it you?)
+- **Held-out eval set:** when an example is approved, it may be put in `split = eval` so
+  that exactly 10% of approved examples are eval (older approved examples are topped up at
+  random when a test starts). An eval example stays eval for good, even after an edit,
+  reset or reject, and is never exported to `train.jsonl`.
+- **A test run** (about 2 minutes, weekly) takes up to 10 eval examples, the least-tested
+  first. The twin answers each question as you, through the generator's model (local by
+  default; Claude chat if the generator is off), with your Style Card and memories, minus
+  anything from the entry your real answer came from. It never sees your real answer.
+- **Automatic score** per item: meaning (embedding cosine similarity to your answer), style
+  (Style Card match) and facts (share of the twin's names/numbers found in your answer or
+  your confirmed facts): `0.5·meaning + 0.25·style + 0.25·facts`.
+- **Blind test:** your answer and the twin's in random order; which one is yours is only
+  revealed after you pick. Fooled rate = share of wrong picks (goal 40%+).
+- **Twin Score (0-100)** = `100 × (0.5·auto + 0.5·min(1, fooled / 0.5))`; the automatic
+  part alone until the blind part is answered. Shown on the Twin Test and Growth screens
+  (with a chart over time) and as the avatar's ring. It replaces the Phase 1 maturity score.
+
 ## Rules
 - The assistant side is your own words, traceable to a source entry; nothing invented.
 - Third parties become roles ("my sister", "a colleague"); secrets never appear.

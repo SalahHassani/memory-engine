@@ -140,7 +140,8 @@ export type Report = {
   entries_today: number
   training_examples: { today: number; total: number; milestone: number }
   streak_days: number
-  maturity: { score: number; parts: Record<string, number> }
+  twin_score?: { score: number | null; last_test: string | null; due: boolean; fooled_rate: number | null }
+  maturity?: { score: number; parts: Record<string, number> } // reports saved before Phase 2
   next_milestone: string
   insight: string | null
 }

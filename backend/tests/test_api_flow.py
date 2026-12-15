@@ -169,7 +169,7 @@ def test_process_today_and_report(unlocked, fake_ai):
     rep = r["report"]
     assert rep["learned_count"] == 2 and rep["streak_days"] == 1
     assert rep["insight"] and "tired" in rep["insight"]
-    assert 0 <= rep["maturity"]["score"] <= 100
+    assert rep["twin_score"]["score"] is None and rep["twin_score"]["due"] is True  # no Twin Test yet
     assert client.get("/api/daily/reports").json()[0]["day"] == rep["day"]
     assert client.get("/api/style").json()["words_seen"] > 10
     # user edits to the style card survive recomputation

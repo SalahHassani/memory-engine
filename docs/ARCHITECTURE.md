@@ -13,7 +13,10 @@
    speech/     local faster-whisper
    ai/         the only door to the internet (Anthropic), spending cap, request log
    daily/      "Process today" consolidation, growth report, Style Card
-   workers/    background job queue (transcribe, embed, extract; later import, generate)
+   workers/    background job queue (transcribe, embed, extract, import, generate, twin_test)
+   dataset/    example generation, quality, PII scanner, review, importers/
+   interview/  coverage map, interview questions
+   eval/       held-out eval split, Twin Test
         │
         ▼
  ~/.memory-engine/   memory.db (SQLCipher) · keyfile.json (salt only) · vault/*.bin

@@ -29,7 +29,7 @@ export function Home() {
   useEffect(() => {
     api
       .get<Report>('/api/daily/today')
-      .then((r) => setMaturity(r.maturity.score))
+      .then((r) => setMaturity(r.twin_score?.score ?? 0))
       .catch(() => {})
     return () => stopSpeaking()
   }, [])
