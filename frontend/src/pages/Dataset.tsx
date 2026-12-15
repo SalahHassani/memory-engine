@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { api, ApiError } from '../lib/api'
 import { useApp } from '../lib/app'
@@ -244,7 +244,9 @@ export function Review({ onChange }: { onChange: () => void }) {
     onChange()
   }
 
-  useEffect(() => {
+  // Layout effect: the listener with the current card is attached in the same commit that
+  // shows the card, so a key pressed right after the card appears is never lost.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e.target) || editing || e.metaKey || e.ctrlKey || e.altKey) {
         if (editing && e.key === 'Escape') setEditing(false)
