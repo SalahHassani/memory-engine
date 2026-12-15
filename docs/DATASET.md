@@ -92,6 +92,26 @@ Takeout Keep notes.
   part alone until the blind part is answered. Shown on the Twin Test and Growth screens
   (with a chart over time) and as the avatar's ring. It replaces the Phase 1 maturity score.
 
+## Versions and export
+- **Freeze dataset** (Dataset screen → Versions & export, or `POST /api/dataset/snapshots`)
+  copies every approved example into a frozen version named `ds-YYYY-MM-DD-vN`. Later
+  changes to examples do not change a frozen version, so training on it can be repeated
+  exactly. Freezing is refused when nothing changed since the last version.
+- **Manifest** (`manifest.json`): version, counts by type, topic, language and source,
+  train/eval/edited counts, generator mix, date range, edited weight, and a SHA-256 hash of
+  the train and eval contents.
+- **Files:** `train.jsonl` and `eval.jsonl` in the OpenAI / Hugging Face chat format, one
+  `{"messages": [system, user, assistant]}` per line (works with Unsloth, Axolotl and
+  LLaMA-Factory). Edited examples appear twice in `train.jsonl` (weight 2). Eval examples
+  are only in `eval.jsonl`.
+- **Export** writes to `~/.memory-engine/exports/`, never into the repo:
+  - by default an encrypted archive `ds-….meexport` (zip, AES-256-GCM, key from your
+    passphrase with Argon2id). Open it with `make open-export FILE=~/.memory-engine/exports/ds-….meexport`,
+    which asks for the passphrase and writes the three files next to it;
+  - a plain folder with the three files only after you confirm "this file contains your
+    personal data, keep it safe".
+  Files are created readable by you only (0600). Every export is in the audit log.
+
 ## Rules
 - The assistant side is your own words, traceable to a source entry; nothing invented.
 - Third parties become roles ("my sister", "a colleague"); secrets never appear.

@@ -23,6 +23,10 @@ directly.
   mails are reduced to text, images are not loaded). Zip archives are read in memory with
   limits on file count and unpacked size; nested archives are ignored. At most 300 MB per
   import.
+- **Dataset exports:** written only to `~/.memory-engine/exports/` (outside the repo,
+  which also ignores `exports/` and `*.jsonl`), encrypted with your passphrase by default
+  (Argon2id + AES-256-GCM, the header is authenticated). A plain export needs an explicit
+  confirmation and the files are created 0600.
 - **Secrets in git:** `.gitignore` blocks data files; gitleaks runs as a pre-commit hook
   and in CI. Test fixtures under `backend/tests/` are allowlisted in `.gitleaks.toml`
   because they hold deliberately fake secrets (for the PII scanner tests).

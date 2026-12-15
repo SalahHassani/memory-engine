@@ -56,6 +56,12 @@ All notable changes to this project are documented here. The format follows
   out (`split = eval`, never back to train); weekly blind test (pick your real answer
   out of two), automatic score (meaning, style, facts), Twin Score 0-100 with a chart over
   time on the Growth and Twin Test screens.
+- Dataset versions and export (`app/dataset/snapshot.py`, Dataset → Versions & export,
+  `/api/dataset/snapshots`): "Freeze dataset" makes `ds-YYYY-MM-DD-vN` with a manifest
+  (counts, generator mix, date range, hash). Export of `train.jsonl` + `eval.jsonl` +
+  `manifest.json` to `~/.memory-engine/exports/`, encrypted by default; plain export needs
+  a confirmation. Edited examples count twice in `train.jsonl`. `make open-export` opens an
+  encrypted export.
 
 ### Changed
 - The Twin Score replaces the Phase 1 maturity score on the avatar ring, the Growth screen

@@ -268,6 +268,18 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_twin_items_run ON twin_test_items(run_id);
     """,
+    # 8: Phase 2 step 8 - frozen dataset versions.
+    """
+    CREATE TABLE dataset_snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        version TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL,
+        manifest_json TEXT NOT NULL,
+        train_jsonl TEXT NOT NULL,
+        eval_jsonl TEXT NOT NULL,
+        sha256 TEXT NOT NULL
+    );
+    """,
 ]
 
 

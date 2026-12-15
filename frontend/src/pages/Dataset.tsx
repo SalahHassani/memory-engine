@@ -4,6 +4,7 @@ import { api, ApiError } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
 import { answer, question, TOPICS, TYPES, type Example, type Stats } from '../lib/dataset'
+import { Versions } from './DatasetVersions'
 
 const pct = (q: number) => `${Math.round(q * 100)}%`
 const isTyping = (el: EventTarget | null) =>
@@ -11,7 +12,7 @@ const isTyping = (el: EventTarget | null) =>
 
 export function Dataset() {
   const { t } = useApp()
-  const [tab, setTab] = useState<'review' | 'browse'>('review')
+  const [tab, setTab] = useState<'review' | 'browse' | 'versions'>('review')
   const [stats, setStats] = useState<Stats | null>(null)
   const [msg, setMsg] = useState('')
 
@@ -44,7 +45,7 @@ export function Dataset() {
       )}
       {stats && <StatsBar s={stats} />}
       <div role="tablist" aria-label={t('dataset.title')} className="flex gap-1">
-        {(['review', 'browse'] as const).map((k) => (
+        {(['review', 'browse', 'versions'] as const).map((k) => (
           <button
             key={k}
             role="tab"
@@ -56,7 +57,9 @@ export function Dataset() {
           </button>
         ))}
       </div>
-      {tab === 'review' ? <Review onChange={loadStats} /> : <Browse onChange={loadStats} />}
+      {tab === 'review' && <Review onChange={loadStats} />}
+      {tab === 'browse' && <Browse onChange={loadStats} />}
+      {tab === 'versions' && <Versions />}
     </div>
   )
 }

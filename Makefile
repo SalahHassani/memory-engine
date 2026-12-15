@@ -3,7 +3,7 @@ SHELL := /bin/bash
 BACKEND := backend
 FRONTEND := frontend
 
-.PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean
+.PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
 	@echo "make setup      install everything (incl. local AI models: Whisper, embeddings)"
@@ -14,6 +14,7 @@ help:
 	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
 	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
 	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
+	@echo "make open-export FILE=...  decrypt a dataset export (.meexport) next to the file"
 
 setup:
 	cd $(BACKEND) && uv sync --extra ml
@@ -58,6 +59,10 @@ format:
 hooks:
 	uv tool install pre-commit
 	pre-commit install
+
+open-export:
+	@test -n "$(FILE)" || (echo "usage: make open-export FILE=~/.memory-engine/exports/ds-....meexport"; exit 2)
+	cd $(BACKEND) && uv run python -m app.tools.open_export "$(abspath $(FILE))"
 
 test: test-backend test-frontend audit
 
