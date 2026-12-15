@@ -167,3 +167,28 @@ def extract_entry(store, ai, retriever, config, entry: dict) -> dict:
         retriever.index_episode(ep_id, ex.episode_summary)
     store.update_entry(entry["id"], actor="system", status="processed", mood=ex.mood)
     return {"entry_id": entry["id"], **actions, "new_fact_ids": new_ids, "errors": ex.errors}
+
+
+CORRECTION_TEXT = {
+    "en": ("Is this right about you: {old}?", "No, that's wrong. Actually: {new}."),
+    "de": ("Stimmt das über dich: {old}?", "Nein, das stimmt nicht. Eigentlich: {new}."),
+}
+
+
+def _readable(f: dict) -> str:
+    subject = "I" if f["subject"].lower() == "me" else f["subject"]
+    return f"{subject} {f['relation'].replace('_', ' ')} {f['object']}"
+
+
+def correction_example(store, old: dict, new: dict, language: str = "en") -> int | None:
+    """Spec section 8, 'corrections teach it': a user correction of a fact becomes a
+    high-value training example (built locally, no AI call, waits for review).
+    Secret facts never become examples."""
+    if "secret" in (old["sensitivity"], new["sensitivity"]):
+        return None
+    if all(_norm(old[k]) == _norm(new[k]) for k in ("subject", "relation", "object")):
+        return None
+    q, a = CORRECTION_TEXT.get(language, CORRECTION_TEXT["en"])
+    messages = [{"role": "user", "content": q.format(old=_readable(old))},
+                {"role": "assistant", "content": a.format(new=_readable(new))}]
+    return store.add_training_example(messages, "correction", new.get("source_entry_id"), quality=0.9, actor="user")

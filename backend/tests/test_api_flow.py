@@ -250,3 +250,18 @@ def test_push_to_talk_chat(unlocked, fake_ai):
     assert r.json()["transcript"] == "Today I went jogging by the river."
     assert "jogging" in fake_ai.calls[-1]["messages"][-1]["content"]
     assert not config.vault_dir.exists() or list(config.vault_dir.iterdir()) == []
+
+
+def test_fact_correction_becomes_training_example(unlocked):
+    client, state, _ = unlocked
+    client.post("/api/entries", json={"text": "I work as a nurse."})
+    nurse = next(f for f in client.get("/api/facts").json() if f["object"] == "nurse")
+    client.patch(f"/api/facts/{nurse['id']}", json={"object": "paramedic"})
+    rows = state.session.store.q("SELECT * FROM training_examples")
+    assert len(rows) == 1 and rows[0]["type"] == "correction" and rows[0]["approved"] == 0
+    msgs = json.loads(rows[0]["messages_json"])
+    assert "nurse" in msgs[0]["content"] and "paramedic" in msgs[1]["content"]
+    # status-only changes and secret facts never create examples
+    client.patch(f"/api/facts/{nurse['id']}", json={"topic": "work"})
+    client.patch(f"/api/facts/{nurse['id']}", json={"sensitivity": "secret", "object": "surgeon"})
+    assert len(state.session.store.q("SELECT * FROM training_examples")) == 1
