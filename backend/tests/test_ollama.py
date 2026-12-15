@@ -8,7 +8,7 @@ import pytest
 
 from app.ai.client import AIError
 from app.ai.ollama_client import OllamaClient, OllamaUnavailable, assert_local_url
-from app.db.migrations import migrate
+from app.db.migrations import MIGRATIONS
 
 
 def fake_ollama(reply: dict | str, models=("qwen2.5:7b-instruct",), seen: list | None = None, status: int = 200):
@@ -114,8 +114,7 @@ def test_existing_off_setting_migrates_to_local(unlocked):
     _, state, _ = unlocked
     store = state.session.store
     store.set_settings({"example_generator": "off"})
-    store.conn.execute("PRAGMA user_version = 2")  # as on a Phase 1/step-1 install
-    migrate(store.conn)
+    store.conn.execute(MIGRATIONS[2])  # migration 3, as it runs on a Phase 1 / step-1 install
     assert store.get_settings()["example_generator"] == "local"
 
 

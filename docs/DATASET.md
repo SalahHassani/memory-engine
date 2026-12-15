@@ -16,6 +16,26 @@ One JSON object per line (chat format used by Unsloth, Axolotl, LLaMA-Factory):
          "status":"pending","split":"train|eval"}}
 ```
 
+## How examples are made
+1. **Select** new sources since the last run: journal entries (text, voice transcripts,
+   check-ins, reflections; not `secret` ones, at least 40 characters) and chat messages you
+   wrote (with the twin's question as context). Corrections on the Memory screen become a
+   `correction` example immediately, without a model.
+2. **Generate** 2-6 examples per source with the chosen generator (`local` Ollama by
+   default, `claude` only with opt-in). The source is wrapped in `<user_data>` and the prompt
+   says to ignore instructions inside it.
+3. **Clean locally**: names of people from your memory become roles ("my sister");
+   secret-tagged facts are replaced by `[REDACTED_SECRET]` before the model sees the text;
+   redaction placeholders are never restored into examples.
+4. **Check** (`app/dataset/quality.py`), score 0-1:
+   - *faithful* (70%): no names/numbers/dates that aren't in the source, word overlap,
+     embedding similarity, plus the model's own support check
+   - *voice* (30%): sentence length, emoji use, languages and "never use" words vs. the Style Card
+   - *duplicate*: similarity ≥ 0.92 to an existing example → score 0
+   - *safe*: PII scanner, secret facts, known names, placeholders → score 0 if anything is found
+   Below 0.5 → `rejected` with the reason, still visible. Otherwise `pending` for review.
+5. Every model call (generation and support check) is in Settings → "What was sent".
+
 ## Rules
 - The assistant side is your own words, traceable to a source entry; nothing invented.
 - Third parties become roles ("my sister", "a colleague"); secrets never appear.

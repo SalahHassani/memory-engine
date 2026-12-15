@@ -279,9 +279,9 @@ def test_fact_correction_becomes_training_example(unlocked):
     nurse = next(f for f in client.get("/api/facts").json() if f["object"] == "nurse")
     client.patch(f"/api/facts/{nurse['id']}", json={"object": "paramedic"})
     rows = state.session.store.q("SELECT * FROM training_examples")
-    assert len(rows) == 1 and rows[0]["type"] == "correction" and rows[0]["approved"] == 0
+    assert len(rows) == 1 and rows[0]["type"] == "correction" and rows[0]["status"] == "pending"
     msgs = json.loads(rows[0]["messages_json"])
-    assert "nurse" in msgs[0]["content"] and "paramedic" in msgs[1]["content"]
+    assert msgs[0]["role"] == "system" and "nurse" in msgs[1]["content"] and "paramedic" in msgs[2]["content"]
     # status-only changes and secret facts never create examples
     client.patch(f"/api/facts/{nurse['id']}", json={"topic": "work"})
     client.patch(f"/api/facts/{nurse['id']}", json={"sensitivity": "secret", "object": "surgeon"})

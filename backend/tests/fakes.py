@@ -7,6 +7,7 @@ class FakeMessages:
 
     def __init__(self):
         self.calls = []
+        self.generation = {"examples": []}
         self.extraction = {
             "facts": [
                 {
@@ -36,6 +37,11 @@ class FakeMessages:
         self.calls.append(kw)
         if "extract facts" in kw["system"]:
             body = self.extraction
+        elif "turn one journal entry" in kw["system"]:
+            body = self.generation
+        elif "check training examples" in kw["system"]:
+            n = len(self.generation.get("examples", []))
+            body = {"results": [{"index": i, "supported": True} for i in range(n)]}
         else:
             mem_ids = [ln.split("]")[0][1:] for ln in kw["system"].splitlines() if ln.startswith("[fact:")]
             body = {

@@ -21,9 +21,19 @@ All notable changes to this project are documented here. The format follows
 - Generator settings: `local` (Ollama, recommended), `claude` (needs an explicit opt-in
   after the Anthropic terms note) or `off`; model choice, live Ollama status and a one-line
   install guide in Settings.
+- Example generation pipeline (`app/dataset/`): new entries and chat messages become 2-6
+  chat-format examples each (nightly in the worker, or `POST /api/dataset/generate`).
+  Third-party names become roles, secret-tagged facts are masked before the model sees the
+  text, and masked values never come back. Automatic quality score (faithfulness incl. a
+  model support check, Style Card voice match, near-duplicate check at 0.92, safety);
+  below 0.5 an example is auto-rejected but stays visible.
+- PII scanner (`app/dataset/pii.py`): IBAN, card numbers, German tax ID / Steuernummer /
+  USt-IdNr., ID-card numbers, passwords, API keys and leftover placeholders.
 - Fact corrections on the Memory screen are saved as `correction` training examples.
 
 ### Changed
+- `training_examples` rebuilt with the Phase 2 fields (`uid`, `topic`, `language`,
+  `generator`, `status`, `edited`, `split`, quality details); Phase 1 rows are migrated.
 - `example_generator` now defaults to `local`; existing installs that still had `off`
   are switched to `local` once (owner's decision). Nothing runs until Ollama is installed.
 - Frontend linting moved from oxlint to ESLint + Prettier; TypeScript pinned to 6.0

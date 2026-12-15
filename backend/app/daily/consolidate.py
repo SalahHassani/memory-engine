@@ -64,11 +64,13 @@ def process_today(ctx) -> dict:
     store.save_style(profile)
     steps["style"] = {"confidence": profile["confidence"], "words_seen": profile["words_seen"]}
 
-    # 5. Training examples (Phase 2). Off by default until the user checks the terms.
-    gen = settings.get("example_generator", "off")
-    steps["training_examples"] = {
-        "skipped": "example_generator is off" if gen == "off" else f"'{gen}' generation is not built yet"
-    }
+    # 5. Training examples (Phase 2): new entries and chat messages -> examples, in the
+    #    background worker (a local model can take minutes).
+    gen = settings.get("example_generator", "local")
+    if gen == "off":
+        steps["training_examples"] = {"skipped": "example_generator is off"}
+    else:
+        steps["training_examples"] = {"queued_job": ctx.jobs.enqueue("generate", {"limit": 200}, dedupe=True)}
 
     # 6. Daily Growth Report.
     report = build_report(store, today, settings.get("language", "en"))
