@@ -170,9 +170,9 @@ def test_prompt_injection_is_treated_as_data(alex):
 def test_example_shape_matches_spec(alex):
     client, s, e = alex
     run(s, ScriptedClient([GOOD, GOOD2]))
-    rows = client.get("/api/dataset/examples?status=pending").json()
+    rows = client.get("/api/dataset/examples?status=pending").json()["examples"]
     assert len(rows) == 2
-    r = rows[-1]
+    r = rows[0]
     assert r["uid"].startswith("ex_") and r["messages"][0] == {
         "role": "system",
         "content": "You are Alex Beispiel. Speak as yourself.",

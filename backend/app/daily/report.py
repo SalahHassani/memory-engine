@@ -27,7 +27,10 @@ FEELING_DE = {
 
 
 def streak(store, today: str) -> int:
+    from app.dataset.review import target_days
+
     days = {r["d"] for r in store.q("SELECT DISTINCT date(created_at,'localtime') AS d FROM entries")}
+    days |= target_days(store)  # meeting the "review 10 today" target also keeps the streak
     d, n = date.fromisoformat(today), 0
     if d.isoformat() not in days:  # streak still counts until the day is over
         d -= timedelta(days=1)
@@ -40,7 +43,7 @@ def streak(store, today: str) -> int:
 def maturity(store, style: dict | None, streak_days: int) -> dict:
     confirmed = store.one("SELECT COUNT(*) c FROM facts WHERE status='confirmed'")["c"]
     rejected = store.one("SELECT COUNT(*) c FROM facts WHERE status='rejected'")["c"]
-    examples = store.one("SELECT COUNT(*) c FROM training_examples")["c"]
+    examples = store.one("SELECT COUNT(*) c FROM training_examples WHERE status='approved'")["c"]
     style_conf = float((style or {}).get("confidence") or 0)
     feedback = confirmed / (confirmed + rejected) if confirmed + rejected else 0.0
     parts = {
@@ -81,7 +84,7 @@ def build_report(store, today: str, language: str = "en") -> dict:
     ex_today = store.one("SELECT COUNT(*) c FROM training_examples WHERE date(created_at,'localtime') = ?", (today,))[
         "c"
     ]
-    ex_total = store.one("SELECT COUNT(*) c FROM training_examples")["c"]
+    ex_total = store.one("SELECT COUNT(*) c FROM training_examples WHERE status='approved'")["c"]
     s = streak(store, today)
     style = store.latest_style()
     m = maturity(store, style, s)
@@ -93,6 +96,6 @@ def build_report(store, today: str, language: str = "en") -> dict:
         "training_examples": {"today": ex_today, "total": ex_total, "milestone": MILESTONE_EXAMPLES},
         "streak_days": s,
         "maturity": m,
-        "next_milestone": f"{ex_total} / {MILESTONE_EXAMPLES} examples until your first own model",
+        "next_milestone": f"{ex_total} / {MILESTONE_EXAMPLES} approved examples until your first own model",
         "insight": insight(store, today, language),
     }
