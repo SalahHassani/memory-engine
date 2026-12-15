@@ -1,0 +1,63 @@
+"""Job handlers for the worker queue. Each takes (session, payload, ctx)."""
+
+from __future__ import annotations
+
+import logging
+
+from app.ai.client import AIError
+
+log = logging.getLogger(__name__)
+
+
+def transcribe(s, payload: dict, ctx) -> dict:
+    """Transcribe one voice entry locally, index it, then queue fact extraction."""
+    eid = int(payload["entry_id"])
+    e = s.store.get_entry(eid)
+    if not e or e["status"] != "pending_transcription":
+        return {"skipped": "not pending"}
+    ctx.progress(0.1, "transcribing")
+    try:
+        audio = s.vault.get(e["media_id"])
+        text, duration, _lang = s.transcriber.transcribe(audio, language=None)
+    except Exception:
+        s.store.update_entry(eid, actor="system", status="failed")
+        raise
+    s.store.update_entry(eid, actor="system", text=text, status="new")
+    s.store.x("UPDATE media SET duration=? WHERE id=?", (duration, e["media_id"]))
+    ctx.progress(0.8, "indexing")
+    s.retriever.index_entry(s.store.get_entry(eid))
+    s.jobs.enqueue("extract", {"entry_id": eid, "force": bool(payload.get("force_extract"))}, dedupe=True)
+    return {"entry_id": eid, "chars": len(text), "duration": duration}
+
+
+def embed(s, payload: dict, ctx) -> dict:
+    """(Re-)index one entry for search, or everything missing when no id is given."""
+    if payload.get("entry_id") is not None:
+        e = s.store.get_entry(int(payload["entry_id"]))
+        if e:
+            s.retriever.index_entry(e)
+        return {"indexed": 1 if e else 0}
+    return {"indexed": s.retriever.reindex_missing()}
+
+
+def extract(s, payload: dict, ctx) -> dict:
+    """Learn facts from a saved entry (if 'learn on save' is on). AI problems leave
+    the entry for 'Process today' instead of failing the job."""
+    from app.memory.facts import extract_entry
+
+    e = s.store.get_entry(int(payload["entry_id"]))
+    if not e or e["status"] != "new":
+        return {"skipped": "not new"}
+    if not payload.get("force") and not s.store.get_settings().get("extract_on_save", True):
+        return {"skipped": "learn on save is off"}
+    try:
+        return extract_entry(s.store, s.ai, s.retriever, s.config, e)
+    except AIError as exc:
+        log.info("extraction deferred for entry %s: %s", e["id"], exc)
+        return {"deferred": str(exc)}
+
+
+def register_all(queue) -> None:
+    queue.register("transcribe", transcribe)
+    queue.register("embed", embed)
+    queue.register("extract", extract)

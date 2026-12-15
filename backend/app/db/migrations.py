@@ -133,6 +133,25 @@ MIGRATIONS: list[str] = [
         details TEXT
     );
     """,
+    # 2: Phase 2 step 1: background worker queue
+    """
+    CREATE TABLE jobs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        payload TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','running','done','failed','cancelled')),
+        progress REAL NOT NULL DEFAULT 0,
+        note TEXT,
+        result TEXT,
+        error TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        cancel_requested INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        started_at TEXT,
+        finished_at TEXT
+    );
+    CREATE INDEX idx_jobs_status ON jobs(status, id);
+    """,
 ]
 
 

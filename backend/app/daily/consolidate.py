@@ -14,21 +14,14 @@ from app.memory.facts import extract_entry
 log = logging.getLogger(__name__)
 
 
-def transcribe_pending(store, vault, transcriber, retriever, language: str | None = None) -> dict:
-    done, failed, errors = 0, 0, []
-    for e in store.q("SELECT * FROM entries WHERE status='pending_transcription' ORDER BY id"):
-        try:
-            audio = vault.get(e["media_id"])
-            text, duration, _lang = transcriber.transcribe(audio, language=language)
-            store.update_entry(e["id"], actor="system", text=text, status="new")
-            store.x("UPDATE media SET duration=? WHERE id=?", (duration, e["media_id"]))
-            retriever.index_entry(store.get_entry(e["id"]))
-            done += 1
-        except Exception as exc:  # keep going; the entry can be retried
-            failed += 1
-            errors.append(str(exc))
-            log.warning("transcription failed for entry %s: %s", e["id"], exc)
-    return {"transcribed": done, "failed": failed, "errors": errors[:3]}
+def queue_transcriptions(jobs, store) -> dict:
+    """Voice notes still waiting are handed to the background worker (it transcribes
+    locally, then learns from them), so 'Process today' never blocks on Whisper."""
+    pending = store.q("SELECT id FROM entries WHERE status='pending_transcription' ORDER BY id")
+    for e in pending:
+        jobs.enqueue("transcribe", {"entry_id": e["id"], "force_extract": True}, dedupe=True)
+    left = store.one("SELECT COUNT(*) c FROM entries WHERE status='pending_transcription'")
+    return {"queued": len(pending), "still_waiting": left["c"] if left else 0}
 
 
 def process_today(ctx) -> dict:
@@ -39,7 +32,7 @@ def process_today(ctx) -> dict:
     steps: dict[str, dict] = {}
 
     # 1. Transcribe new voice notes locally.
-    steps["transcribe"] = transcribe_pending(store, ctx.vault, ctx.transcriber, ctx.retriever)
+    steps["transcribe"] = queue_transcriptions(ctx.jobs, store)
 
     # 2. Extract facts from entries not yet processed.
     results, stop_reason = [], None

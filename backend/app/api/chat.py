@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.ai.chat import chat_turn
@@ -48,12 +49,13 @@ async def chat_voice(audio: UploadFile = File(...), conversation_id: int | None 
         raise HTTPException(400, "Recording empty or too long")
     lang = s.store.get_settings().get("language")
     try:
-        text, _dur, _lang = s.transcriber.transcribe(data, language=None)
+        # Whisper is CPU-heavy: run it off the event loop so other requests keep flowing.
+        text, _dur, _lang = await run_in_threadpool(s.transcriber.transcribe, data, None)
     except TranscriptionUnavailable as exc:
         raise HTTPException(501, str(exc)) from exc
     if not text.strip():
         raise HTTPException(
             422, "I couldn't hear anything. Try again?" if lang != "de" else "Ich habe nichts verstanden."
         )
-    res = chat(ChatIn(message=text, conversation_id=conversation_id), s)
+    res = await run_in_threadpool(chat, ChatIn(message=text, conversation_id=conversation_id), s)
     return {"transcript": text, **res}

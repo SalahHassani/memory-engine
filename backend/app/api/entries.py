@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app.ai.client import AIError
@@ -36,47 +36,22 @@ class EntryPatch(BaseModel):
     sensitivity: Literal["normal", "private", "secret"] | None = None
 
 
-def _learn_in_background(s, entry_id: int) -> None:
-    """Extract facts right after saving, if possible. Failures leave the entry
-    for 'Process today'."""
-    try:
-        e = s.store.get_entry(entry_id)
-        if e and e["status"] == "new" and s.store.get_settings().get("extract_on_save", True):
-            extract_entry(s.store, s.ai, s.retriever, s.config, e)
-    except AIError as exc:
-        log.info("extraction deferred for entry %s: %s", entry_id, exc)
-    except Exception:  # session may have locked meanwhile
-        log.exception("background extraction failed")
-
-
-def _transcribe_in_background(s, entry_id: int) -> None:
-    from app.daily.consolidate import transcribe_pending
-
-    try:
-        res = transcribe_pending(s.store, s.vault, s.transcriber, s.retriever)
-        if res["transcribed"]:
-            _learn_in_background(s, entry_id)
-        elif res["failed"]:
-            s.store.update_entry(entry_id, actor="system", status="failed")
-    except Exception:
-        log.exception("background transcription failed")
-
-
 @router.get("/entries")
 def list_entries(day_from: str | None = None, day_to: str | None = None, s=Depends(require_session)):
     return s.store.list_entries(day_from, day_to)
 
 
 @router.post("/entries")
-def add_entry(body: EntryIn, bg: BackgroundTasks, s=Depends(require_session)):
+def add_entry(body: EntryIn, s=Depends(require_session)):
     e = s.store.add_entry(body.kind, body.text.strip(), sensitivity=body.sensitivity)
-    s.retriever.index_entry(e)
-    bg.add_task(_learn_in_background, s, e["id"])
-    return e
+    # Embedding and fact extraction run in the background worker; the save returns at once.
+    s.jobs.enqueue("embed", {"entry_id": e["id"]})
+    s.jobs.enqueue("extract", {"entry_id": e["id"]}, dedupe=True)
+    return s.store.get_entry(e["id"])
 
 
 @router.post("/entries/voice")
-async def add_voice(bg: BackgroundTasks, audio: UploadFile = File(...), s=Depends(require_session)):
+async def add_voice(audio: UploadFile = File(...), s=Depends(require_session)):
     mime = (audio.content_type or "").split(";")[0]
     if mime not in AUDIO_TYPES:
         raise HTTPException(415, f"Unsupported audio type {mime!r}")
@@ -88,8 +63,8 @@ async def add_voice(bg: BackgroundTasks, audio: UploadFile = File(...), s=Depend
     media_id, sha, path = s.vault.put(data)
     s.store.add_media(media_id, "voice", path.name, sha, mime)
     e = s.store.add_entry("voice", "", media_id=media_id, status="pending_transcription")
-    bg.add_task(_transcribe_in_background, s, e["id"])
-    return e
+    s.jobs.enqueue("transcribe", {"entry_id": e["id"]}, dedupe=True)
+    return s.store.get_entry(e["id"])
 
 
 @router.patch("/entries/{eid}")
@@ -99,7 +74,7 @@ def patch_entry(eid: int, body: EntryPatch, s=Depends(require_session)):
     fields = body.model_dump(exclude_none=True)
     e = s.store.update_entry(eid, **fields)
     if "text" in fields:
-        s.retriever.index_entry(e)
+        s.jobs.enqueue("embed", {"entry_id": eid})
     return e
 
 
