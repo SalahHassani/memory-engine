@@ -280,6 +280,47 @@ MIGRATIONS: list[str] = [
         sha256 TEXT NOT NULL
     );
     """,
+    # 9: Phase 2 step 9 - keyword search (FTS5) next to vector search, kept in sync by
+    # triggers. rowid = id*4 + kind (1 entry, 2 fact, 3 episode), so updates are cheap.
+    """
+    CREATE VIRTUAL TABLE search_fts USING fts5(body, tokenize='unicode61 remove_diacritics 2');
+    INSERT INTO search_fts (rowid, body) SELECT id*4+1, text FROM entries;
+    INSERT INTO search_fts (rowid, body)
+        SELECT id*4+2, subject || ' ' || replace(relation, '_', ' ') || ' ' || object FROM facts;
+    INSERT INTO search_fts (rowid, body) SELECT id*4+3, summary FROM episodes;
+    CREATE TRIGGER fts_entry_ai AFTER INSERT ON entries BEGIN
+        INSERT INTO search_fts (rowid, body) VALUES (new.id*4+1, new.text);
+    END;
+    CREATE TRIGGER fts_entry_au AFTER UPDATE OF text ON entries BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+1;
+        INSERT INTO search_fts (rowid, body) VALUES (new.id*4+1, new.text);
+    END;
+    CREATE TRIGGER fts_entry_ad AFTER DELETE ON entries BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+1;
+    END;
+    CREATE TRIGGER fts_fact_ai AFTER INSERT ON facts BEGIN
+        INSERT INTO search_fts (rowid, body)
+        VALUES (new.id*4+2, new.subject || ' ' || replace(new.relation, '_', ' ') || ' ' || new.object);
+    END;
+    CREATE TRIGGER fts_fact_au AFTER UPDATE OF subject, relation, object ON facts BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+2;
+        INSERT INTO search_fts (rowid, body)
+        VALUES (new.id*4+2, new.subject || ' ' || replace(new.relation, '_', ' ') || ' ' || new.object);
+    END;
+    CREATE TRIGGER fts_fact_ad AFTER DELETE ON facts BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+2;
+    END;
+    CREATE TRIGGER fts_episode_ai AFTER INSERT ON episodes BEGIN
+        INSERT INTO search_fts (rowid, body) VALUES (new.id*4+3, new.summary);
+    END;
+    CREATE TRIGGER fts_episode_au AFTER UPDATE OF summary ON episodes BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+3;
+        INSERT INTO search_fts (rowid, body) VALUES (new.id*4+3, new.summary);
+    END;
+    CREATE TRIGGER fts_episode_ad AFTER DELETE ON episodes BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+3;
+    END;
+    """,
 ]
 
 
@@ -299,5 +340,17 @@ def migrate(conn) -> int:
 
 
 def _split(sql: str) -> list[str]:
+    """Split on ';' but keep CREATE TRIGGER ... BEGIN ...; END; bodies whole."""
+    import sqlite3
+
     lines = [ln for ln in sql.splitlines() if not ln.strip().startswith("--")]
-    return [s.strip() for s in "\n".join(lines).split(";") if s.strip()]
+    out, buf = [], ""
+    for part in "\n".join(lines).split(";"):
+        buf += part + ";"
+        if sqlite3.complete_statement(buf):
+            if buf.strip(" \n;"):
+                out.append(buf.strip().rstrip(";").strip())
+            buf = ""
+    if buf.strip(" \n;"):
+        out.append(buf.strip().rstrip(";").strip())
+    return out

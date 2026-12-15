@@ -3,7 +3,36 @@ so they can never be placed into an AI request."""
 
 from __future__ import annotations
 
+import math
+import re
 from dataclasses import dataclass
+from datetime import date
+
+KIND_CODE = {"entry": 1, "fact": 2, "episode": 3}
+CODE_KIND = {v: k for k, v in KIND_CODE.items()}
+RRF_K = 60  # reciprocal rank fusion constant
+RECENCY_WEIGHT = 0.3  # up to +30% for something from today
+RECENCY_HALF_LIFE_DAYS = 45
+_WORD = re.compile(r"\w{3,}", re.UNICODE)
+
+
+def fts_query(text: str, max_terms: int = 24) -> str:
+    """User text -> a safe FTS5 query: quoted words OR-ed together (no FTS syntax passes through)."""
+    words = []
+    for w in _WORD.findall(text.lower()):
+        if w not in words:
+            words.append(w)
+    return " OR ".join(f'"{w}"' for w in words[:max_terms])
+
+
+def recency_boost(day: str | None, today: date | None = None) -> float:
+    if not day:
+        return 1.0
+    try:
+        age = ((today or date.today()) - date.fromisoformat(day[:10])).days
+    except ValueError:
+        return 1.0
+    return 1.0 + RECENCY_WEIGHT * math.exp(-max(0, age) * math.log(2) / RECENCY_HALF_LIFE_DAYS)
 
 
 @dataclass
@@ -102,21 +131,41 @@ class Retriever:
             return Memory(f"episode:{oid}", "episode", p["summary"], p["happened_on"], p["entry_id"], score, True)
         return None
 
+    def keyword_hits(self, query: str, kinds: tuple, limit: int) -> list[tuple[str, int, float]]:
+        q = fts_query(query)
+        if not q:
+            return []
+        codes = tuple(KIND_CODE[k] for k in kinds)
+        rows = self.store.q(
+            f"SELECT rowid, bm25(search_fts) AS rank FROM search_fts WHERE search_fts MATCH ? "
+            f"AND rowid % 4 IN ({','.join('?' * len(codes))}) ORDER BY rank LIMIT ?",
+            (q, *codes, limit),
+        )
+        return [(CODE_KIND[r["rowid"] % 4], r["rowid"] // 4, -r["rank"]) for r in rows]
+
     def search(
         self, query: str, kinds=("entry", "fact", "episode"), k: int = 10, include_secret: bool = False
     ) -> list[Memory]:
+        """Hybrid search: vector hits and keyword (FTS5) hits fused by reciprocal rank, then a
+        gentle recency boost. Secret items are dropped unless include_secret."""
         if not query.strip():
             return []
+        kinds = tuple(kinds)
         qv = self.embedder.embed([query], kind="query")[0]
-        hits = self.index.search(qv, tuple(kinds), k * 2, self.embedder.name)
+        vector = self.index.search(qv, kinds, k * 3, self.embedder.name)
+        keyword = self.keyword_hits(query, kinds, k * 3)
+        fused: dict[tuple[str, int], float] = {}
+        for hits in (vector, keyword):
+            for rank, (kind, oid, _score) in enumerate(hits):
+                fused[(kind, oid)] = fused.get((kind, oid), 0.0) + 1.0 / (RRF_K + rank + 1)
         out = []
-        for kind, oid, score in hits:
+        for (kind, oid), score in fused.items():
             m = self._load(kind, oid, score, include_secret)
             if m:
+                m.score = round(score * recency_boost(m.date) * (RRF_K + 1) / 2, 4)  # ~1.0 = top in both
                 out.append(m)
-            if len(out) >= k:
-                break
-        return out
+        out.sort(key=lambda m: m.score, reverse=True)
+        return out[:k]
 
     def context_for_chat(self, message: str, budget_tokens: int = 2000) -> list[Memory]:
         """Semantic hits + recent episodes + top confirmed facts, within budget. Never secret."""

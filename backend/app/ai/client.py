@@ -31,6 +31,10 @@ class NoApiKey(AIError):
     pass
 
 
+class AIUnreachable(AIError):
+    """No connection, or the service is down: the chat can fall back to the local model."""
+
+
 @dataclass
 class AIResult:
     text: str  # restored text (placeholders replaced locally)
@@ -132,7 +136,7 @@ class AIClient:
         except Exception as exc:  # map SDK errors to friendly messages
             msg = _friendly_error(exc)
             self.store.update_ai_request(log_id, status="error", response_text=msg)
-            raise AIError(msg) from exc
+            raise (AIUnreachable if _unreachable(exc) else AIError)(msg) from exc
 
         usage = getattr(resp, "usage", None)
         in_tok = (
@@ -170,6 +174,16 @@ def _now() -> str:
     from app.db.store import now_iso
 
     return now_iso()
+
+
+def _unreachable(exc: Exception) -> bool:
+    try:
+        import anthropic
+    except ImportError:  # pragma: no cover
+        return False
+    if isinstance(exc, anthropic.APIConnectionError):  # includes timeouts
+        return True
+    return isinstance(exc, anthropic.APIStatusError) and exc.status_code >= 500
 
 
 def _friendly_error(exc: Exception) -> str:

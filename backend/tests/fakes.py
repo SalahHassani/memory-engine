@@ -8,6 +8,8 @@ class FakeMessages:
     def __init__(self):
         self.calls = []
         self.generation = {"examples": []}
+        self.chat_extra = {}  # merged into chat replies (e.g. a correction)
+        self.fail_with = None  # an exception to raise from create(), e.g. a connection error
         self.twin = {"answer": "Honestly, night shifts are tough, but I like the calm."}
         self.extraction = {
             "facts": [
@@ -36,6 +38,8 @@ class FakeMessages:
 
     def create(self, **kw):
         self.calls.append(kw)
+        if self.fail_with is not None:
+            raise self.fail_with
         if "extract facts" in kw["system"]:
             body = self.extraction
         elif "turn one journal entry" in kw["system"]:
@@ -51,6 +55,8 @@ class FakeMessages:
                 "reply": "Sounds like a big week. Your email is [EMAIL_1], right?",
                 "mood": "curious",
                 "used_memory_ids": mem_ids[:1] + ["fact:99999"],
+                "correction": {"memory_id": "", "new_value": ""},
+                **self.chat_extra,
             }
         return SimpleNamespace(
             content=[SimpleNamespace(type="text", text=json.dumps(body))],

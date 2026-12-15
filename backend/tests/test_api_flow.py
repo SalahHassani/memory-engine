@@ -5,7 +5,11 @@ from tests.conftest import PASS
 
 def test_first_run_and_unlock(app_env, memory_keyring):
     client, state, config = app_env
-    assert client.get("/api/auth/status").json() == {"initialized": False, "unlocked": False}
+    assert client.get("/api/auth/status").json() == {
+        "initialized": False,
+        "unlocked": False,
+        "recovery_available": False,
+    }
     assert client.post("/api/auth/setup", json={"passphrase": "short"}).status_code == 422
     r = client.post("/api/auth/setup", json={"passphrase": PASS, "language": "de", "api_key": "sk-ant-abc-123"})
     assert r.status_code == 200
@@ -261,7 +265,11 @@ def test_delete_everything(unlocked, memory_keyring):
     assert r.status_code == 200
     assert not config.home.exists()
     assert memory_keyring.data == {}
-    assert client.get("/api/auth/status").json() == {"initialized": False, "unlocked": False}
+    assert client.get("/api/auth/status").json() == {
+        "initialized": False,
+        "unlocked": False,
+        "recovery_available": False,
+    }
 
 
 def test_push_to_talk_chat(unlocked, fake_ai):
