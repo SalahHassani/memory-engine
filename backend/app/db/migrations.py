@@ -209,6 +209,28 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_interview_open ON interview_questions(answered_at, skipped);
     """,
+    # 6: Phase 2 step 6 - imports of my existing writing.
+    """
+    CREATE TABLE import_jobs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        source TEXT NOT NULL CHECK (source IN ('whatsapp','telegram','notes','mbox','keep')),
+        status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','running','done','failed','cancelled')),
+        token TEXT,
+        job_id INTEGER,
+        file_names TEXT NOT NULL DEFAULT '[]',
+        date_from TEXT,
+        date_to TEXT,
+        counts TEXT NOT NULL DEFAULT '{}',
+        entries_created INTEGER NOT NULL DEFAULT 0,
+        original_media_id TEXT,
+        error TEXT,
+        finished_at TEXT
+    );
+    ALTER TABLE entries ADD COLUMN import_id INTEGER REFERENCES import_jobs(id) ON DELETE SET NULL;
+    ALTER TABLE entries ADD COLUMN context TEXT;
+    CREATE INDEX idx_entries_import ON entries(import_id);
+    """,
 ]
 
 

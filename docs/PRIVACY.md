@@ -17,5 +17,12 @@ the computer: the app refuses an Ollama address that is not 127.0.0.1/localhost,
 requests are logged too (cost €0). Claude as the generator needs an explicit opt-in.
 
 ## Other people
-Only your own data. Other people's names are turned into roles in training examples, and
-their messages from imports are never stored as raw text.
+Only your own data. Other people's names are turned into roles in training examples.
+
+Imports (WhatsApp, Telegram, emails): only your own messages are kept as entries. A
+message from someone else is kept only as the *question* to your next reply, and only
+after anonymizing it: names become roles ("my sister", "someone I know") and phone
+numbers, emails, IBANs, addresses etc. are removed. Their other messages are dropped.
+Names shown in the import preview (so you can pick yourself) are never stored. The parsed
+upload lives only in memory until the import finishes (or the app locks), and the original
+file is stored, encrypted in the vault, only if you tick "keep original in vault".

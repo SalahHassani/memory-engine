@@ -43,6 +43,24 @@ One JSON object per line (chat format used by Unsloth, Axolotl, LLaMA-Factory):
 - Batch: approve all pending examples from one source entry with quality ≥ 0.85.
 - Daily target: review 10 a day; a day where you meet it counts in the streak.
 
+## Imports (Import screen)
+Sources: WhatsApp chat export (.txt or .zip), Telegram Desktop export (result.json),
+notes folders (.txt/.md, as files, a folder or a .zip), sent emails (.mbox) and Google
+Takeout Keep notes.
+
+1. Choose the file. It is parsed in an isolated process (see SECURITY.md).
+2. Preview: number of messages, date range, which sender is you (guessed from your name in
+   Settings, or the most common sender of a Sent folder), other people as roles, and what
+   will be kept or dropped (media, deleted, system messages, too-short messages, other
+   people's messages that answer nothing of yours).
+3. Import runs as a background job with progress and cancel (cancel removes what it added).
+   Your consecutive messages within an hour form one entry; the other person's preceding
+   message (within 12 hours) becomes its anonymized context. Long notes are split into
+   ≤ 3,000-character parts. Entries keep their original dates, are encrypted like all
+   entries, and don't appear in the Journal or the nightly fact extraction.
+4. The generator then turns them into `pending` examples (`source_kind = import`) for
+   review; batch approve works as usual.
+
 ## Coverage map and Interview mode
 - The Interview screen shows a grid of 14 life areas with the number of approved examples
   in each (goal ≈ 71 per area, so the first 1,000 are balanced). An area is weak when it has

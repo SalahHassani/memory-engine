@@ -67,7 +67,15 @@ def generate(s, payload: dict, ctx) -> dict:
         return {"skipped": str(exc)}
 
 
+def import_writing(s, payload: dict, ctx) -> dict:
+    """Import my existing writing (WhatsApp, Telegram, notes, mbox, Keep) as entries."""
+    from app.dataset.importers.run import run_job
+
+    return run_job(s, payload, ctx)
+
+
 def register_all(queue) -> None:
+    queue.register("import", import_writing)
     queue.register("generate", generate)
     queue.register("transcribe", transcribe)
     queue.register("embed", embed)

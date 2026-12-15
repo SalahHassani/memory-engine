@@ -147,8 +147,11 @@ class Store:
     def get_entry(self, eid: int) -> dict | None:
         return self.one("SELECT * FROM entries WHERE id=?", (eid,))
 
-    def list_entries(self, day_from: str | None = None, day_to: str | None = None, limit: int = 200) -> list[dict]:
-        sql = "SELECT * FROM entries WHERE 1=1"
+    def list_entries(
+        self, day_from: str | None = None, day_to: str | None = None, limit: int = 200, imported: bool = False
+    ) -> list[dict]:
+        # Imported writing (WhatsApp, notes, ...) feeds the dataset, not the Journal.
+        sql = "SELECT * FROM entries WHERE " + ("import_id IS NOT NULL" if imported else "import_id IS NULL")
         params: list[Any] = []
         if day_from:
             sql += " AND date(created_at, 'localtime') >= ?"

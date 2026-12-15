@@ -28,6 +28,15 @@ GERMAN_FEMININE = {
     "schwester", "mutter", "tochter", "frau", "freundin", "kollegin", "chefin", "nachbarin", "cousine", "tante",
     "oma", "mama", "mitbewohnerin", "lehrerin", "ärztin",
 }  # fmt: skip
+# English role (as stored in facts) -> German noun, for German text.
+ROLE_DE = {
+    "sister": "schwester", "brother": "bruder", "mother": "mutter", "father": "vater", "mom": "mama", "mum": "mama",
+    "dad": "papa", "son": "sohn", "daughter": "tochter", "wife": "frau", "husband": "mann", "friend": "freund",
+    "girlfriend": "freundin", "boyfriend": "freund", "colleague": "kollege", "coworker": "kollege", "boss": "chef",
+    "manager": "chef", "neighbor": "nachbar", "neighbour": "nachbar", "aunt": "tante", "uncle": "onkel",
+    "grandmother": "oma", "grandma": "oma", "grandfather": "opa", "grandpa": "opa", "roommate": "mitbewohner",
+    "flatmate": "mitbewohner", "teacher": "lehrer", "doctor": "arzt", "partner": "partner",
+}  # fmt: skip
 NOT_NAMES = {"me", "i", "ich", "myself", "work", "home", "it", "my", "mein", "meine"}
 
 
@@ -40,7 +49,8 @@ class Person:
         if not self.role:
             return "jemand, den ich kenne" if language == "de" else "someone I know"
         if language == "de" or self.role in GERMAN_ROLES:
-            return f"meine {self.role}" if self.role in GERMAN_FEMININE else f"mein {self.role}"
+            role = ROLE_DE.get(self.role, self.role)
+            return f"meine {role.capitalize()}" if role in GERMAN_FEMININE else f"mein {role.capitalize()}"
         return f"my {self.role}"
 
 

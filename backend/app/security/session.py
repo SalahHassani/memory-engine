@@ -46,6 +46,8 @@ class Unlocked:
     token: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     csrf: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     last_active: float = field(default_factory=time.monotonic)
+    # Parsed uploads waiting for "Import" (memory only: gone when the app locks).
+    imports: dict = field(default_factory=dict)
 
 
 class AppState:

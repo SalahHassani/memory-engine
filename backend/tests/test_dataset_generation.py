@@ -266,7 +266,7 @@ def test_people_from_facts_and_anonymize():
     assert {(p.name, p.role) for p in people} == {("Lena", "sister"), ("Sara", "colleague"), ("Tom", "")}
     out = anonymize("Lena and Sara met Tom in Berlin. My sister Lena laughed.", people)
     assert out == "my sister and my colleague met someone I know in Berlin. My sister laughed."
-    assert anonymize("Lena hat angerufen.", [Person("Lena", "schwester")], "de") == "meine schwester hat angerufen."
+    assert anonymize("Lena hat angerufen.", [Person("Lena", "schwester")], "de") == "meine Schwester hat angerufen."
 
 
 def test_faithfulness_scores():
