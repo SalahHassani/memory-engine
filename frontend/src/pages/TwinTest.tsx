@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { PickResult, TwinRun, TwinSummary } from '../lib/twin'
@@ -65,7 +65,9 @@ export function TwinTest() {
     loadSummary()
   }
 
-  useEffect(() => {
+  // Layout effect: the listener for the pair on screen is attached in the same commit that
+  // shows it, so a key pressed right away is never lost.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && /INPUT|TEXTAREA/.test(e.target.tagName)) return
       if (!reveal && (e.key === '1' || e.key === 'ArrowLeft')) pick(0)
