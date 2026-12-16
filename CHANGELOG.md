@@ -19,6 +19,12 @@ All notable changes to this project are documented here. The format follows
   Ukrainian, Polish and Spanish (accent-insensitive), and the chat model returns a
   `distress` flag that works in any language. The help card shows if either fires.
   German "ritzen" only counts with "mich/mir" (it also means to engrave).
+- The daily spending cap reserves each call's estimated cost before sending (under the
+  store lock) and settles it with the real cost afterwards, so parallel calls can't
+  overshoot it. Failed calls release their reservation.
+- Chat sends the stable part of its system prompt (persona rules, injection guard, Style
+  Card) as a cached block (Anthropic prompt caching); memories come after it. Cache reads
+  are priced at 0.1x and cache writes at 1.25x the input price in the cost dashboard.
 
 ### Added
 - `docs/specs/PHASE3_SPEC.md` (Phase 3 "Future Me" spec).

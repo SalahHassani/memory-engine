@@ -16,6 +16,10 @@ requests are logged too (cost €0). Claude as the generator needs an explicit o
 In offline mode (Claude unreachable) the chat uses the local model, so nothing leaves the
 computer; you can turn this fallback off in Settings. Settings → Costs shows tokens and euros
 per day, month and feature.
+Chat uses Anthropic prompt caching for the stable part of its instructions (persona rules
+and your Style Card, already redacted): Anthropic keeps that part in a short-lived cache
+(about 5 minutes) so the next message is cheaper. Nothing extra is sent; your memories and
+messages are not part of the cached block.
 
 ## Other people
 Only your own data. Other people's names are turned into roles in training examples.

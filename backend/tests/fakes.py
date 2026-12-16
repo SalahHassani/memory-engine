@@ -37,6 +37,8 @@ class FakeMessages:
         }
 
     def create(self, **kw):
+        if isinstance(kw.get("system"), list):  # cached prefix + per-turn blocks
+            kw = {**kw, "system_blocks": kw["system"], "system": "\n\n".join(b["text"] for b in kw["system"])}
         self.calls.append(kw)
         if self.fail_with is not None:
             raise self.fail_with
