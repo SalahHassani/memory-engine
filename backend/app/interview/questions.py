@@ -145,7 +145,9 @@ def _store_question(store, area: str, text: str, language: str, source: str) -> 
 
 
 def open_questions(store) -> list[dict]:
-    return store.q("SELECT * FROM interview_questions WHERE answered_at IS NULL AND skipped=0 ORDER BY id")
+    return store.q(
+        "SELECT * FROM interview_questions WHERE answered_at IS NULL AND skipped=0 ORDER BY source='followup' DESC, id"
+    )
 
 
 def next_questions(s, n: int = SESSION_SIZE, use_model: bool = True) -> list[dict]:
@@ -198,9 +200,19 @@ def answer(s, question_id: int, text: str, kind: str = "reflection", sensitivity
     s.jobs.enqueue("extract", {"entry_id": e["id"]}, dedupe=True)
     if sensitivity != "secret" and store.get_settings().get("example_generator", "local") != "off":
         s.jobs.enqueue("generate", {"limit": 20}, dedupe=True)
+    # Short answer: go one level deeper (Phase 4 spec 3.5). The follow-up is the next open
+    # question in the same area, so the session simply continues with it.
+    from app.collect.followups import follow_up
+
+    follow = None
+    if q["source"] != "followup":
+        text_f = follow_up(text, q["language"], sensitivity)
+        if text_f:
+            follow = _store_question(store, q["area"], text_f, q["language"], "followup")
     return {
         "entry": store.get_entry(e["id"]),
         "question": store.one("SELECT * FROM interview_questions WHERE id=?", (question_id,)),
+        "follow_up": follow,
     }
 
 

@@ -13,7 +13,7 @@ export type Question = {
   area: string
   text: string
   language: string
-  source: 'bank' | 'model'
+  source: 'bank' | 'model' | 'followup'
   answered_at: string | null
   skipped: number
   entry_id: number | null

@@ -13,6 +13,7 @@ import { Interview } from './pages/Interview'
 import { Opinions } from './pages/Opinions'
 import { Practice } from './pages/Practice'
 import { LifeStory } from './pages/LifeStory'
+import { People } from './pages/People'
 import { ImportPage } from './pages/Import'
 import { TwinTest } from './pages/TwinTest'
 import { Vault } from './pages/Vault'
@@ -24,6 +25,7 @@ const PAGES = [
   'home',
   'journal',
   'memory',
+  'people',
   'goals',
   'dataset',
   'interview',
@@ -99,6 +101,7 @@ export default function App() {
         {page === 'home' && <Home />}
         {page === 'journal' && <Journal />}
         {page === 'memory' && <Memory />}
+        {page === 'people' && <People />}
         {page === 'goals' && <Goals />}
         {page === 'dataset' && <Dataset />}
         {page === 'interview' && <Interview />}

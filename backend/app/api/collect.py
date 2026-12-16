@@ -41,6 +41,18 @@ def answer_daily_question(qid: int, body: DailyAnswerIn, s=Depends(require_sessi
         raise HTTPException(409, str(exc)) from exc
 
 
+@router.post("/daily-question/{qid}/more")
+def more_daily_question(qid: int, body: DailyAnswerIn, s=Depends(require_session)):
+    if not body.text.strip():
+        raise HTTPException(422, "empty answer")
+    try:
+        return daily.more(s, qid, body.text)
+    except LookupError as exc:
+        raise HTTPException(404) from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
 @router.post("/daily-question/{qid}/skip")
 def skip_daily_question(qid: int, s=Depends(require_session)):
     if not daily.skip(s, qid):

@@ -1,0 +1,16 @@
+{
+  "earlier": [
+    ["me", "lives_in", "Leipzig", "places"],
+    ["me", "works_as", "app designer", "work"],
+    ["me", "likes", "long meetings", "work"],
+    ["me", "likes", "cycling", "health"],
+    ["me", "has_dog", "Bruno", "daily_life"]
+  ],
+  "later": [
+    {"fact": ["me", "lives_in", "Berlin", "places"], "contradicts": "lives_in Leipzig", "kind": "single_value"},
+    {"fact": ["me", "dislikes", "long meetings", "work"], "contradicts": "likes long meetings", "kind": "opposite"},
+    {"fact": ["me", "works_as", "app designer", "work"], "contradicts": null},
+    {"fact": ["me", "likes", "lentil soup", "daily_life"], "contradicts": null},
+    {"fact": ["me", "has_cat", "Mimi", "daily_life"], "contradicts": null}
+  ]
+}

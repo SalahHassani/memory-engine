@@ -11,6 +11,8 @@ export function DailyQuestion() {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [follow, setFollow] = useState<string | null>(null)
+  const [more, setMore] = useState('')
 
   useEffect(() => {
     api
@@ -27,7 +29,8 @@ export function DailyQuestion() {
     setBusy(true)
     setError('')
     try {
-      await api.post(`/api/daily-question/${q.id}/answer`, { text })
+      const r = await api.post<{ follow_up?: string | null }>(`/api/daily-question/${q.id}/answer`, { text })
+      setFollow(r?.follow_up ?? null)
       setSaved(true)
       setText('')
     } catch (err) {
@@ -51,7 +54,34 @@ export function DailyQuestion() {
       <p id="dq-text" className="text-lg font-medium">
         {q.text}
       </p>
-      {saved ? (
+      {saved && follow ? (
+        <form
+          className="space-y-2"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!more.trim()) return
+            await api.post(`/api/daily-question/${q.id}/more`, { text: more }).catch(() => {})
+            setFollow(null)
+          }}
+        >
+          <p id="dq-follow">{follow}</p>
+          <textarea
+            className="input w-full"
+            rows={2}
+            aria-labelledby="dq-follow"
+            value={more}
+            onChange={(e) => setMore(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <button className="btn btn-primary" disabled={!more.trim()}>
+              {t('dq.more')}
+            </button>
+            <button type="button" className="btn" onClick={() => setFollow(null)}>
+              {t('dq.skip')}
+            </button>
+          </div>
+        </form>
+      ) : saved ? (
         <p role="status" className="text-sm">
           {t('dq.saved')}
         </p>
