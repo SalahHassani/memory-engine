@@ -13,7 +13,7 @@ import { useApp } from '../lib/app'
 import { Recorder } from '../lib/recorder'
 import { speak, stopSpeaking, ttsSupported, type Viseme } from '../lib/tts'
 import { Avatar } from '../components/Avatar/Avatar'
-import { resolveState, type Activity } from '../components/Avatar/avatarState'
+import { milestoneReached, resolveState, type Activity } from '../components/Avatar/avatarState'
 import { HelpCard } from '../components/HelpCard'
 import { BackupReminder } from './SettingsSecurity'
 import { ModeChips } from '../components/ModeChips'
@@ -52,6 +52,7 @@ export function Home() {
   const [help, setHelp] = useState<ChatReply['help']>(null)
   const [error, setError] = useState('')
   const [maturity, setMaturity] = useState(0)
+  const [milestone, setMilestone] = useState<number | null>(null)
   const [source, setSource] = useState<MemoryRef | null>(null)
   const [correction, setCorrection] = useState<Correction | null>(null)
   const [corrected, setCorrected] = useState('')
@@ -78,7 +79,18 @@ export function Home() {
   useEffect(() => {
     api
       .get<Report>('/api/daily/today')
-      .then((r) => setMaturity(r.twin_score?.score ?? 0))
+      .then((r) => {
+        const score = r.twin_score?.score ?? 0
+        setMaturity(score)
+        // Celebrate a Twin Score milestone once (25/50/75/100); the last seen score is a UI hint only.
+        const prev = Number(localStorage.getItem('me.lastTwinScore') ?? score)
+        localStorage.setItem('me.lastTwinScore', String(score))
+        const hit = milestoneReached(prev, score)
+        if (hit) {
+          setMilestone(hit)
+          window.setTimeout(() => setMilestone(null), 6000)
+        }
+      })
       .catch(() => {})
     return () => stopSpeaking()
   }, [])
@@ -286,7 +298,7 @@ export function Home() {
   const last = [...turns].reverse().find((x) => x.role === 'assistant')
   const placeholder =
     mode === 'me_now' ? t('meNow.placeholder') : mode === 'future_me' ? t('future.placeholder') : t('home.placeholder')
-  const state = resolveState(activity, mood)
+  const state = resolveState(activity, mood, { typing: !!input.trim(), hour: new Date().getHours() })
 
   if (mode === 'two_futures') {
     return (
@@ -335,9 +347,15 @@ export function Home() {
         accent={avatar?.accent}
         shape={avatar?.shape}
         maturity={maturity}
+        milestone={milestone}
         name={avatar?.name}
         future={mode === 'future_me' ? years : 0}
       />
+      {milestone !== null && (
+        <p className="chip" role="status">
+          🎉 {t('home.milestone', { n: milestone })}
+        </p>
+      )}
       {mode === 'future_me' && (
         <div className="flex flex-col items-center gap-1 text-sm">
           <label className="flex items-center gap-2">
@@ -375,7 +393,9 @@ export function Home() {
                   ? t('meNow.greeting')
                   : mode === 'future_me'
                     ? t('future.greeting', { n: years })
-                    : t('home.greeting')}
+                    : settings?.user_name
+                      ? t('home.greetingName', { name: settings.user_name })
+                      : t('home.greeting')}
           </p>
         )}
         {last?.mode === 'me_now' && last.messageId && activity === 'idle' && (

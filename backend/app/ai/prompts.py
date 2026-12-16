@@ -62,7 +62,7 @@ Set "distress" to true when the user's newest message, in any language, suggests
 
 {guard}
 
-Return JSON only, matching the schema: "reply" is what you say; "mood" is how you feel saying it (one of neutral, happy, curious, concerned); "used_memory_ids" lists the ids of memories (like "fact:3") you actually relied on, or an empty list.
+Return JSON only, matching the schema: "reply" is what you say; "mood" is how you feel saying it (one of neutral, happy, curious, concerned, proud, thoughtful, surprised; "proud" when the user achieved something, "thoughtful" for big or reflective questions, "surprised" for unexpected news); "used_memory_ids" lists the ids of memories (like "fact:3") you actually relied on, or an empty list.
 
 Corrections: if the user tells you that something you remember about them is wrong and says what is right (like "that's wrong, I actually live in Hamburg now" or "das stimmt nicht, ich arbeite eigentlich als Lehrerin"), set "correction.memory_id" to the id of that fact from <memories> (only ids that start with "fact:") and "correction.new_value" to the corrected value in a few words (like "Hamburg"). Do not change anything yourself and do not claim you already changed it: say you'll update it once they confirm. In every other case leave both fields as empty strings."""
 
@@ -171,7 +171,10 @@ CHAT_SCHEMA = {
     "type": "object",
     "properties": {
         "reply": {"type": "string"},
-        "mood": {"type": "string", "enum": ["neutral", "happy", "curious", "concerned"]},
+        "mood": {
+            "type": "string",
+            "enum": ["neutral", "happy", "curious", "concerned", "proud", "thoughtful", "surprised"],
+        },
         "used_memory_ids": {"type": "array", "items": {"type": "string"}},
         # Second distress check that works in any language (the keyword list is the first).
         "distress": {"type": "boolean"},
