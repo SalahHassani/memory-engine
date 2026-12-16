@@ -36,4 +36,37 @@ def put(body: RemindersIn, s=Depends(require_session), state=Depends(get_state))
 @router.get("/due")
 def due(s=Depends(require_session), state=Depends(get_state)):
     """Polled by the open app about once a minute; returns a generic text or nothing."""
-    return {"reminder": reminders.take_due(state.config.home)}
+    r = reminders.take_due(state.config.home)
+    if r and r["slot"] != "weekly":
+        activity = weakest_area_activity(s.store)
+        lang = s.store.get_settings().get("language", "en")
+        tip = reminders.TIP.get(lang, reminders.TIP["en"])
+        r["text"] = f"{r['text']}. {tip['tip'].format(activity=tip[activity])}"
+        r["activity"] = activity
+    return {"reminder": r}
+
+
+def weakest_area_activity(store) -> str:
+    """The activity that adds most to my weakest life area (Phase 4 spec 6)."""
+    from app.interview.coverage import coverage
+
+    area = (coverage(store)["weakest"] or ["daily_life"])[0]
+    if area == "childhood":
+        return "life_story"
+    if area in ("opinions", "values"):
+        return "cards"
+    has_practice = store.one(
+        "SELECT 1 x FROM practice_scenarios p WHERE area=? AND NOT EXISTS "
+        "(SELECT 1 FROM practice_answers a WHERE a.scenario_id=p.id) LIMIT 1",
+        (area,),
+    )
+    if not has_practice:
+        from app.collect import practice
+
+        practice.seed_bank(store)
+        has_practice = store.one(
+            "SELECT 1 x FROM practice_scenarios p WHERE area=? AND NOT EXISTS "
+            "(SELECT 1 FROM practice_answers a WHERE a.scenario_id=p.id) LIMIT 1",
+            (area,),
+        )
+    return "practice" if has_practice else "interview"

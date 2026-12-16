@@ -43,6 +43,16 @@ TEXT = {
         "weekly": "Zeit für deinen Wochenrückblick",
     },
 }
+# The open, unlocked app may add which 2-minute activity helps the weakest life area most.
+# It names only the activity, never the area or anything I wrote (notifications can be
+# seen by others).
+TIP = {
+    "en": {"tip": "Today's tip: {activity} (2 minutes).", "practice": "Writing Practice",
+           "interview": "a few interview questions", "cards": "opinion cards", "life_story": "a Life Story question"},
+    "de": {"tip": "Tipp für heute: {activity} (2 Minuten).", "practice": "eine Schreibübung",
+           "interview": "ein paar Interviewfragen", "cards": "Meinungskarten",
+           "life_story": "eine Frage zur Lebensgeschichte"},
+}  # fmt: skip
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 

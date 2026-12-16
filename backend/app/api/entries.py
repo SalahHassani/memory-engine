@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -36,11 +37,34 @@ class EntryPatch(BaseModel):
     sensitivity: Literal["normal", "private", "secret"] | None = None
 
 
+SOURCES = {
+    "journal": ("text", "checkin", "reflection", "link", "daily_question"),
+    "voice": ("voice", "talk_walk"),
+    "photo": ("photo",),
+    "life_story": ("life_story",),
+    "opinion": ("opinion",),
+    "practice": ("practice",),
+}
+
+
 @router.get("/entries")
-def list_entries(day_from: str | None = None, day_to: str | None = None, s=Depends(require_session)):
+def list_entries(
+    day_from: str | None = None,
+    day_to: str | None = None,
+    source: str | None = None,
+    tag: str | None = None,
+    mood: str | None = None,
+    before_id: int | None = None,
+    limit: int = 200,
+    s=Depends(require_session),
+):
+    """The Journal timeline (Phase 4 spec 6): filters for source, tag (topic:work,
+    person:sister, ...) and mood; `before_id` pages back in time."""
     from app.quality.tags import tags_for_many
 
-    rows = s.store.list_entries(day_from, day_to)
+    tg = tuple(tag.split(":", 1)) if tag and ":" in tag else None
+    rows = s.store.list_entries(day_from, day_to, max(1, min(limit, 500)), kinds=SOURCES.get(source or "", ()),
+                                tag=tg, mood=mood, before_id=before_id)  # fmt: skip
     tags = tags_for_many(s.store, [e["id"] for e in rows])
     return [{**e, "tags": tags.get(e["id"], [])} for e in rows]
 
@@ -202,3 +226,27 @@ def search_all(q: str, s=Depends(require_session), state=Depends(get_state)):
     from app.memory.global_search import search_everything
 
     return search_everything(s, q) | {"semantic": getattr(state.embedder, "semantic", False)}
+
+
+@router.get("/entries-calendar")
+def entries_calendar(month: str, s=Depends(require_session)):
+    """Entries per day of one month (YYYY-MM) for the Journal calendar view."""
+    if not re.fullmatch(r"\d{4}-\d{2}", month):
+        raise HTTPException(422, "Use the form YYYY-MM.")
+    rows = s.store.q(
+        "SELECT date(created_at,'localtime') AS d, COUNT(*) c FROM entries WHERE import_id IS NULL "
+        "AND strftime('%Y-%m', created_at, 'localtime') = ? GROUP BY d",
+        (month,),
+    )
+    return {"month": month, "days": {r["d"]: r["c"] for r in rows}}
+
+
+@router.get("/entries-on-this-day")
+def on_this_day(s=Depends(require_session)):
+    """What I wrote on this day in earlier years (one year ago first)."""
+    rows = s.store.q(
+        "SELECT * FROM entries WHERE import_id IS NULL AND strftime('%m-%d', created_at, 'localtime') = "
+        "strftime('%m-%d', 'now', 'localtime') AND date(created_at,'localtime') < date('now','localtime') "
+        "AND length(trim(text)) > 0 ORDER BY created_at DESC LIMIT 5"
+    )
+    return {"entries": [s.store._entry(r) for r in rows]}

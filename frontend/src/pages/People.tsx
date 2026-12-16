@@ -6,7 +6,7 @@ import type { Person } from '../lib/collect'
 type Next = { person: Person; question: string } | null
 
 /** People map (Phase 4 spec 3.5, 6): roles and names, names stay on this computer. */
-export function People() {
+export function People({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useApp()
   const [people, setPeople] = useState<Person[] | null>(null)
   const [next, setNext] = useState<Next>(null)
@@ -60,7 +60,11 @@ export function People() {
   return (
     <div className="space-y-4">
       <header className="space-y-1">
-        <h1 className="text-xl font-semibold">👥 {t('pp.title')}</h1>
+        {embedded ? (
+          <h2 className="text-xl font-semibold">👥 {t('pp.title')}</h2>
+        ) : (
+          <h1 className="text-xl font-semibold">👥 {t('pp.title')}</h1>
+        )}
         <p className="text-sm muted">{t('pp.intro')}</p>
       </header>
 

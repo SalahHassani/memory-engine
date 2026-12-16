@@ -20,6 +20,8 @@ type Props = {
   followCursor?: boolean
   /** A Twin Score milestone just reached (25/50/75/100): a short celebration. */
   milestone?: number | null
+  /** Translated screen-reader label (falls back to English). */
+  label?: string
 }
 
 const SILVER = '#c3c7d1'
@@ -57,6 +59,7 @@ export function Avatar({
   future = 0,
   followCursor = true,
   milestone = null,
+  label,
 }: Props) {
   const uid = 'me' + useId().replace(/[^a-zA-Z0-9_-]/g, '') // unique ids: several avatars can share a page
   const reduce = useReducedMotion()
@@ -126,7 +129,9 @@ export function Avatar({
         height={size}
         ref={svgRef}
         role="img"
-        aria-label={`${name} is ${LABELS[state]}${isFuture ? `, as your future self ${future} years ahead` : ''}`}
+        aria-label={
+          label ?? `${name} is ${LABELS[state]}${isFuture ? `, as your future self ${future} years ahead` : ''}`
+        }
         data-future={isFuture ? future : undefined}
         data-viseme={viseme}
         data-state={state}

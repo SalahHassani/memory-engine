@@ -49,4 +49,5 @@ def today(s) -> dict:
         "captures": captures_today(store, day),
         "streak": streak(store, day),
         "suggestion": suggestion(store, day, language),
+        "approved": store.one("SELECT COUNT(*) c FROM training_examples WHERE status='approved'")["c"],
     }

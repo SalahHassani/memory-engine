@@ -9,6 +9,10 @@ import { LinkForm } from '../components/LinkForm'
 import { TalkWalkButton } from '../components/TalkWalk'
 import { EntryTags } from '../components/EntryTags'
 import { QualityCards } from '../components/QualityCards'
+import { EmptyState, ErrorNote, UndoBar } from '../components/ui'
+import { useUndo } from '../components/ui/useUndo'
+import { JournalCalendar, OnThisDay } from '../components/JournalExtras'
+import { TOPICS } from '../lib/dataset'
 
 type Hit = { id: string; kind: string; text: string; date: string | null; score: number }
 
@@ -33,6 +37,16 @@ export function Journal() {
   const rec = useRef(new Recorder())
   const photoInput = useRef<HTMLInputElement>(null)
   const [showLink, setShowLink] = useState(false)
+  const [source, setSource] = useState('')
+  const [topic, setTopic] = useState('')
+  const [person, setPerson] = useState('')
+  const [mood, setMood] = useState('')
+  const [view, setView] = useState<'list' | 'calendar'>('list')
+  const [older, setOlder] = useState<Entry[]>([])
+  const [hasMore, setHasMore] = useState(false)
+  const [hidden, setHidden] = useState<Set<number>>(new Set())
+  const { items: undoItems, schedule, undo } = useUndo()
+  const PAGE_SIZE = 100
 
   // A check-in can answer one question from the weakest life area (Phase 2 coverage map).
   useEffect(() => {
@@ -43,14 +57,36 @@ export function Journal() {
       .catch(() => setCheckinQ(null))
   }, [kind, checkinQ])
 
-  const load = useCallback(async () => {
+  const filterQuery = useCallback(() => {
     const q = new URLSearchParams()
     if (from) q.set('day_from', from)
     if (to) q.set('day_to', to)
-    const list = await api.get<Entry[]>(`/api/entries?${q}`)
+    if (source) q.set('source', source)
+    if (person.trim()) q.set('tag', `person:${person.trim()}`)
+    else if (topic) q.set('tag', `topic:${topic}`)
+    if (mood.trim()) q.set('mood', mood.trim())
+    q.set('limit', String(PAGE_SIZE))
+    return q
+  }, [from, to, source, topic, person, mood])
+
+  const load = useCallback(async () => {
+    const list = await api.get<Entry[]>(`/api/entries?${filterQuery()}`)
     setEntries(list)
+    setOlder([])
+    setHasMore(list.length >= PAGE_SIZE)
     return list
-  }, [from, to])
+  }, [filterQuery])
+
+  async function loadOlder() {
+    const all = [...entries, ...older]
+    const last = all[all.length - 1]
+    if (!last) return
+    const q = filterQuery()
+    q.set('before_id', String(last.id))
+    const more = await api.get<Entry[]>(`/api/entries?${q}`)
+    setOlder((o) => [...o, ...more])
+    setHasMore(more.length >= PAGE_SIZE)
+  }
 
   // Poll while something is being transcribed or learned in the background.
   useEffect(() => {
@@ -82,6 +118,7 @@ export function Journal() {
       setText('')
       setFrom('')
       setTo('')
+      window.dispatchEvent(new CustomEvent('me:captured'))
       await load()
       window.setTimeout(load, 4000)
     } catch (err) {
@@ -141,10 +178,19 @@ export function Journal() {
     setHits(r.results)
   }
 
-  async function remove(id: number) {
-    if (!window.confirm(t('journal.delete') + '?')) return
-    await api.del(`/api/entries/${id}`)
-    load()
+  function remove(id: number) {
+    // Undo instead of a confirm dialog: the entry disappears now and is deleted after a few seconds.
+    setHidden((h) => new Set(h).add(id))
+    schedule(
+      t('journal.deleted'),
+      () => api.del(`/api/entries/${id}`),
+      () =>
+        setHidden((h) => {
+          const n = new Set(h)
+          n.delete(id)
+          return n
+        }),
+    )
   }
 
   async function saveEdit(id: number) {
@@ -168,7 +214,9 @@ export function Journal() {
     setAudio((a) => ({ ...a, [mediaId]: URL.createObjectURL(blob) }))
   }
 
-  const byDay = entries.reduce<Record<string, Entry[]>>((acc, e) => {
+  const shown = [...entries, ...older].filter((e) => !hidden.has(e.id))
+  const filtered = !!(source || topic || person.trim() || mood.trim() || from || to)
+  const byDay = shown.reduce<Record<string, Entry[]>>((acc, e) => {
     const d = new Date(e.created_at).toLocaleDateString()
     ;(acc[d] ||= []).push(e)
     return acc
@@ -263,11 +311,7 @@ export function Journal() {
             🔗 {t('link.add')}
           </button>
         </div>
-        {error && (
-          <p role="alert" className="text-red-600 text-sm">
-            {error}
-          </p>
-        )}
+        <ErrorNote error={error} />
       </form>
       {showLink && (
         <LinkForm
@@ -311,6 +355,53 @@ export function Journal() {
             {t('journal.to')}{' '}
             <input type="date" className="input !w-auto" value={to} onChange={(e) => setTo(e.target.value)} />
           </label>
+          <label>
+            {t('journal.source')}{' '}
+            <select className="input !w-auto" value={source} onChange={(e) => setSource(e.target.value)}>
+              <option value="">{t('journal.all')}</option>
+              {['journal', 'voice', 'photo', 'life_story', 'opinion', 'practice'].map((x) => (
+                <option key={x} value={x}>
+                  {t(`journal.src.${x}` as Key)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('journal.topic')}{' '}
+            <select className="input !w-auto" value={topic} onChange={(e) => setTopic(e.target.value)}>
+              <option value="">{t('journal.all')}</option>
+              {TOPICS.filter((x) => x !== 'other').map((x) => (
+                <option key={x} value={x}>
+                  {x.replace('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t('journal.person')}{' '}
+            <input
+              className="input !w-32"
+              placeholder={t('tags.rolePlaceholder')}
+              value={person}
+              onChange={(e) => setPerson(e.target.value)}
+            />
+          </label>
+          <label>
+            {t('journal.mood')} <input className="input !w-28" value={mood} onChange={(e) => setMood(e.target.value)} />
+          </label>
+          <div className="ml-auto flex gap-1" role="group" aria-label={t('journal.view')}>
+            {(['list', 'calendar'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                className={`btn text-sm ${view === v ? 'btn-primary' : ''}`}
+                onClick={() => setView(v)}
+              >
+                {t(`journal.view.${v}` as Key)}
+              </button>
+            ))}
+          </div>
         </div>
         {hits && (
           <div>
@@ -331,7 +422,22 @@ export function Journal() {
       </div>
 
       <QualityCards onChange={load} />
-      {entries.length === 0 && <p className="muted">{t('journal.empty')}</p>}
+      <OnThisDay />
+      {view === 'calendar' && (
+        <JournalCalendar
+          onPick={(d) => {
+            setFrom(d)
+            setTo(d)
+            setView('list')
+          }}
+        />
+      )}
+      {shown.length === 0 &&
+        (filtered ? (
+          <EmptyState icon="🔎" title={t('journal.noMatch')} hint={t('journal.noMatchHint')} />
+        ) : (
+          <EmptyState icon="📓" title={t('journal.empty')} hint={t('journal.emptyHint')} />
+        ))}
       {Object.entries(byDay).map(([day, list]) => (
         <section key={day} aria-label={day}>
           <h2 className="text-sm font-semibold muted mb-2">{day}</h2>
@@ -413,6 +519,12 @@ export function Journal() {
           </ul>
         </section>
       ))}
+      {hasMore && (
+        <button className="btn w-full" onClick={loadOlder}>
+          {t('journal.older')}
+        </button>
+      )}
+      <UndoBar items={undoItems} undo={undo} />
     </div>
   )
 }
