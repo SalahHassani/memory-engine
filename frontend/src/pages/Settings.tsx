@@ -566,7 +566,7 @@ function LocalVoiceNote({ lang }: { lang: Lang }) {
   const has = useHasLocalVoice(lang)
   if (has) return null
   return (
-    <p className="muted text-sm" role="note">
+    <p className="muted col-span-full text-sm" role="note">
       {t('settings.noLocalVoice')}
     </p>
   )
