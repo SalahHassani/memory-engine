@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 3 step 8)
+- Live captions: while you talk, the recording so far is transcribed locally about once a second (`POST /api/stt/partial`, fast Whisper pass), so your words appear as you speak.
+- Hands-free mode (Home chip): Silero VAD (local ONNX, downloaded by `make models` with SHA-256 check) detects when you stop talking, the twin answers, then listens again. Saying "stop"/"stopp"/"halt" interrupts it while it speaks. It turns off after 60 s of silence. No audio is stored or leaves the computer.
+
 ### Added (Phase 3 step 7)
 - Spoken replies with **Piper** (local, CPU): `en_US-lessac-medium` and `de_DE-thorsten-medium`, served as WAV from the backend (`POST /api/tts`). Voice choice in Settings (Piper or the browser's local voices). The browser voice is only a fallback, still with local voices only.
 - Lip sync from the real audio: a Web Audio analyser drives the mouth, with simple visemes (closed, open, wide, round).

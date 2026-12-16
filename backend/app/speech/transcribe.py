@@ -42,6 +42,19 @@ class WhisperTranscriber:
                 self._model = WhisperModel(self.model_size, device="cpu", compute_type="int8")
         return self._model
 
+    def decode(self, audio: bytes):
+        """16 kHz mono float32 samples (for voice activity detection), in memory only."""
+        self._load()
+        from faster_whisper import decode_audio
+
+        return decode_audio(io.BytesIO(audio), sampling_rate=16000)
+
+    def partial(self, audio: bytes, language: str | None = None) -> str:
+        """Fast, rougher pass for live captions while the user is still talking."""
+        model = self._load()
+        segments, _ = model.transcribe(io.BytesIO(audio), language=language, beam_size=1, vad_filter=False)
+        return " ".join(s.text.strip() for s in segments).strip()
+
     def transcribe(self, audio: bytes, language: str | None = None) -> tuple[str, float, str]:
         """Returns (text, duration_seconds, detected_language)."""
         model = self._load()

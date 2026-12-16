@@ -97,6 +97,13 @@ class FakeTranscriber:
     def available():
         return True
 
+    def partial(self, audio, language=None):
+        assert audio
+        return self.text.split(" by ")[0]
+
+    def decode(self, audio):
+        return audio  # FakeVAD reads the bytes directly
+
     def transcribe(self, audio, language=None):
         assert audio  # decrypted bytes arrive in memory
         return self.text, 3.5, "en"

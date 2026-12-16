@@ -26,6 +26,7 @@ from app.api import (
     memory,
     reminders,
     settings,
+    stt,
     tts,
     twin,
     vault,
@@ -114,6 +115,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
         decisions,
         reminders,
         tts,
+        stt,
     ):
         app.include_router(r.router)
 

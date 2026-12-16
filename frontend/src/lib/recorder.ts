@@ -28,6 +28,12 @@ export class Recorder {
     this.rec.start(250)
   }
 
+  /** Everything recorded so far (for live captions while still recording). */
+  snapshot(): Blob {
+    const type = (this.rec?.mimeType || 'audio/webm').split(';')[0]
+    return new Blob(this.chunks, { type })
+  }
+
   stop(): Promise<Blob> {
     return new Promise((resolve) => {
       const rec = this.rec

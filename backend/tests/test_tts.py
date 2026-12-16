@@ -97,4 +97,4 @@ def test_model_checksums_and_discard_on_mismatch(tmp_path, monkeypatch):
 def test_registry_is_pinned_and_https():
     for f in models.FILES:
         assert f.url.startswith("https://") and (f.sha256 or f.git_sha1)
-        assert "/v1.0.0/" in f.url  # a fixed revision, not "main"
+        assert "/v1.0.0/" in f.url or "/v5.1.2/" in f.url  # a fixed revision, not "main"
