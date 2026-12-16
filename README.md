@@ -126,10 +126,17 @@ open it). After you unlock, they become entries and the app says "3 new captures
   (Settings → Capture from your phone has the steps). Voice memos, `.txt` notes and photos
   are sealed into the inbox within seconds, also while locked, and the originals are
   deleted (so they leave the phone too). No cloud involved.
+* **Photos:** Journal → 📷 Photo (or the hotkey window, `me photo`, the phone). All metadata
+  (GPS, camera, time) is removed before storing; GPS is kept only if you allow it in
+  Settings, and then only in the entry. A small local vision model (`ollama pull
+  qwen3-vl:4b`, changeable in Settings) describes the photo and the twin asks one question;
+  your answer is what it learns from. Photos never go to Claude.
+* **Links and quotes:** Journal → 🔗 Link or quote: paste it and say what you think. The app
+  never opens the link.
 * **Terminal:** `ln -s "$PWD/cli/me" ~/.local/bin/me` once, then `me note "text"`,
   `me voice` (records until Enter, needs `pw-record`, `parecord` or `arecord`), or
   `me photo <file> [caption]`. Works even when the app isn't running: the note waits in
-  `~/.memory-engine/inbox/sealed/`. (Photos are kept until photo journaling arrives.)
+  `~/.memory-engine/inbox/sealed/`. 
 
 ## Future Me (Phase 3)
 

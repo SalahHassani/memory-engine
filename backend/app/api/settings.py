@@ -45,6 +45,8 @@ class SettingsPatch(BaseModel):
     healthy_use: bool | None = None
     healthy_use_daily_messages: int | None = Field(default=None, ge=5, le=1000)
     tts_engine: str | None = Field(default=None, pattern="^(piper|browser)$")
+    vision_model: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[\w.:/-]+$")
+    photo_keep_location: bool | None = None
     decision_followup_days: list[int] | None = Field(default=None, min_length=1, max_length=4)
 
 

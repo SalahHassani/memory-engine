@@ -71,6 +71,8 @@ export type Settings = {
   healthy_use: boolean
   healthy_use_daily_messages: number
   decision_followup_days?: number[]
+  vision_model?: string
+  photo_keep_location?: boolean
 }
 
 export type GeneratorStatus = {
@@ -108,6 +110,8 @@ export type Entry = {
   media_id: string | null
   status: string
   sensitivity: string
+  context?: string | null
+  meta?: Record<string, unknown> | null
 }
 
 export type Fact = {

@@ -252,6 +252,30 @@ export function SettingsPage() {
         </label>
       </Section>
 
+      <Section title={t('photo.add')}>
+        <label className="flex gap-2 items-start text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={!!s.photo_keep_location}
+            onChange={(e) => patch({ photo_keep_location: e.target.checked })}
+          />
+          <span>
+            {t('photo.locationLabel')}
+            <span className="block text-xs muted">{t('photo.locationHint')}</span>
+          </span>
+        </label>
+        <label className="block text-sm">
+          {t('photo.visionModel')}
+          <input
+            className="input mt-1"
+            defaultValue={s.vision_model ?? 'qwen3-vl:4b'}
+            onBlur={(e) => e.target.value.trim() && patch({ vision_model: e.target.value.trim() })}
+          />
+          <span className="block text-xs muted">ollama pull {s.vision_model ?? 'qwen3-vl:4b'}</span>
+        </label>
+      </Section>
+
       <Section title={t('settings.futureMe')}>
         <div className="grid gap-3 sm:grid-cols-2 text-sm">
           <label>

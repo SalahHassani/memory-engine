@@ -12,7 +12,7 @@ or wrong.
 Sealed items wait as files in `inbox/sealed/` (written atomically: `.part` then rename).
 After unlock, `drain()` moves them into the encrypted database (`inbox` table), deletes the
 files and turns each item into an entry (text now, voice through the normal transcription
-job; photos wait for photo journaling).
+job, photos through photo journaling).
 """
 
 from __future__ import annotations
@@ -187,7 +187,7 @@ def pending_files(home: Path) -> list[Path]:
 # ---- reading (unlocked app only) ------------------------------------------------------
 def has_work(s) -> bool:
     return bool(pending_files(s.config.home)) or bool(
-        s.store.one("SELECT 1 AS x FROM inbox WHERE status='new' AND kind != 'photo' LIMIT 1")
+        s.store.one("SELECT 1 AS x FROM inbox WHERE status='new' LIMIT 1")
     )
 
 
@@ -215,7 +215,7 @@ def drain(s) -> dict:
         p.unlink(missing_ok=True)
         moved += 1
     processed, failed = 0, 0
-    for row in s.store.q("SELECT * FROM inbox WHERE status='new' AND kind != 'photo' ORDER BY received_at"):
+    for row in s.store.q("SELECT * FROM inbox WHERE status='new' ORDER BY received_at"):
         try:
             header, body = unpack(unseal(priv, row["sealed_blob"]))
             entry_id = _to_entry(s, header, body)
@@ -256,7 +256,12 @@ def _to_entry(s, header: dict, body: bytes) -> int:
         )
         s.jobs.enqueue("transcribe", {"entry_id": e["id"]}, dedupe=True)
         return e["id"]
-    raise ValueError(f"can't process {header['kind']} yet")
+    if header["kind"] == "photo":
+        from app.capture.photo import add_photo
+
+        e = add_photo(s, body, header.get("text") or "", created_at=created, actor="capture", source=header["source"])
+        return e["id"]
+    raise ValueError(f"can't process {header['kind']}")
 
 
 def status(s) -> dict:

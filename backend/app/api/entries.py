@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app.ai.client import AIError
@@ -64,6 +64,66 @@ async def add_voice(audio: UploadFile = File(...), s=Depends(require_session)):
     s.store.add_media(media_id, "voice", path.name, sha, mime)
     e = s.store.add_entry("voice", "", media_id=media_id, status="pending_transcription")
     s.jobs.enqueue("transcribe", {"entry_id": e["id"]}, dedupe=True)
+    return s.store.get_entry(e["id"])
+
+
+MAX_PHOTO = 40 * 1024 * 1024
+
+
+@router.post("/entries/photo")
+async def add_photo(photo: UploadFile = File(...), caption: str = Form(""), s=Depends(require_session)):
+    from app.capture.photo import PhotoError
+    from app.capture.photo import add_photo as add
+
+    if len(caption) > 5000:
+        raise HTTPException(422, "Caption too long")
+    data = await photo.read(MAX_PHOTO + 1)
+    if len(data) > MAX_PHOTO:
+        raise HTTPException(413, "Photo too large (max 40 MB)")
+    if not data:
+        raise HTTPException(400, "Empty photo")
+    try:
+        return add(s, data, caption)
+    except PhotoError as exc:
+        raise HTTPException(415, str(exc)) from exc
+
+
+class AnswerIn(BaseModel):
+    text: str = Field(min_length=1, max_length=20_000)
+
+
+@router.post("/entries/{eid}/answer")
+def answer_photo(eid: int, body: AnswerIn, s=Depends(require_session)):
+    from app.capture.photo import PhotoError, answer
+
+    try:
+        return answer(s, eid, body.text)
+    except PhotoError as exc:
+        raise HTTPException(404 if "Not a photo" in str(exc) else 400, str(exc)) from exc
+
+
+class LinkIn(BaseModel):
+    url: str = Field(default="", max_length=2000)
+    quote: str = Field(default="", max_length=20_000)
+    thought: str = Field(min_length=1, max_length=20_000)
+
+
+@router.post("/entries/link")
+def add_link(body: LinkIn, s=Depends(require_session)):
+    """A link or quote plus what I think about it. The link is never opened or fetched:
+    only the text pasted here is saved."""
+    url, quote, thought = body.url.strip(), body.quote.strip(), body.thought.strip()
+    if not url and not quote:
+        raise HTTPException(422, "Paste a link or a quote.")
+    if url and not url.lower().startswith(("http://", "https://")):
+        raise HTTPException(422, "A link starts with http:// or https://")
+    if not thought:
+        raise HTTPException(422, "Write what you think about it.")
+    context = "\n".join(p for p in (f'"{quote}"' if quote else "", url) if p)
+    meta = {k: v for k, v in (("url", url), ("quote", quote)) if v}
+    e = s.store.add_entry("link", thought, meta=meta, context=context)
+    s.jobs.enqueue("embed", {"entry_id": e["id"]})
+    s.jobs.enqueue("extract", {"entry_id": e["id"]}, dedupe=True)
     return s.store.get_entry(e["id"])
 
 

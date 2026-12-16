@@ -4,6 +4,8 @@ import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
 import { Recorder } from '../lib/recorder'
 import type { Question } from '../lib/interview'
+import { LinkSource, PhotoEntry } from '../components/PhotoEntry'
+import { LinkForm } from '../components/LinkForm'
 
 type Hit = { id: string; kind: string; text: string; date: string | null; score: number }
 
@@ -26,6 +28,8 @@ export function Journal() {
   const [checkinQ, setCheckinQ] = useState<Question | null>(null)
   const [useQ, setUseQ] = useState(true)
   const rec = useRef(new Recorder())
+  const photoInput = useRef<HTMLInputElement>(null)
+  const [showLink, setShowLink] = useState(false)
 
   // A check-in can answer one question from the weakest life area (Phase 2 coverage map).
   useEffect(() => {
@@ -79,6 +83,24 @@ export function Journal() {
       window.setTimeout(load, 4000)
     } catch (err) {
       setError((err as Error).message)
+    }
+  }
+
+  async function addPhoto(file: File | undefined) {
+    if (!file) return
+    setError('')
+    const fd = new FormData()
+    fd.append('photo', file, 'photo')
+    fd.append('caption', text.trim())
+    try {
+      await api.post('/api/entries/photo', fd)
+      setText('')
+      await load()
+      window.setTimeout(load, 4000) // the local model's question arrives a little later
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      if (photoInput.current) photoInput.current.value = ''
     }
   }
 
@@ -216,6 +238,20 @@ export function Journal() {
           >
             {recording ? '⏹ ' + t('journal.stop') : '🎙️ ' + t('journal.record')}
           </button>
+          <button type="button" className="btn" onClick={() => photoInput.current?.click()}>
+            📷 {t('photo.add')}
+          </button>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            aria-label={t('photo.add')}
+            onChange={(e) => addPhoto(e.target.files?.[0])}
+          />
+          <button type="button" className="btn" onClick={() => setShowLink((v) => !v)} aria-expanded={showLink}>
+            🔗 {t('link.add')}
+          </button>
         </div>
         {error && (
           <p role="alert" className="text-red-600 text-sm">
@@ -223,6 +259,15 @@ export function Journal() {
           </p>
         )}
       </form>
+      {showLink && (
+        <LinkForm
+          onSaved={() => {
+            setShowLink(false)
+            load()
+          }}
+          onCancel={() => setShowLink(false)}
+        />
+      )}
 
       <div className="card space-y-3">
         <form onSubmit={search} className="flex gap-2">
@@ -289,7 +334,7 @@ export function Journal() {
                   {statusChip(e)}
                   {e.mood && <span className="chip">{e.mood}</span>}
                   <span className="ml-auto flex gap-2">
-                    {e.media_id && (
+                    {e.media_id && e.kind === 'voice' && (
                       <button className="underline" onClick={() => play(e.media_id!)}>
                         ▶ {t('journal.play')}
                       </button>
@@ -313,6 +358,10 @@ export function Journal() {
                     </button>
                   </span>
                 </div>
+                {e.kind === 'photo' && (
+                  <PhotoEntry entry={e} onChange={(n) => setEntries((xs) => xs.map((x) => (x.id === n.id ? n : x)))} />
+                )}
+                {e.kind === 'link' && <LinkSource entry={e} />}
                 {e.media_id && audio[e.media_id] && <audio className="mt-2 w-full" controls src={audio[e.media_id]} />}
                 {editing === e.id ? (
                   <div className="mt-2 space-y-2">
