@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, type GeneratorStatus, type SettingsView } from '../lib/api'
 import { useApp } from '../lib/app'
-import type { Lang } from '../lib/i18n'
+import type { Key, Lang } from '../lib/i18n'
+import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { Avatar } from '../components/Avatar/Avatar'
 import { CostDashboard } from '../components/CostDashboard'
 import { BackupLine, ChangePassphrase, RecoverySettings } from './SettingsSecurity'
@@ -82,6 +83,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function SettingsPage() {
   const { t, setSettings, setHasApiKey, setLang, refresh } = useApp()
   const [s, setS] = useState<SettingsView | null>(null)
+  const [theme, setThemeState] = useState<Theme>(getTheme)
   const [key, setKey] = useState('')
   const [msg, setMsg] = useState('')
   const [log, setLog] = useState<LogRow[] | null>(null)
@@ -347,7 +349,7 @@ export function SettingsPage() {
                   })
                 }
               />
-              {c}
+              {t(`redact.${c}` as Key)}
             </label>
           ))}
         </div>
@@ -364,6 +366,23 @@ export function SettingsPage() {
             >
               <option value="en">English</option>
               <option value="de">Deutsch</option>
+            </select>
+          </label>
+          <label>
+            {t('settings.theme')}
+            <select
+              className="input mt-1"
+              value={theme}
+              onChange={(e) => {
+                setTheme(e.target.value as Theme)
+                setThemeState(e.target.value as Theme)
+              }}
+            >
+              {(['system', 'light', 'dark'] as const).map((x) => (
+                <option key={x} value={x}>
+                  {t(`theme.${x}` as Key)}
+                </option>
+              ))}
             </select>
           </label>
           <label>
@@ -440,9 +459,9 @@ export function SettingsPage() {
                 value={av.shape}
                 onChange={(e) => patch({ avatar: { ...av, shape: e.target.value as 'blob' } })}
               >
-                <option value="blob">blob</option>
-                <option value="round">round</option>
-                <option value="tall">tall</option>
+                <option value="blob">{t('onb.shape.blob')}</option>
+                <option value="round">{t('onb.shape.round')}</option>
+                <option value="tall">{t('onb.shape.tall')}</option>
               </select>
             </label>
           </div>

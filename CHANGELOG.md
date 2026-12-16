@@ -9,6 +9,15 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Changed (Phase 4 step 15, UX audit group B: Growth, Dataset, Dataset Versions, Interview, Import, Twin Test, Vault, Settings, Settings Security)
+
+- Dataset: deleting an example can be undone; errors show inline instead of a browser alert; friendly empty states for "no matches" and "nothing to review".
+- Vault: undo for delete, a friendly empty state, translated image labels for screen readers.
+- Growth and Dataset Versions: empty states with a first action.
+- Settings: a colour scheme choice (system, light, dark); avatar shapes and redaction categories fully translated.
+- German: example types, topics, generator names and numbers (1.000) now follow the chosen language.
+- More `g` shortcuts in the `?` overlay (Data Health, People, Opinions, Practice, Life Story).
+
 ### Changed (Phase 4 step 14, UX audit group A: Unlock, Home, Journal, Memory, Goals)
 - Navigation grouped into Capture / About me / Dataset menus (17 pages), with a menu button below 768 px; works from 360 px.
 - Dark/light mode follows the system and can be overridden (header button, kept as a UI preference).
