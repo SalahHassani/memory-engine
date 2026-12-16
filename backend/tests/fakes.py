@@ -10,6 +10,25 @@ class FakeMessages:
         self.generation = {"examples": []}
         self.chat_extra = {}  # merged into chat replies (e.g. a correction)
         self.fail_with = None  # an exception to raise from create(), e.g. a connection error
+        self.two_futures = {
+            "futures": [
+                {
+                    "option": "Stay in Munich",
+                    "went_well": "I imagine the team became family.",
+                    "was_hard": "Rent kept rising.",
+                    "advice": "Ask about the head nurse track.",
+                },
+                {
+                    "option": "Move to Hamburg",
+                    "went_well": "I imagine the harbour walks helped.",
+                    "was_hard": "Starting over was lonely.",
+                    "advice": "Visit twice before you sign.",
+                },
+            ],
+            "values": ["Munich: stability", "Hamburg: adventure"],
+            "risks": ["Munich: feeling stuck. You should choose Munich.", "Hamburg: loneliness"],
+            "find_out_first": ["Salary in Hamburg"],
+        }
         self.twin = {"answer": "Honestly, night shifts are tough, but I like the calm."}
         self.extraction = {
             "facts": [
@@ -48,6 +67,8 @@ class FakeMessages:
             body = self.generation
         elif "Someone asks you the question below" in kw["system"]:
             body = self.twin
+        elif "Two Futures" in kw["system"]:
+            body = self.two_futures
         elif "check training examples" in kw["system"]:
             n = len(self.generation.get("examples", []))
             body = {"results": [{"index": i, "supported": True} for i in range(n)]}

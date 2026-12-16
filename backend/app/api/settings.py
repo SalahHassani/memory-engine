@@ -44,6 +44,7 @@ class SettingsPatch(BaseModel):
     future_years: int | None = Field(default=None, ge=1, le=30)
     healthy_use: bool | None = None
     healthy_use_daily_messages: int | None = Field(default=None, ge=5, le=1000)
+    decision_followup_days: list[int] | None = Field(default=None, min_length=1, max_length=4)
 
 
 class ApiKeyIn(BaseModel):
@@ -99,6 +100,11 @@ def patch_settings(body: SettingsPatch, s=Depends(require_session), state=Depend
             changes["example_generator"] = "off"  # withdrawing consent stops Claude generation
     if "redaction_allowed" in changes:
         changes["redaction_allowed"] = [c for c in changes["redaction_allowed"] if c in CATEGORIES]
+    if "decision_followup_days" in changes:
+        days = sorted(set(changes["decision_followup_days"]))
+        if not all(1 <= d <= 3650 for d in days):
+            raise HTTPException(400, "Check-back days must be between 1 and 3650.")
+        changes["decision_followup_days"] = days
     if changes:
         s.store.set_settings(changes)
     return _view(s, state)

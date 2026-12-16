@@ -94,6 +94,72 @@ def goals_block(goals: list[dict]) -> str:
     return "<goals>\n" + "\n".join(lines) + "\n</goals>"
 
 
+TWO_FUTURES_TEMPLATE = """You help {user} think through a big decision with Two Futures: imagine one future self per option, each speaking 5 years after choosing that option.
+
+For each option in <options>, write that future self's voice in the first person ("I"), warm and honest:
+- went_well: what went well (2 to 3 sentences)
+- was_hard: what was hard or what they gave up (2 to 3 sentences)
+- advice: what they'd tell the user now (1 to 2 sentences)
+
+Then a short summary:
+- values: for each option, which of the user's values or goals it serves (one sentence each)
+- risks: the main risks of each option (one sentence each)
+- find_out_first: 1 to 3 concrete things the user should find out before deciding
+
+Rules:
+- This is a reflection tool, not a prediction. You cannot see the future: say "I imagine" rather than stating outcomes as facts.
+- Build only from <goals>, <memories> and the decision itself. Never invent facts about the user's life.
+- NEVER recommend, rank or pick an option. Never write "you should choose", "I recommend", "the better option" or anything similar. Both futures are treated with equal care and fairness. The user decides.
+- No medical, legal or financial certainty; when it matters, say to talk to a doctor, a lawyer or a financial advisor.
+- Answer in the language of the decision ({language}).
+
+{guard}
+
+Return JSON only, matching the schema."""
+
+
+def build_two_futures_system(user_name: str, language: str, goals: list[dict], memories: list[dict]) -> str:
+    mem = "\n".join(f"- {m['text']}" for m in memories) or "(nothing relevant remembered yet)"
+    return "\n\n".join(
+        [
+            TWO_FUTURES_TEMPLATE.format(
+                user=user_name or "the user",
+                language="German" if language == "de" else "English",
+                guard=INJECTION_GUARD,
+            ),
+            goals_block(goals),
+            f"<memories>\n{mem}\n</memories>",
+        ]
+    )
+
+
+# Deliberately has NO recommendation / pick / best field (spec section 12).
+TWO_FUTURES_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "futures": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "option": {"type": "string"},
+                    "went_well": {"type": "string"},
+                    "was_hard": {"type": "string"},
+                    "advice": {"type": "string"},
+                },
+                "required": ["option", "went_well", "was_hard", "advice"],
+                "additionalProperties": False,
+            },
+        },
+        "values": {"type": "array", "items": {"type": "string"}},
+        "risks": {"type": "array", "items": {"type": "string"}},
+        "find_out_first": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["futures", "values", "risks", "find_out_first"],
+    "additionalProperties": False,
+}
+
+
 HEALTHY_USE_NOTE = (
     "Healthy use: the user has already chatted a lot today. Near the end of your reply, gently suggest "
     "stepping away and living a little: calling or meeting someone they care about (use a real person from "

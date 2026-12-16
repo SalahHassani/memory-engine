@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 3 step 4)
+- Two Futures mode: one future self per option (2-3), 5 years after choosing, side-by-side cards with tinted avatars, a summary of values, risks and what to find out first, ending with "What does your gut say?". Never recommends an option (no such field; picking sentences are removed).
+- Decision journal: save question, options, choice, reason, feeling, expectation and confidence. Check-backs after 30 days and 6 months (configurable via `decision_followup_days`) appear on Home when due. Patterns appear after 5 checked-back decisions. Decisions and answers become `decision` training examples (pending review).
+
 ### Security
 - Spoken replies only use voices that run on this computer (`localService`); network
   voices like "Google Deutsch" are never used. Without a local voice, replies stay text and

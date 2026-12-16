@@ -32,6 +32,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # going out and living. On by default, can be turned off.
     "healthy_use": True,
     "healthy_use_daily_messages": 40,
+    "decision_followup_days": [30, 182],  # the twin checks back on a decision after these days
 }
 
 

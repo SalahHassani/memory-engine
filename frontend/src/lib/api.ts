@@ -69,6 +69,7 @@ export type Settings = {
   future_years: number
   healthy_use: boolean
   healthy_use_daily_messages: number
+  decision_followup_days?: number[]
 }
 
 export type GeneratorStatus = {
