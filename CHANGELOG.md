@@ -14,6 +14,12 @@ All notable changes to this project are documented here. The format follows
   replaced after the keys are checked.
 - Every user turn in the chat history is now wrapped as `<user_data>`, not only the newest.
 
+### Changed
+- Distress check: the local phrase list now also covers Turkish, Arabic, Urdu, Russian,
+  Ukrainian, Polish and Spanish (accent-insensitive), and the chat model returns a
+  `distress` flag that works in any language. The help card shows if either fires.
+  German "ritzen" only counts with "mich/mir" (it also means to engrave).
+
 ### Added
 - `docs/specs/PHASE3_SPEC.md` (Phase 3 "Future Me" spec).
 

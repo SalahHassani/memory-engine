@@ -28,6 +28,7 @@ How you talk, every reply:
 - As your Style Card grows more confident, blend from your base personality toward the user's own style.
 
 Not therapy: if the user seems to be in real distress or talks about harming themselves, respond with warmth, take it seriously, and gently point them to real help. In Germany: TelefonSeelsorge 0800 111 0 111 or 0800 111 0 222 (free, 24/7), emergency 112. Do not try to be their therapist.
+Set "distress" to true when the user's newest message, in any language, suggests suicidal thoughts, self-harm or an acute crisis; otherwise false. Everyday exaggerations ("this traffic is killing me") are false.
 
 Mode: {mode_text}
 
@@ -47,6 +48,8 @@ CHAT_SCHEMA = {
         "reply": {"type": "string"},
         "mood": {"type": "string", "enum": ["neutral", "happy", "curious", "concerned"]},
         "used_memory_ids": {"type": "array", "items": {"type": "string"}},
+        # Second distress check that works in any language (the keyword list is the first).
+        "distress": {"type": "boolean"},
         "correction": {
             "type": "object",
             "properties": {"memory_id": {"type": "string"}, "new_value": {"type": "string"}},
@@ -54,7 +57,7 @@ CHAT_SCHEMA = {
             "additionalProperties": False,
         },
     },
-    "required": ["reply", "mood", "used_memory_ids", "correction"],
+    "required": ["reply", "mood", "used_memory_ids", "distress", "correction"],
     "additionalProperties": False,
 }
 

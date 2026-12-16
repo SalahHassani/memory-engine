@@ -103,8 +103,11 @@ Keep it away from the computer. You can change your passphrase any time in Setti
   typed confirmation overwrites and removes the database, vault and keyring entry.
   (On SSDs overwriting is best-effort; since everything is encrypted, deleting the key
   material is what makes the data unreadable.)
-* Not therapy: if you write about wanting to hurt yourself, a local check (no AI
-  involved) shows TelefonSeelsorge 0800 111 0 111 / 0800 111 0 222 and 112.
+* Not therapy: if you write about wanting to hurt yourself, help is shown
+  (TelefonSeelsorge 0800 111 0 111 / 0800 111 0 222 and 112). Two checks, either one is
+  enough: a local phrase list (English, German, Turkish, Arabic, Urdu, Russian, Ukrainian,
+  Polish, Spanish; no AI involved) and a `distress` flag from the chat model, which works
+  in any language.
 
 ## The dataset (Phase 2)
 
