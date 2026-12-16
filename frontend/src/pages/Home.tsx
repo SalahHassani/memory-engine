@@ -22,6 +22,7 @@ import { MeNowDraft } from '../components/MeNowDraft'
 import { TwoFutures } from '../components/TwoFutures'
 import { DecisionFollowups } from '../components/DecisionFollowups'
 import { DailyRhythm } from '../components/DailyRhythm'
+import { postPartial, useHandsFree } from '../lib/handsFree'
 
 type Turn = {
   role: 'user' | 'assistant'
@@ -61,6 +62,16 @@ export function Home() {
   })
   const recorder = useRef(new Recorder())
   const holding = useRef(false)
+  const captionTimer = useRef<number | undefined>(undefined)
+  const [live, setLive] = useState('')
+  const [handsFree, setHandsFree] = useState(false)
+  const [vadReady, setVadReady] = useState(false)
+  useEffect(() => {
+    api
+      .get<{ vad: boolean }>('/api/stt/status')
+      .then((r) => setVadReady(!!r?.vad))
+      .catch(() => {})
+  }, [])
   const avatar = settings?.avatar
   const voiceOn = !!settings?.voice_replies && ttsSupported()
 
@@ -140,29 +151,68 @@ export function Home() {
     try {
       await recorder.current.start()
       setActivity('listening')
+      // Live captions while holding: the recording so far, transcribed locally about once a second.
+      captionTimer.current = window.setInterval(async () => {
+        const blob = recorder.current.snapshot()
+        if (blob.size < 2000) return
+        try {
+          setLive((await postPartial(blob)).text)
+        } catch {
+          /* captions are optional */
+        }
+      }, 1000)
     } catch {
       holding.current = false
       setError(t('home.micDenied'))
     }
   }, [t])
 
+  const sendAudio = useCallback(
+    async (blob: Blob) => {
+      setActivity('thinking')
+      const fd = new FormData()
+      fd.append('audio', blob, 'talk.webm')
+      try {
+        const q = new URLSearchParams({ mode })
+        if (mode === 'future_me') q.set('future_years', String(years))
+        if (conv) q.set('conversation_id', String(conv))
+        handleReply(await api.post<ChatReply>(`/api/chat/voice?${q}`, fd))
+      } catch (err) {
+        fail(err)
+      } finally {
+        setLive('')
+      }
+    },
+    [conv, mode, years, handleReply, fail],
+  )
+
   const endTalk = useCallback(async () => {
     if (!holding.current) return
     holding.current = false
+    window.clearInterval(captionTimer.current)
     const blob = await recorder.current.stop()
-    if (blob.size < 2000) return setActivity('idle')
-    setActivity('thinking')
-    const fd = new FormData()
-    fd.append('audio', blob, 'talk.webm')
-    try {
-      const q = new URLSearchParams({ mode })
-      if (mode === 'future_me') q.set('future_years', String(years))
-      if (conv) q.set('conversation_id', String(conv))
-      handleReply(await api.post<ChatReply>(`/api/chat/voice?${q}`, fd))
-    } catch (err) {
-      fail(err)
+    if (blob.size < 2000) {
+      setLive('')
+      return setActivity('idle')
     }
-  }, [conv, mode, years, handleReply, fail])
+    await sendAudio(blob)
+  }, [sendAudio])
+
+  // Hands-free: local captions + Silero VAD end-of-speech; "Stop"/"Halt" interrupts the twin.
+  useHandsFree({
+    enabled: handsFree,
+    phase: !handsFree ? null : activity === 'idle' ? 'listen' : activity === 'speaking' ? 'barge' : null,
+    onLive: setLive,
+    onUtterance: (blob) => sendAudio(blob),
+    onStopWord: () => {
+      stopSpeaking()
+      setActivity('idle')
+    },
+    onTimeout: () => {
+      setHandsFree(false)
+      setLive('')
+    },
+  })
 
   // A new mode starts a fresh conversation (the server does the same).
   const setMode = useCallback(
@@ -257,6 +307,19 @@ export function Home() {
         <span className="chip" title={t('home.growth')}>
           🌱 {t('home.growth')} {maturity}/100
         </span>
+        {vadReady && Recorder.supported() && (
+          <button
+            className="chip"
+            onClick={() => {
+              stopSpeaking()
+              setHandsFree(!handsFree)
+            }}
+            aria-pressed={handsFree}
+            title={t('handsFree.hint')}
+          >
+            🎙️ {handsFree ? t('handsFree.on') : t('handsFree.off')}
+          </button>
+        )}
         {ttsSupported() && (
           <button className="chip" onClick={toggleVoice} aria-pressed={voiceOn}>
             {voiceOn ? '🔊 ' + t('home.voiceOn') : '🔇 ' + t('home.voiceOff')}
@@ -298,9 +361,11 @@ export function Home() {
 
       {/* Captions for everything spoken */}
       <div className="min-h-16 max-w-xl text-center" aria-live="polite">
-        {activity === 'listening' && <p className="muted">{t('home.listening')}</p>}
+        {(activity === 'listening' || (handsFree && activity === 'idle')) && (
+          <p className="muted">{live ? `“${live}”` : t('home.listening')}</p>
+        )}
         {activity === 'thinking' && <p className="muted">{t('home.thinking')}</p>}
-        {activity !== 'listening' && activity !== 'thinking' && (
+        {activity !== 'listening' && activity !== 'thinking' && !(handsFree && activity === 'idle') && (
           <p className="text-lg leading-relaxed">
             {last
               ? last.text

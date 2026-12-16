@@ -342,6 +342,10 @@ const en = {
   'settings.voicePiper': 'Piper (local, natural, recommended)',
   'settings.voiceBrowser': 'Browser voice (local voices only)',
   'settings.voiceMissing': 'not installed yet, run “make models”',
+  'handsFree.on': 'Hands-free on',
+  'handsFree.off': 'Hands-free',
+  'handsFree.hint':
+    'Talk without holding a key. I answer when you pause. Say “stop” to interrupt me. Turns off after 60 s of silence. All speech stays on this computer.',
   'reminders.title': 'Reminders',
   'reminders.enable': 'Remind me (desktop notifications, at most 2 a day, only a short generic text)',
   'reminders.morning': 'Morning check-in',
@@ -945,6 +949,10 @@ const de: Partial<Dict> = {
   'settings.voicePiper': 'Piper (lokal, natürlich, empfohlen)',
   'settings.voiceBrowser': 'Browser-Stimme (nur lokale Stimmen)',
   'settings.voiceMissing': 'noch nicht installiert, „make models“ ausführen',
+  'handsFree.on': 'Freihändig an',
+  'handsFree.off': 'Freihändig',
+  'handsFree.hint':
+    'Sprich, ohne eine Taste zu halten. Ich antworte, wenn du eine Pause machst. Sag „Stopp“ oder „Halt“, um mich zu unterbrechen. Schaltet sich nach 60 s Stille aus. Alles Gesprochene bleibt auf diesem Computer.',
   'reminders.title': 'Erinnerungen',
   'reminders.enable': 'Erinnere mich (Desktop-Benachrichtigungen, höchstens 2 am Tag, nur ein kurzer allgemeiner Text)',
   'reminders.morning': 'Morgen-Check-in',

@@ -59,6 +59,13 @@ FILES: tuple[ModelFile, ...] = (
         git_sha1="71e11587184e86ebf875c9e449cee0f8df691496",
         size=4819,
     ),
+    ModelFile(
+        "silero_vad.onnx",
+        "vad",
+        "https://raw.githubusercontent.com/snakers4/silero-vad/v5.1.2/src/silero_vad/data/silero_vad.onnx",
+        sha256="2623a2953f6ff3d2c1e61740c6cdb7168133479b267dfef114a4a3cc5bdd788f",
+        size=2327524,
+    ),
 )
 
 
