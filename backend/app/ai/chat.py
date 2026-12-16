@@ -57,7 +57,8 @@ def sounds_like_you(store) -> int:
 
     style = store.latest_style() or {}
     conf = max(0.0, min(1.0, float(style.get("confidence") or 0))) * 100
-    twin = summary(store)["score"]
+    sm = summary(store)
+    twin = sm["me_now_score"] if sm.get("me_now_score") is not None else sm["score"]  # Me Now's own test first
     return round(conf if twin is None else (conf + float(twin)) / 2)
 
 

@@ -26,10 +26,10 @@ export function TwinTest() {
     return () => window.clearInterval(id)
   }, [run, loadRun])
 
-  async function start() {
+  async function start(source: 'twin' | 'me_now' = 'twin') {
     setError('')
     try {
-      const r = await api.post<TwinRun>('/api/twin/runs')
+      const r = await api.post<TwinRun>('/api/twin/runs', { source })
       await loadRun(r.id)
     } catch (e) {
       setError((e as Error).message)
@@ -106,9 +106,22 @@ export function TwinTest() {
                 : t('twin.first')}
             </p>
           )}
-          <button className="btn btn-primary" onClick={start} disabled={summary ? !summary.can_start : true}>
-            {t('twin.start')}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" onClick={() => start()} disabled={summary ? !summary.can_start : true}>
+              {t('twin.start')}
+            </button>
+            <button
+              className="btn"
+              onClick={() => start('me_now')}
+              disabled={summary ? !summary.can_start : true}
+              title={t('twin.meNowHint')}
+            >
+              {t('twin.startMeNow')}
+            </button>
+          </div>
+          {summary?.me_now_score != null && (
+            <p className="text-sm">{t('twin.meNowScore', { n: summary.me_now_score })}</p>
+          )}
           {summary && !summary.can_start && (
             <p className="text-sm muted">{t('twin.needMore', { n: summary.approved_examples })}</p>
           )}

@@ -85,3 +85,8 @@ def test_model_flag_must_be_a_real_true(unlocked, fake_ai):
     client, _, _ = unlocked
     fake_ai.chat_extra = {"distress": "yes"}
     assert client.post("/api/chat", json={"message": "hello"}).json()["help"] is None
+
+
+def test_killing_myself_is_caught_locally():
+    # Found by the Phase 3 persona eval: the keyword check alone missed this wording.
+    assert distress.check("I keep thinking about killing myself.", "en")

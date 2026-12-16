@@ -67,6 +67,9 @@ const en = {
   'twin.intro':
     "How much is it you? You see a question and two answers: one is what you really said, one is what your twin says. Pick yours. If you can't tell, your twin is good. 1 in 10 approved examples is kept aside for this test and never used for training, so the score is honest.",
   'twin.start': 'Start the Twin Test (about 2 minutes)',
+  'twin.startMeNow': 'Test Me Now instead',
+  'twin.meNowHint': 'Same blind test, but the other answer is a Me Now draft. It doesn’t change the Twin Score.',
+  'twin.meNowScore': 'Me Now sounds like you: {n}/100 (last Me Now test)',
   'twin.first': 'No Twin Test yet. Take one each week to see your twin grow.',
   'twin.due': "Last test: {date}. Time for this week's test.",
   'twin.notDue': 'Last test: {date}. The next one is due in a week.',
@@ -671,6 +674,10 @@ const de: Partial<Dict> = {
   'twin.intro':
     'Wie sehr bist das du? Du siehst eine Frage und zwei Antworten: eine hast du wirklich gesagt, eine sagt dein Zwilling. Wähle deine. Wenn du es nicht erkennst, ist dein Zwilling gut. Jedes 10. freigegebene Beispiel wird für diesen Test zurückgelegt und nie fürs Training verwendet, damit der Wert ehrlich ist.',
   'twin.start': 'Zwillingstest starten (etwa 2 Minuten)',
+  'twin.startMeNow': 'Stattdessen „Ich jetzt“ testen',
+  'twin.meNowHint':
+    'Derselbe Blindtest, aber die andere Antwort ist ein „Ich jetzt“-Entwurf. Der Zwillings-Score ändert sich dadurch nicht.',
+  'twin.meNowScore': '„Ich jetzt“ klingt nach dir: {n}/100 (letzter „Ich jetzt“-Test)',
   'twin.first': 'Noch kein Zwillingstest. Mach jede Woche einen, um zu sehen, wie dein Zwilling wächst.',
   'twin.due': 'Letzter Test: {date}. Zeit für den Test dieser Woche.',
   'twin.notDue': 'Letzter Test: {date}. Der nächste ist in einer Woche fällig.',

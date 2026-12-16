@@ -11,6 +11,7 @@ export type TwinPoint = {
 }
 export type TwinSummary = {
   score: number | null
+  me_now_score?: number | null
   fooled_rate: number | null
   last_test: string | null
   due: boolean
