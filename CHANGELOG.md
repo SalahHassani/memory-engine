@@ -16,9 +16,16 @@ All notable changes to this project are documented here. The format follows
   embeddings and fact extraction run in a worker thread with progress, cancel and
   automatic resume after a lock or crash. Saving an entry returns at once; push-to-talk
   transcription no longer blocks the server.
+- Local model client for Ollama (`app/ai/ollama_client.py`): only talks to a server on this
+  computer, uses the redaction filter and writes every request to the "what was sent" log.
+- Generator settings: `local` (Ollama, recommended), `claude` (needs an explicit opt-in
+  after the Anthropic terms note) or `off`; model choice, live Ollama status and a one-line
+  install guide in Settings.
 - Fact corrections on the Memory screen are saved as `correction` training examples.
 
 ### Changed
+- `example_generator` now defaults to `local`; existing installs that still had `off`
+  are switched to `local` once (owner's decision). Nothing runs until Ollama is installed.
 - Frontend linting moved from oxlint to ESLint + Prettier; TypeScript pinned to 6.0
   (ESLint's TypeScript parser does not support TypeScript 7 yet).
 - Backend code formatted with ruff; mypy runs clean.

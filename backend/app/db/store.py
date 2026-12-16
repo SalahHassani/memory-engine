@@ -13,7 +13,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "language": "en",
     "spending_cap_eur": 1.0,
     "autolock_minutes": 15,
-    "example_generator": "off",  # claude | local | off (spec section 9: off until terms checked)
+    # claude | local | off. Phase 2: 'local' (Ollama, nothing leaves the machine) is the
+    # recommended default; 'claude' needs claude_generator_opt_in (Anthropic terms).
+    "example_generator": "local",
+    "ollama_model": "qwen2.5:7b-instruct",
+    "claude_generator_opt_in": False,
     "redaction_allowed": [],  # categories the user allows to be sent unmasked
     "voice_replies": True,
     "avatar": {"name": "Doppel", "color": "#7c9cff", "accent": "#ffb4a2", "shape": "blob"},

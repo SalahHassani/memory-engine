@@ -94,6 +94,7 @@ class AIClient:
         schema: dict | None = None,
         max_tokens: int = 4000,
         effort: str = "low",
+        restore: bool = True,
     ) -> AIResult:
         settings = self.store.get_settings()
         cap = float(settings.get("spending_cap_eur", 1.0))
@@ -152,11 +153,16 @@ class AIClient:
         data = None
         if schema:
             try:
-                data = _restore_obj(parse_json_text(raw), redactor)
+                parsed = parse_json_text(raw)
+                data = _restore_obj(parsed, redactor) if restore else parsed
             except (json.JSONDecodeError, ValueError):
                 data = None
         return AIResult(
-            text=redactor.restore(raw), data=data, log_id=log_id, cost_eur=cost, redaction_counts=redactor.counts
+            text=redactor.restore(raw) if restore else raw,
+            data=data,
+            log_id=log_id,
+            cost_eur=cost,
+            redaction_counts=redactor.counts,
         )
 
 

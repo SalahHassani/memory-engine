@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass, field
 
 from app.ai.client import AIClient
+from app.ai.ollama_client import OllamaClient
 from app.db.migrations import migrate
 from app.db.store import Store
 from app.memory.retrieval import Retriever
@@ -41,6 +42,7 @@ class Unlocked:
     db_key: bytearray
     media_key: bytearray
     jobs: JobQueue
+    local_ai: OllamaClient
     token: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     csrf: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     last_active: float = field(default_factory=time.monotonic)
@@ -48,7 +50,14 @@ class Unlocked:
 
 class AppState:
     def __init__(
-        self, config, embedder_factory, transcriber_factory, ai_transport=None, kdf_overrides=None, job_mode="thread"
+        self,
+        config,
+        embedder_factory,
+        transcriber_factory,
+        ai_transport=None,
+        kdf_overrides=None,
+        job_mode="thread",
+        ollama_transport=None,
     ):
         self.config = config
         self._embedder_factory = embedder_factory
@@ -60,6 +69,7 @@ class AppState:
         self.session: Unlocked | None = None
         self.lock_obj = threading.RLock()
         self.failed_attempts = 0
+        self.ollama_transport = ollama_transport  # tests inject a mock transport
         self.job_mode = job_mode  # "thread" in the app; tests use "inline" or "manual"
 
     # ---- shared, key-independent resources ---------------------------------
@@ -140,7 +150,10 @@ class AppState:
         vault = Vault(self.config.vault_dir, media_key)
         jobs = JobQueue(store, self.job_mode)
         register_all(jobs)
-        self.session = Unlocked(self.config, store, vault, retriever, ai, self.transcriber, db_key, media_key, jobs)
+        local_ai = OllamaClient(store, self.config.ollama_url, transport=self.ollama_transport)
+        self.session = Unlocked(
+            self.config, store, vault, retriever, ai, self.transcriber, db_key, media_key, jobs, local_ai
+        )
         jobs.bind(self.session)
         store.audit("app.unlock")
         jobs.start()

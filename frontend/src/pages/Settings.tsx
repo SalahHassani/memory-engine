@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { api, type SettingsView } from '../lib/api'
+import { api, type GeneratorStatus, type SettingsView } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Lang } from '../lib/i18n'
 import { Avatar } from '../components/Avatar/Avatar'
@@ -303,20 +303,7 @@ export function SettingsPage() {
         </div>
       </Section>
 
-      <Section title={t('settings.exampleGen')}>
-        <p className="text-sm rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 dark:bg-amber-950 dark:text-amber-100">
-          {s.terms_note}
-        </p>
-        <select
-          className="input !w-auto"
-          value={s.example_generator}
-          onChange={(e) => patch({ example_generator: e.target.value as 'off' })}
-        >
-          <option value="off">off</option>
-          <option value="claude">claude</option>
-          <option value="local">local (Ollama)</option>
-        </select>
-      </Section>
+      <GeneratorSection s={s} patch={patch} />
 
       <Section title={t('settings.sent')}>
         <p className="text-sm muted">{t('settings.sentIntro')}</p>
@@ -435,5 +422,109 @@ export function SettingsPage() {
         </form>
       </Section>
     </div>
+  )
+}
+
+export function GeneratorSection({
+  s,
+  patch,
+}: {
+  s: SettingsView
+  patch: (changes: Partial<SettingsView>) => Promise<void>
+}) {
+  const { t } = useApp()
+  const [g, setG] = useState<GeneratorStatus | null>(null)
+  const [model, setModel] = useState(s.ollama_model)
+
+  const check = () => api.get<GeneratorStatus>('/api/settings/generator').then(setG)
+  useEffect(() => {
+    check()
+  }, [s.ollama_model, s.example_generator])
+
+  const choose = (v: 'local' | 'claude' | 'off') => patch({ example_generator: v })
+  const o = g?.ollama
+  return (
+    <Section title={t('settings.exampleGen')}>
+      <p className="text-sm muted">{t('settings.genIntro')}</p>
+      <fieldset className="space-y-2">
+        <legend className="sr-only">{t('settings.exampleGen')}</legend>
+        <label className="flex items-start gap-2">
+          <input type="radio" name="gen" checked={s.example_generator === 'local'} onChange={() => choose('local')} />
+          <span>
+            <strong>{t('settings.genLocal')}</strong> <span className="chip">{t('settings.recommended')}</span>
+            <br />
+            <span className="text-sm muted">{t('settings.genLocalHelp')}</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2">
+          <input
+            type="radio"
+            name="gen"
+            checked={s.example_generator === 'claude'}
+            disabled={!s.claude_generator_opt_in}
+            onChange={() => choose('claude')}
+          />
+          <span>
+            <strong>{t('settings.genClaude')}</strong>
+            <br />
+            <span className="text-sm muted">{t('settings.genClaudeHelp')}</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2">
+          <input type="radio" name="gen" checked={s.example_generator === 'off'} onChange={() => choose('off')} />
+          <strong>{t('settings.genOff')}</strong>
+        </label>
+      </fieldset>
+
+      <div className="text-sm rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 dark:bg-amber-950 dark:text-amber-100 space-y-2">
+        <p role="note">{s.terms_note}</p>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={s.claude_generator_opt_in}
+            onChange={(e) => patch({ claude_generator_opt_in: e.target.checked })}
+          />
+          {t('settings.genOptIn')}
+        </label>
+      </div>
+
+      <div className="space-y-2" aria-live="polite">
+        <h3 className="font-medium text-sm">{t('settings.ollama')}</h3>
+        {!o ? (
+          <p className="text-sm muted">{t('common.loading')}</p>
+        ) : !o.running ? (
+          <p className="text-sm">
+            {t('settings.ollamaMissing')} <code className="break-all">{o.install_guide}</code>
+          </p>
+        ) : o.model_ready ? (
+          <p className="text-sm">✓ {t('settings.ollamaReady', { version: o.version ?? '?', model: s.ollama_model })}</p>
+        ) : (
+          <p className="text-sm">
+            {t('settings.ollamaNoModel')} <code>ollama pull {s.ollama_model}</code>
+          </p>
+        )}
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (model.trim()) patch({ ollama_model: model.trim() })
+          }}
+        >
+          <label className="text-sm">
+            {t('settings.ollamaModel')}
+            <input className="input" list="ollama-models" value={model} onChange={(e) => setModel(e.target.value)} />
+          </label>
+          <datalist id="ollama-models">
+            {[...new Set([...(o?.recommended ?? []), ...(o?.models ?? [])])].map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+          <button className="btn">{t('common.save')}</button>
+          <button type="button" className="btn" onClick={check}>
+            {t('settings.ollamaCheck')}
+          </button>
+        </form>
+      </div>
+    </Section>
   )
 }

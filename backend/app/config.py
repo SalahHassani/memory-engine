@@ -40,6 +40,8 @@ class Config:
     usd_to_eur: float = 0.92
     keyring_service: str = "memory-engine"
     context_token_budget: int = 2000
+    # Local model server (Phase 2). Must be on this computer.
+    ollama_url: str = "http://127.0.0.1:11434"
 
     @property
     def db_path(self) -> Path:
@@ -62,4 +64,5 @@ def load_config() -> Config:
     home = Path(os.environ.get("MEMORY_ENGINE_HOME", Path.home() / ".memory-engine"))
     host = assert_localhost(os.environ.get("MEMORY_ENGINE_HOST", LOCALHOST))
     port = int(os.environ.get("MEMORY_ENGINE_PORT", "8765"))
-    return Config(home=home, host=host, port=port)
+    ollama_url = os.environ.get("MEMORY_ENGINE_OLLAMA_URL", "http://127.0.0.1:11434")
+    return Config(home=home, host=host, port=port, ollama_url=ollama_url)

@@ -62,6 +62,23 @@ export type Settings = {
   large_text: boolean
   user_name: string
   extract_on_save: boolean
+  ollama_model: string
+  claude_generator_opt_in: boolean
+}
+
+export type GeneratorStatus = {
+  example_generator: 'claude' | 'local' | 'off'
+  ollama_model: string
+  claude_generator_opt_in: boolean
+  terms_note: string
+  ollama: {
+    running: boolean
+    version: string | null
+    models: string[]
+    model_ready: boolean
+    install_guide: string
+    recommended: string[]
+  }
 }
 
 export type SettingsView = Settings & {
