@@ -101,3 +101,23 @@ def open_file(fid: int, body: OpenIn, s=Depends(require_session)):
     subprocess.Popen([opener, str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
     s.store.audit("files.open", f"file:{fid}")
     return {"opened": str(target)}
+
+
+class DateIn(BaseModel):
+    status: str = Field(pattern="^(confirmed|dismissed|suggested)$")
+
+
+@router.get("/coming-up")
+def coming_up(s=Depends(require_session)):
+    from app.files.understand import coming_up as upcoming
+
+    return upcoming(s.store)
+
+
+@router.patch("/dates/{did}")
+def set_date(did: int, body: DateIn, s=Depends(require_session)):
+    if not s.store.one("SELECT id FROM doc_dates WHERE id=?", (did,)):
+        raise HTTPException(404, "Unknown date.")
+    s.store.x("UPDATE doc_dates SET status=? WHERE id=?", (body.status, did))
+    s.store.audit(f"files.date.{body.status}", f"doc_date:{did}")
+    return {"id": did, "status": body.status}
