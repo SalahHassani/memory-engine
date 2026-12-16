@@ -4,8 +4,8 @@ user has stopped talking in hands-free mode. Audio stays in memory on this compu
 from __future__ import annotations
 
 import threading
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 from app.speech.models import models_dir
 
