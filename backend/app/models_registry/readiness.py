@@ -52,8 +52,9 @@ def _pair(messages: list[dict]) -> str:
     return "\x00".join(m["content"].strip() for m in messages if m["role"] != "system")
 
 
-def _check(id_: str, status: str, text: str, **extra) -> dict:
-    return {"id": id_, "status": status, "text": text, **extra}
+def _check(id_: str, status: str, text: str, key: str | None = None, **extra) -> dict:
+    """`key` + the extra values let the UI show the text in the user's language."""
+    return {"id": id_, "status": status, "text": text, "key": key or f"{id_}.{status}", **extra}
 
 
 def _estimate(rows: list[dict]) -> dict:
@@ -92,13 +93,17 @@ def compute(store, now: datetime | None = None) -> dict:
     checks = []
     # 1. size
     if n_train >= RECOMMENDED_MIN:
-        checks.append(_check("size", GREEN, f"{n_train} approved training examples (1,000+ recommended)."))
+        checks.append(_check("size", GREEN, f"{n_train} approved training examples (1,000+ recommended).", n=n_train))
     elif n_train >= TRIAL_MIN:
         checks.append(
-            _check("size", AMBER, f"{n_train} approved training examples: enough for a trial, better at 1,000.")
+            _check(
+                "size", AMBER, f"{n_train} approved training examples: enough for a trial, better at 1,000.", n=n_train
+            )
         )
     else:
-        checks.append(_check("size", RED, f"{n_train} approved training examples: at least 300 needed for a trial."))
+        checks.append(
+            _check("size", RED, f"{n_train} approved training examples: at least 300 needed for a trial.", n=n_train)
+        )
 
     # 2. eval set, and eval never in train (same question + answer)
     leaked = len({_pair(json.loads(r["messages_json"])) for r in evals} & {
@@ -106,21 +111,33 @@ def compute(store, now: datetime | None = None) -> dict:
     })  # fmt: skip
     if leaked:
         checks.append(
-            _check("eval", RED, f"{leaked} held-out example(s) also appear in training. Reject the duplicates.")
+            _check(
+                "eval",
+                RED,
+                f"{leaked} held-out example(s) also appear in training. Reject the duplicates.",
+                key="eval.leak",
+                n=leaked,
+            )
         )
     elif n_eval >= EVAL_MIN:
-        checks.append(_check("eval", GREEN, f"{n_eval} held-out examples for testing; none are in training."))
+        checks.append(_check("eval", GREEN, f"{n_eval} held-out examples for testing; none are in training.", n=n_eval))
     elif n_eval >= EVAL_TRIAL_MIN:
         checks.append(
             _check(
                 "eval",
                 AMBER,
                 f"{n_eval} held-out examples: fine for a trial, but scores are noisy below {EVAL_MIN}.",
+                n=n_eval,
             )
         )
     else:
         checks.append(
-            _check("eval", RED, f"{n_eval} held-out examples: at least {EVAL_MIN} needed to judge the model fairly.")
+            _check(
+                "eval",
+                RED,
+                f"{n_eval} held-out examples: at least {EVAL_MIN} needed to judge the model fairly.",
+                n=n_eval,
+            )
         )
 
     # 3. topic balance
@@ -135,12 +152,21 @@ def compute(store, now: datetime | None = None) -> dict:
                     AMBER,
                     f"{share:.0%} of examples are about '{top}'. Over 40% makes the model one-sided.",
                     topic=top,
+                    share=round(share * 100),
                 )
             )
         else:
-            checks.append(_check("topics", GREEN, f"Topics are balanced (largest: '{top}', {share:.0%})."))
+            checks.append(
+                _check(
+                    "topics",
+                    GREEN,
+                    f"Topics are balanced (largest: '{top}', {share:.0%}).",
+                    topic=top,
+                    share=round(share * 100),
+                )
+            )
     else:
-        checks.append(_check("topics", RED, "No examples yet."))
+        checks.append(_check("topics", RED, "No examples yet.", key="topics.empty"))
 
     # 4. languages
     langs = Counter(r["language"] for r in rows)
@@ -195,15 +221,26 @@ def compute(store, now: datetime | None = None) -> dict:
         missing = TRIAL_MIN - n_train
         if pace > 0:
             days = max(1, round(missing / pace))
-            verdict = {"level": RED, "text": f"Not yet: about {days} more days at your current pace.", "days": days}
+            verdict = {
+                "level": RED,
+                "text": f"Not yet: about {days} more days at your current pace.",
+                "days": days,
+                "key": "days",
+            }
         else:
-            verdict = {"level": RED, "text": f"Not yet: {missing} more approved examples needed.", "days": None}
+            verdict = {
+                "level": RED,
+                "text": f"Not yet: {missing} more approved examples needed.",
+                "days": None,
+                "key": "missing",
+                "n": missing,
+            }
     elif other_red:
-        verdict = {"level": RED, "text": "Not yet: fix the red checks below.", "days": None}
+        verdict = {"level": RED, "text": "Not yet: fix the red checks below.", "days": None, "key": "fix"}
     elif n_train < RECOMMENDED_MIN:
-        verdict = {"level": AMBER, "text": "Ready for a trial, better at 1,000.", "days": None}
+        verdict = {"level": AMBER, "text": "Ready for a trial, better at 1,000.", "days": None, "key": "trial"}
     else:
-        verdict = {"level": GREEN, "text": "Ready.", "days": None}
+        verdict = {"level": GREEN, "text": "Ready.", "days": None, "key": "ready"}
 
     def by(key: str) -> dict:
         return dict(sorted(Counter(r[key] for r in rows).items()))

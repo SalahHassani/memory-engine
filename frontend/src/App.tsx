@@ -13,6 +13,7 @@ import { Interview } from './pages/Interview'
 import { ImportPage } from './pages/Import'
 import { TwinTest } from './pages/TwinTest'
 import { Vault } from './pages/Vault'
+import { MyModel } from './pages/MyModel'
 import { SettingsPage } from './pages/Settings'
 import { Shortcuts } from './components/Shortcuts'
 
@@ -25,6 +26,7 @@ const PAGES = [
   'interview',
   'import',
   'twin',
+  'model',
   'growth',
   'vault',
   'settings',
@@ -96,6 +98,7 @@ export default function App() {
         {page === 'interview' && <Interview />}
         {page === 'import' && <ImportPage />}
         {page === 'twin' && <TwinTest />}
+        {page === 'model' && <MyModel />}
         {page === 'growth' && <Growth />}
         {page === 'vault' && <Vault />}
         {page === 'settings' && <SettingsPage />}

@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 Phase 4, "My Own Model" (in progress).
 
+### Added (Phase 4 step 2)
+- **My Model** page with a readiness check: counts by type/topic/language and green/amber/red checks (300 trial / 1,000 recommended, 50+ held-out examples and none in training, no topic above 40%, 50+ examples per language, privacy scan), a rough time/cost estimate per target, and one honest line ("Ready", "Ready for a trial, better at 1,000", or "Not yet: about N more days at your current pace").
+- Setting `train_include_claude_examples` (default off, Anthropic's terms): Claude-written examples are left out of training and the page says how many.
+
 ### Added (Phase 4 step 1)
 - Synthetic dataset for tests: `app/dataset/synthetic.py` makes ~1,200 deterministic examples for the made-up "Alex Beispiel" (EN + DE, all topics, ~10% eval, ~15% marked as Claude-generated, some edited and corrections). Stdlib only, so the training environment and CI can run it: `python backend/app/dataset/synthetic.py --out DIR`.
 

@@ -34,7 +34,7 @@ def test_thresholds_trial_and_ready(unlocked):
     synthetic.seed_store(store, 1300)
     r = rd.compute(store)
     assert r["counts"]["train"] >= 1000 and _check(r, "size")["status"] == rd.GREEN
-    assert r["verdict"] == {"level": rd.GREEN, "text": "Ready.", "days": None}
+    assert r["verdict"] == {"level": rd.GREEN, "text": "Ready.", "days": None, "key": "ready"}
     assert all(c["status"] != rd.RED for c in r["checks"])
     est = r["estimate"]
     assert est["local_gpu"]["cost_eur"] == 0 and est["rented_gpu"]["cost_eur"] > 0
