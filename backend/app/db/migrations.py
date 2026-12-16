@@ -321,6 +321,11 @@ MIGRATIONS: list[str] = [
         DELETE FROM search_fts WHERE rowid = old.id*4+3;
     END;
     """,
+    # 10: Phase 3 step 1 - "Yes, that's me" / "Not like me" on Me Now drafts.
+    """
+    ALTER TABLE messages ADD COLUMN feedback TEXT CHECK (feedback IN ('me','not_me'));
+    ALTER TABLE messages ADD COLUMN feedback_example_id INTEGER;
+    """,
 ]
 
 

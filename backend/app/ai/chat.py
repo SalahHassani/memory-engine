@@ -50,6 +50,17 @@ def _correction(store, data: dict, message: str, memories: dict) -> dict | None:
     }
 
 
+def sounds_like_you(store) -> int:
+    """Me Now confidence, 0-100: Style Card confidence, averaged with the latest Twin Score
+    once there is one (spec section 2)."""
+    from app.eval.twin_test import summary
+
+    style = store.latest_style() or {}
+    conf = max(0.0, min(1.0, float(style.get("confidence") or 0))) * 100
+    twin = summary(store)["score"]
+    return round(conf if twin is None else (conf + float(twin)) / 2)
+
+
 def wrap_user(text: str) -> str:
     """Mark the user's words as data for the injection guard in the system prompt."""
     return f"<user_data>\n{text}\n</user_data>"
@@ -67,7 +78,8 @@ def chat_turn(
 ) -> dict:
     settings = store.get_settings()
     lang = settings.get("language", "en")
-    if conversation_id is None or not store.one("SELECT id FROM conversations WHERE id=?", (conversation_id,)):
+    conv = store.one("SELECT id, mode FROM conversations WHERE id=?", (conversation_id,)) if conversation_id else None
+    if not conv or conv["mode"] != mode:  # switching mode starts a fresh conversation
         conversation_id = store.new_conversation(mode)
     memories = [m.as_dict() for m in retriever.context_for_chat(message, config.context_token_budget)]
     stable, per_turn = build_chat_system_parts(
@@ -106,9 +118,12 @@ def chat_turn(
         mood = "concerned"
     by_id = {m["id"]: m for m in memories}
     used = [i for i in (data.get("used_memory_ids") or []) if i in by_id]
-    store.add_message(conversation_id, "assistant", reply, mode, mood, used)
+    message_id = store.add_message(conversation_id, "assistant", reply, mode, mood, used)
     return {
         "conversation_id": conversation_id,
+        "message_id": message_id,
+        "mode": mode,
+        "sounds_like_you": sounds_like_you(store) if mode == "me_now" else None,
         "reply": reply,
         "mood": mood,
         "used_memories": [by_id[i] for i in used],
@@ -117,3 +132,39 @@ def chat_turn(
         "correction": _correction(store, data, message, by_id),
         "offline": offline,
     }
+
+
+def record_feedback(store, message_id: int, verdict: str, fixed: str | None = None) -> dict:
+    """ "Yes, that's me" / "Not like me" on a Me Now draft. A fixed version written by the
+    user becomes a `correction` training example (pending review, like every example)."""
+    msg = store.one("SELECT * FROM messages WHERE id=?", (message_id,))
+    if not msg or msg["role"] != "assistant" or msg["mode"] != "me_now":
+        raise LookupError("not a Me Now draft")
+    example_id = msg["feedback_example_id"]
+    fixed = (fixed or "").strip()
+    if verdict == "not_me" and fixed and fixed != msg["content"].strip() and not example_id:
+        request = store.one(
+            "SELECT content FROM messages WHERE conversation_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 1",
+            (msg["conversation_id"], message_id),
+        )
+        if request:
+            from app.dataset.schema import system_message
+
+            settings = store.get_settings()
+            lang = settings.get("language", "en")
+            example_id = store.add_training_example(
+                [
+                    system_message(settings.get("user_name")),
+                    {"role": "user", "content": request["content"]},
+                    {"role": "assistant", "content": fixed[:20_000]},
+                ],
+                "correction",
+                quality=0.9,
+                actor="user",
+                language=lang if lang in ("de", "en") else "en",
+                source_kind="correction",
+                generator="local",  # the text is the user's own, not the model's draft
+            )
+    store.x("UPDATE messages SET feedback=?, feedback_example_id=? WHERE id=?", (verdict, example_id, message_id))
+    store.audit("me_now.feedback", f"message:{message_id}", {"verdict": verdict, "example_id": example_id})
+    return {"message_id": message_id, "feedback": verdict, "example_id": example_id}
