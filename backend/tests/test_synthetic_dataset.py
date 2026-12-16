@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.dataset import pii, synthetic
@@ -67,7 +68,8 @@ def test_cli_runs_standalone_with_stdlib_only(tmp_path):
 def test_profile_entries_deterministic_and_clean():
     from app.dataset import synthetic_profile as sp
 
-    a, b = sp.entries(500, seed=3), sp.entries(500, seed=3)
+    end = datetime(2026, 12, 1, tzinfo=UTC)
+    a, b = sp.entries(500, seed=3, end=end), sp.entries(500, seed=3, end=end)
     assert a == b and len(a) == 500
     assert {e["kind"] for e in a} <= {"text", "voice", "checkin", "reflection"}
     assert any(e["sensitivity"] == "secret" for e in sp.entries(2000))
