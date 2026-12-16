@@ -128,6 +128,8 @@ Keep it away from the computer. You can change your passphrase any time in Setti
   say "stop" or "halt" to interrupt. Run `make models` once to download the voices.
 * `make install-autostart` (optional): starts the backend locked at login and shows reminders
   when the app is closed (systemd user services; `make uninstall-autostart` removes it).
+* `make doctor`: checks Python/Node, the keyring, voice/VAD models (checksums), Ollama and its
+  model, disk space, backup age, GPU and the autostart units, with a fix for each red line.
 * Not therapy, not a prediction: distress help in many languages, healthy-use nudges, no
   medical, legal or financial certainty.
 

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Phase 4, "My Own Model" (in progress).
+
+### Added (Phase 4 step 0)
+- `make doctor`: green/amber/red checks for Python/Node versions, keyring, voice/VAD models (checksums), Piper, Ollama + model, disk space, last backup age, GPU and the autostart units; every red line has a fix.
+- Phase 4 spec saved as `docs/specs/PHASE4_SPEC.md`.
+
+### Changed
+- Autostart units call `scripts/autostart.sh`, which finds `uv` at run time, and use `%h` for paths in your home folder. Re-run `make install-autostart` once to switch.
+- `.gitignore` also blocks `*.metrain`, `checkpoints/`, `adapters/` and `runs/`.
+
 ## [0.3.0] - 2026-12-16
 
 Phase 3, "Future Me": four modes (Companion, Me Now, Future Me, Two Futures), goals, a

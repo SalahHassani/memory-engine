@@ -26,6 +26,11 @@ data/*
 models/
 *.gguf
 *.safetensors
+# Training (Phase 4): bundles, checkpoints, adapters, run outputs
+*.metrain
+checkpoints/
+adapters/
+runs/
 # Tooling
 node_modules/
 .venv/

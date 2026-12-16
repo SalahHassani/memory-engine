@@ -5,7 +5,7 @@ FRONTEND := frontend
 
 
 .PHONY: install-autostart uninstall-autostart
-.PHONY: models
+.PHONY: models doctor
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
@@ -18,6 +18,7 @@ help:
 	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
 	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
 	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
+	@echo "make doctor     check the setup (versions, keyring, models, Ollama, disk, backup, GPU, autostart)"
 	@echo "make install-autostart  start the backend (locked) at login + local reminders (systemd user)"
 	@echo "make open-export FILE=...  decrypt a dataset export (.meexport) next to the file"
 
@@ -28,6 +29,10 @@ setup:
 
 models:
 	cd $(BACKEND) && uv run python -m app.speech.models download
+
+doctor:
+	@command -v uv >/dev/null || { echo "  ✗ uv not found. Fix: curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }
+	@cd $(BACKEND) && uv run --no-sync python -m app.tools.doctor --repo "$(CURDIR)"
 
 setup-lite:
 	cd $(BACKEND) && uv sync
@@ -84,12 +89,15 @@ clean:
 # A timer runs `python -m app.reminders notify` every 5 minutes: it reads only the
 # plain schedule file (~/.memory-engine/reminders.json) and shows a generic text.
 UNIT_DIR := $(HOME)/.config/systemd/user
+# Units call scripts/autostart.sh, which finds uv at run time (no hard-coded uv path).
+# Paths under your home folder are written with systemd's %h. `make doctor` checks them.
+UNIT_REPO := $(subst $(HOME),%h,$(CURDIR))
 install-autostart:
 	@command -v systemctl >/dev/null || { echo "systemd not found"; exit 1; }
 	mkdir -p $(UNIT_DIR)
-	printf '[Unit]\nDescription=Memory Engine backend (starts locked)\n\n[Service]\nWorkingDirectory=$(CURDIR)/$(BACKEND)\nExecStart=$(shell command -v uv) run python -m app.main\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\n' > $(UNIT_DIR)/memory-engine.service
-	printf '[Unit]\nDescription=Memory Engine local reminder\n\n[Service]\nType=oneshot\nWorkingDirectory=$(CURDIR)/$(BACKEND)\nExecStart=$(shell command -v uv) run python -m app.reminders notify\n' > $(UNIT_DIR)/memory-engine-reminders.service
-	printf '[Unit]\nDescription=Memory Engine reminders every 5 minutes\n\n[Timer]\nOnCalendar=*:0/5\nPersistent=false\n\n[Install]\nWantedBy=timers.target\n' > $(UNIT_DIR)/memory-engine-reminders.timer
+	printf '%s\n' '[Unit]' 'Description=Memory Engine backend (starts locked)' '' '[Service]' 'ExecStart=$(UNIT_REPO)/scripts/autostart.sh main' 'Restart=on-failure' '' '[Install]' 'WantedBy=default.target' > $(UNIT_DIR)/memory-engine.service
+	printf '%s\n' '[Unit]' 'Description=Memory Engine local reminder' '' '[Service]' 'Type=oneshot' 'ExecStart=$(UNIT_REPO)/scripts/autostart.sh reminders' > $(UNIT_DIR)/memory-engine-reminders.service
+	printf '%s\n' '[Unit]' 'Description=Memory Engine reminders every 5 minutes' '' '[Timer]' 'OnCalendar=*:0/5' 'Persistent=false' '' '[Install]' 'WantedBy=timers.target' > $(UNIT_DIR)/memory-engine-reminders.timer
 	systemctl --user daemon-reload
 	systemctl --user enable --now memory-engine.service memory-engine-reminders.timer
 	@echo "  Installed. Open http://127.0.0.1:8765 and unlock. Turn reminders on in Settings."
