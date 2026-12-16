@@ -42,8 +42,10 @@ def test_foreign_host_and_origin_rejected(app_env):
     client, _, _ = app_env
     assert client.get("/api/auth/status").status_code == 200
     assert client.get("/api/auth/status", headers={"Host": "evil.example"}).status_code == 403
-    assert client.post("/api/auth/unlock", json={"passphrase": "x"},
-                       headers={"Origin": "http://evil.example"}).status_code == 403
+    assert (
+        client.post("/api/auth/unlock", json={"passphrase": "x"}, headers={"Origin": "http://evil.example"}).status_code
+        == 403
+    )
 
 
 def test_security_headers(app_env):

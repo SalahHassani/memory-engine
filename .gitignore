@@ -1,10 +1,40 @@
-__pycache__/
-*.pyc
-.venv/
-.pytest_cache/
-node_modules/
-frontend/dist/
+# NEVER commit personal data. Real data lives in ~/.memory-engine/ (outside the repo).
+# Secrets / env
+.env*
+# Databases and backups
+*.db
+*.sqlite*
 *.mebackup
-.env
+# Personal data folders
+vault/
+exports/
+dataset/
+# ...but not the source package that builds the dataset (it holds code, never data)
+!backend/app/dataset/
 data/*
 !data/README.md
+# Datasets (synthetic test fixtures are the only exception)
+*.jsonl
+!tests/fixtures/*.jsonl
+!**/tests/fixtures/*.jsonl
+# Media
+*.wav
+*.webm
+*.mp3
+*.mp4
+# Models
+models/
+*.gguf
+*.safetensors
+# Tooling
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/

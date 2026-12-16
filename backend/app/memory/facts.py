@@ -1,5 +1,6 @@
 """Fact extraction (AI) + local merge rules. New facts are always 'suggested'
 until the user confirms them."""
+
 from __future__ import annotations
 
 import json
@@ -11,8 +12,17 @@ from app.ai.client import parse_json_text
 from app.ai.prompts import EXTRACTION, EXTRACTION_SCHEMA, TOPICS, build_extraction_user
 
 # Relations that can only have one current value: a new value contradicts the old.
-SINGLE_VALUED = {"lives_in", "works_as", "works_at", "studies_at", "is_named", "age", "relationship_status",
-                 "is_married_to", "has_job"}
+SINGLE_VALUED = {
+    "lives_in",
+    "works_as",
+    "works_at",
+    "studies_at",
+    "is_named",
+    "age",
+    "relationship_status",
+    "is_married_to",
+    "has_job",
+}
 
 
 @dataclass
@@ -69,10 +79,12 @@ def parse_extraction(raw, default_date: str | None = None) -> Extraction:
     seen = set()
     for i, item in enumerate(raw.get("facts") or []):
         if not isinstance(item, dict):
-            out.errors.append(f"fact {i}: not an object"); continue
+            out.errors.append(f"fact {i}: not an object")
+            continue
         s, r, o = _clean(item.get("subject")), normalize_relation(item.get("relation", "")), _clean(item.get("object"))
         if not s or not o or not item.get("relation"):
-            out.errors.append(f"fact {i}: missing subject/relation/object"); continue
+            out.errors.append(f"fact {i}: missing subject/relation/object")
+            continue
         if s.lower() in ("i", "ich", "user", "the user", "myself"):
             s = "me"
         try:
@@ -80,15 +92,17 @@ def parse_extraction(raw, default_date: str | None = None) -> Extraction:
         except (TypeError, ValueError):
             conf = 0.5
         conf = min(1.0, max(0.0, conf))
-        topic = item.get("topic") if item.get("topic") in TOPICS else "other"
-        sens = item.get("sensitivity") if item.get("sensitivity") in ("normal", "private", "secret") else "normal"
+        topic = str(item["topic"]) if item.get("topic") in TOPICS else "other"
+        sens = str(item["sensitivity"]) if item.get("sensitivity") in ("normal", "private", "secret") else "normal"
         if topic == "health" and sens == "normal":
             sens = "private"
         key = (s.lower(), r, o.lower())
         if key in seen:
             continue
         seen.add(key)
-        out.facts.append(ExtractedFact(s[:200], r, o[:500], topic, round(conf, 3), sens, _iso_date(item.get("valid_from"))))
+        out.facts.append(
+            ExtractedFact(s[:200], r, o[:500], topic, round(conf, 3), sens, _iso_date(item.get("valid_from")))
+        )
     ep = raw.get("episode")
     if isinstance(ep, dict) and _clean(ep.get("summary")):
         out.episode_summary = _clean(ep["summary"])[:1000]
@@ -104,8 +118,10 @@ def _norm(s: str) -> str:
 
 def merge_fact(store, f: ExtractedFact, source_entry_id: int | None) -> tuple[str, dict | None]:
     """Returns (action, fact). action: added | reinforced | skipped_rejected."""
-    existing = store.q("SELECT * FROM facts WHERE lower(subject)=? AND relation=? AND lower(object)=?",
-                       (_norm(f.subject), f.relation, _norm(f.object)))
+    existing = store.q(
+        "SELECT * FROM facts WHERE lower(subject)=? AND relation=? AND lower(object)=?",
+        (_norm(f.subject), f.relation, _norm(f.object)),
+    )
     for e in existing:
         if e["status"] == "rejected":
             return "skipped_rejected", e
@@ -115,26 +131,44 @@ def merge_fact(store, f: ExtractedFact, source_entry_id: int | None) -> tuple[st
         new_conf = round(min(0.99, 1 - (1 - e["confidence"]) * (1 - f.confidence)), 3)
         store.update_fact(e["id"], actor="system", note=f"reinforced by entry {source_entry_id}", confidence=new_conf)
         return "reinforced", store.get_fact(e["id"])
-    new = store.add_fact(f.subject, f.relation, f.object, topic=f.topic, confidence=f.confidence,
-                         sensitivity=f.sensitivity, source_entry_id=source_entry_id, valid_from=f.valid_from)
+    new = store.add_fact(
+        f.subject,
+        f.relation,
+        f.object,
+        topic=f.topic,
+        confidence=f.confidence,
+        sensitivity=f.sensitivity,
+        source_entry_id=source_entry_id,
+        valid_from=f.valid_from,
+    )
     if f.relation in SINGLE_VALUED:
-        for old in store.q("SELECT * FROM facts WHERE lower(subject)=? AND relation=? AND id != ? "
-                           "AND status IN ('suggested','confirmed')", (_norm(f.subject), f.relation, new["id"])):
-            store.update_fact(old["id"], actor="system", note=f"contradicted by fact {new['id']}",
-                              confidence=round(old["confidence"] * 0.6, 3))
+        for old in store.q(
+            "SELECT * FROM facts WHERE lower(subject)=? AND relation=? AND id != ? "
+            "AND status IN ('suggested','confirmed')",
+            (_norm(f.subject), f.relation, new["id"]),
+        ):
+            store.update_fact(
+                old["id"],
+                actor="system",
+                note=f"contradicted by fact {new['id']}",
+                confidence=round(old["confidence"] * 0.6, 3),
+            )
     return "added", new
 
 
 def supersede_on_confirm(store, fact: dict) -> list[int]:
     """When the user confirms a single-valued fact, older values become 'outdated' (history kept)."""
-    changed = []
+    changed: list[int] = []
     if fact["relation"] not in SINGLE_VALUED:
         return changed
     since = fact["valid_from"] or date.today().isoformat()
-    for old in store.q("SELECT * FROM facts WHERE lower(subject)=? AND relation=? AND id != ? "
-                       "AND status IN ('suggested','confirmed')", (_norm(fact["subject"]), fact["relation"], fact["id"])):
-        store.update_fact(old["id"], actor="system", note=f"replaced by fact {fact['id']}",
-                          status="outdated", valid_to=since)
+    for old in store.q(
+        "SELECT * FROM facts WHERE lower(subject)=? AND relation=? AND id != ? AND status IN ('suggested','confirmed')",
+        (_norm(fact["subject"]), fact["relation"], fact["id"]),
+    ):
+        store.update_fact(
+            old["id"], actor="system", note=f"replaced by fact {fact['id']}", status="outdated", valid_to=since
+        )
         changed.append(old["id"])
     return changed
 
@@ -148,9 +182,15 @@ def extract_entry(store, ai, retriever, config, entry: dict) -> dict:
         store.update_entry(entry["id"], actor="system", status="processed")
         return {"entry_id": entry["id"], "skipped": "empty"}
     entry_date = entry["created_at"][:10]
-    res = ai.complete(task="extract_facts", model=config.extraction_model, system=EXTRACTION,
-                      messages=[{"role": "user", "content": build_extraction_user(entry["text"], entry_date)}],
-                      schema=EXTRACTION_SCHEMA, max_tokens=4000, effort="low")
+    res = ai.complete(
+        task="extract_facts",
+        model=config.extraction_model,
+        system=EXTRACTION,
+        messages=[{"role": "user", "content": build_extraction_user(entry["text"], entry_date)}],
+        schema=EXTRACTION_SCHEMA,
+        max_tokens=4000,
+        effort="low",
+    )
     ex = parse_extraction(res.data if res.data is not None else res.text, default_date=entry_date)
     actions = {"added": 0, "reinforced": 0, "skipped_rejected": 0}
     new_ids = []
@@ -189,6 +229,8 @@ def correction_example(store, old: dict, new: dict, language: str = "en") -> int
     if all(_norm(old[k]) == _norm(new[k]) for k in ("subject", "relation", "object")):
         return None
     q, a = CORRECTION_TEXT.get(language, CORRECTION_TEXT["en"])
-    messages = [{"role": "user", "content": q.format(old=_readable(old))},
-                {"role": "assistant", "content": a.format(new=_readable(new))}]
+    messages = [
+        {"role": "user", "content": q.format(old=_readable(old))},
+        {"role": "assistant", "content": a.format(new=_readable(new))},
+    ]
     return store.add_training_example(messages, "correction", new.get("source_entry_id"), quality=0.9, actor="user")

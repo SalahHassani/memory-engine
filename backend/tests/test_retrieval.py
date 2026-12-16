@@ -14,8 +14,9 @@ def _setup(unlocked):
 def test_secret_facts_never_retrieved(unlocked):
     store, retriever = _setup(unlocked)
     public = store.add_fact("me", "likes", "hiking in the alps", status="confirmed", confidence=0.9)
-    secret = store.add_fact("me", "has_pin", "4711 bank card pin", status="confirmed", confidence=0.95,
-                            sensitivity="secret")
+    secret = store.add_fact(
+        "me", "has_pin", "4711 bank card pin", status="confirmed", confidence=0.95, sensitivity="secret"
+    )
     for f in (public, secret):
         retriever.index_fact(f)
     q = "bank card pin hiking alps"
@@ -52,8 +53,11 @@ def test_secret_never_reaches_ai_payload(unlocked, fake_ai):
 
 def test_semantic_search_ranks_relevant_entry_first(unlocked):
     store, retriever = _setup(unlocked)
-    for text in ("Went swimming in the lake with Sara", "Tax documents are due next week",
-                 "Cooked biryani for dinner tonight"):
+    for text in (
+        "Went swimming in the lake with Sara",
+        "Tax documents are due next week",
+        "Cooked biryani for dinner tonight",
+    ):
         retriever.index_entry(store.add_entry("text", text))
     hits = retriever.search("swimming lake", kinds=("entry",))
     assert hits and "swimming" in hits[0].text

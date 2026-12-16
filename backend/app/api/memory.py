@@ -38,7 +38,10 @@ class StyleIn(BaseModel):
 
 def _with_source(s, f: dict) -> dict:
     src = s.store.get_entry(f["source_entry_id"]) if f.get("source_entry_id") else None
-    return {**f, "source": {"id": src["id"], "created_at": src["created_at"], "text": src["text"][:500]} if src else None}
+    return {
+        **f,
+        "source": {"id": src["id"], "created_at": src["created_at"], "text": src["text"][:500]} if src else None,
+    }
 
 
 @router.get("/facts")
@@ -49,8 +52,16 @@ def list_facts(status: str | None = None, include_rejected: bool = False, s=Depe
 @router.post("/facts")
 def add_fact(body: FactIn, s=Depends(require_session)):
     topic = body.topic if body.topic in TOPICS else "other"
-    f = s.store.add_fact(body.subject.strip(), normalize_relation(body.relation), body.object.strip(), topic=topic,
-                         confidence=1.0, status="confirmed", sensitivity=body.sensitivity, actor="user")
+    f = s.store.add_fact(
+        body.subject.strip(),
+        normalize_relation(body.relation),
+        body.object.strip(),
+        topic=topic,
+        confidence=1.0,
+        status="confirmed",
+        sensitivity=body.sensitivity,
+        actor="user",
+    )
     supersede_on_confirm(s.store, f)
     s.retriever.index_fact(f)
     return f

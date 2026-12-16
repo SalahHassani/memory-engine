@@ -1,6 +1,7 @@
 """Local speech-to-text with faster-whisper (CPU, int8). Audio is decrypted into
 memory only and handed to the decoder as a stream, so no plaintext copy is
 written to disk."""
+
 from __future__ import annotations
 
 import io
@@ -24,6 +25,7 @@ class WhisperTranscriber:
     def available() -> bool:
         try:
             import faster_whisper  # noqa: F401
+
             return True
         except ImportError:
             return False

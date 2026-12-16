@@ -1,5 +1,6 @@
 """'Process today' / nightly consolidation, spec section 7 steps 1-4 and 6
 (step 5, training examples, only runs when example_generator is not 'off')."""
+
 from __future__ import annotations
 
 import logging
@@ -62,7 +63,9 @@ def process_today(ctx) -> dict:
 
     # 4. Update the Style Card from the user's own words (local statistics only).
     texts = [r["text"] for r in store.q("SELECT text FROM entries WHERE text != '' ORDER BY id DESC LIMIT 2000")]
-    texts += [r["content"] for r in store.q("SELECT content FROM messages WHERE role='user' ORDER BY id DESC LIMIT 2000")]
+    texts += [
+        r["content"] for r in store.q("SELECT content FROM messages WHERE role='user' ORDER BY id DESC LIMIT 2000")
+    ]
     prev = store.latest_style()
     profile = compute_style(texts, prev)
     store.save_style(profile)
@@ -70,8 +73,9 @@ def process_today(ctx) -> dict:
 
     # 5. Training examples (Phase 2). Off by default until the user checks the terms.
     gen = settings.get("example_generator", "off")
-    steps["training_examples"] = {"skipped": "example_generator is off" if gen == "off"
-                                  else f"'{gen}' generator arrives in Phase 2"}
+    steps["training_examples"] = {
+        "skipped": "example_generator is off" if gen == "off" else f"'{gen}' generator arrives in Phase 2"
+    }
 
     # 6. Daily Growth Report.
     report = build_report(store, today, settings.get("language", "en"))

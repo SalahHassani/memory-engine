@@ -1,5 +1,6 @@
 """Encrypted media vault: each file is AES-256-GCM encrypted with a fresh nonce
 and stored under a random ID, so no real names ever touch the disk."""
+
 from __future__ import annotations
 
 import hashlib

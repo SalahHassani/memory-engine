@@ -1,4 +1,5 @@
 """Anthropic API key in the OS keyring (never in plain files)."""
+
 from __future__ import annotations
 
 import keyring
@@ -16,8 +17,7 @@ def set_api_key(service: str, key: str) -> None:
         keyring.set_password(service, USERNAME, key.strip())
     except KeyringError as exc:
         raise KeyringUnavailable(
-            "No OS keyring available. On Linux install gnome-keyring or KWallet "
-            "(or `secret-tool`), then try again."
+            "No OS keyring available. On Linux install gnome-keyring or KWallet (or `secret-tool`), then try again."
         ) from exc
 
 

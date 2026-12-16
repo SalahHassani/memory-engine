@@ -10,7 +10,7 @@ def test_iban_is_masked_and_restored():
 
 
 def test_invalid_iban_is_left_alone():
-    assert Redactor().redact("Code DE00 1234 5678 9012 3456 78") .count("IBAN") == 0
+    assert Redactor().redact("Code DE00 1234 5678 9012 3456 78").count("IBAN") == 0
 
 
 def test_card_number_luhn():
@@ -21,9 +21,11 @@ def test_card_number_luhn():
 
 def test_email_phone_password_taxid_address():
     r = Redactor()
-    text = ("Mail me at anna.k@example.de or call +49 151 23456789. "
-            "Passwort: hunter2! Steuer-ID 12 345 678 901. "
-            "I live at Hauptstraße 12, 80331 München.")
+    text = (
+        "Mail me at anna.k@example.de or call +49 151 23456789. "
+        "Passwort: hunter2! Steuer-ID 12 345 678 901. "
+        "I live at Hauptstraße 12, 80331 München."
+    )
     out = r.redact(text)
     for secret in ("anna.k@example.de", "23456789", "hunter2", "678 901", "Hauptstraße 12", "80331"):
         assert secret not in out, secret

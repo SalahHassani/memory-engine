@@ -20,11 +20,25 @@ const BODIES = {
 }
 
 const LABELS: Record<AvatarState, string> = {
-  idle: 'resting', listening: 'listening', thinking: 'thinking', speaking: 'speaking',
-  happy: 'happy', curious: 'curious', concerned: 'concerned',
+  idle: 'resting',
+  listening: 'listening',
+  thinking: 'thinking',
+  speaking: 'speaking',
+  happy: 'happy',
+  curious: 'curious',
+  concerned: 'concerned',
 }
 
-export function Avatar({ state, mouthOpen = 0, color = '#7c9cff', accent = '#ffb4a2', shape = 'blob', maturity = 0, name = 'Doppel', size = 260 }: Props) {
+export function Avatar({
+  state,
+  mouthOpen = 0,
+  color = '#7c9cff',
+  accent = '#ffb4a2',
+  shape = 'blob',
+  maturity = 0,
+  name = 'Doppel',
+  size = 260,
+}: Props) {
   const reduce = useReducedMotion()
   const face = faceFor(state)
   const level = levelFor(maturity)
@@ -34,11 +48,14 @@ export function Avatar({ state, mouthOpen = 0, color = '#7c9cff', accent = '#ffb
     if (reduce) return
     let timer: number
     const loop = () => {
-      timer = window.setTimeout(() => {
-        setBlink(true)
-        window.setTimeout(() => setBlink(false), 140)
-        loop()
-      }, 2500 + Math.random() * 3000)
+      timer = window.setTimeout(
+        () => {
+          setBlink(true)
+          window.setTimeout(() => setBlink(false), 140)
+          loop()
+        },
+        2500 + Math.random() * 3000,
+      )
     }
     loop()
     return () => window.clearTimeout(timer)
@@ -66,29 +83,61 @@ export function Avatar({ state, mouthOpen = 0, color = '#7c9cff', accent = '#ffb
         {/* maturity ring */}
         <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="4" />
         <motion.circle
-          cx="100" cy="100" r="96" fill="none" stroke={color} strokeWidth="4" strokeLinecap="round"
-          transform="rotate(-90 100 100)" strokeDasharray={ring}
-          initial={false} animate={{ strokeDashoffset: ring * (1 - Math.min(100, maturity) / 100) }}
+          cx="100"
+          cy="100"
+          r="96"
+          fill="none"
+          stroke={color}
+          strokeWidth="4"
+          strokeLinecap="round"
+          transform="rotate(-90 100 100)"
+          strokeDasharray={ring}
+          initial={false}
+          animate={{ strokeDashoffset: ring * (1 - Math.min(100, maturity) / 100) }}
           transition={{ duration: reduce ? 0 : 1.2 }}
         />
 
         {/* listening glow */}
         {state === 'listening' && (
-          <motion.circle cx="100" cy="104" r="80" fill={color} filter="url(#me-glow)"
-            initial={{ opacity: 0.25 }} animate={anim({ opacity: [0.2, 0.5, 0.2] })}
-            transition={{ duration: 1.4, repeat: Infinity }} />
+          <motion.circle
+            cx="100"
+            cy="104"
+            r="80"
+            fill={color}
+            filter="url(#me-glow)"
+            initial={{ opacity: 0.25 }}
+            animate={anim({ opacity: [0.2, 0.5, 0.2] })}
+            transition={{ duration: 1.4, repeat: Infinity }}
+          />
         )}
 
         <motion.g
           style={{ originX: '100px', originY: '180px' }}
           animate={anim({ scale: state === 'idle' ? [1, 1.025, 1] : 1, rotate: face.headTilt })}
-          transition={{ scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' }, rotate: { type: 'spring', stiffness: 80 } }}
+          transition={{
+            scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
+            rotate: { type: 'spring', stiffness: 80 },
+          }}
         >
           {/* ears perk up when listening */}
-          <motion.ellipse cx="34" cy="92" rx="10" ry="16" fill={accent} opacity={0.9}
-            animate={anim({ ry: state === 'listening' ? 22 : 14, cy: state === 'listening' ? 84 : 92 })} />
-          <motion.ellipse cx="166" cy="92" rx="10" ry="16" fill={accent} opacity={0.9}
-            animate={anim({ ry: state === 'listening' ? 22 : 14, cy: state === 'listening' ? 84 : 92 })} />
+          <motion.ellipse
+            cx="34"
+            cy="92"
+            rx="10"
+            ry="16"
+            fill={accent}
+            opacity={0.9}
+            animate={anim({ ry: state === 'listening' ? 22 : 14, cy: state === 'listening' ? 84 : 92 })}
+          />
+          <motion.ellipse
+            cx="166"
+            cy="92"
+            rx="10"
+            ry="16"
+            fill={accent}
+            opacity={0.9}
+            animate={anim({ ry: state === 'listening' ? 22 : 14, cy: state === 'listening' ? 84 : 92 })}
+          />
 
           <path d={BODIES[shape]} fill="url(#me-body)" stroke={color} strokeOpacity="0.35" strokeWidth="2" />
 
@@ -99,13 +148,41 @@ export function Avatar({ state, mouthOpen = 0, color = '#7c9cff', accent = '#ffb
 
           {/* brows */}
           <g stroke="#2b2a33" strokeWidth="3" strokeLinecap="round" opacity="0.75">
-            <motion.line x1="64" x2="84" y1="72" y2="72" animate={{ rotate: face.browTilt, y: -face.browLift }} style={{ originX: '74px', originY: '72px' }} />
-            <motion.line x1="116" x2="136" y1="72" y2="72" animate={{ rotate: -face.browTilt }} style={{ originX: '126px', originY: '72px' }} />
+            <motion.line
+              x1="64"
+              x2="84"
+              y1="72"
+              y2="72"
+              animate={{ rotate: face.browTilt, y: -face.browLift }}
+              style={{ originX: '74px', originY: '72px' }}
+            />
+            <motion.line
+              x1="116"
+              x2="136"
+              y1="72"
+              y2="72"
+              animate={{ rotate: -face.browTilt }}
+              style={{ originX: '126px', originY: '72px' }}
+            />
           </g>
 
           {/* eyes */}
-          <motion.ellipse cx="74" cy="96" rx="9" fill="#2b2a33" animate={{ ry: eyeRy }} transition={{ duration: 0.08 }} />
-          <motion.ellipse cx="126" cy="96" rx="9" fill="#2b2a33" animate={{ ry: eyeRy }} transition={{ duration: 0.08 }} />
+          <motion.ellipse
+            cx="74"
+            cy="96"
+            rx="9"
+            fill="#2b2a33"
+            animate={{ ry: eyeRy }}
+            transition={{ duration: 0.08 }}
+          />
+          <motion.ellipse
+            cx="126"
+            cy="96"
+            rx="9"
+            fill="#2b2a33"
+            animate={{ ry: eyeRy }}
+            transition={{ duration: 0.08 }}
+          />
           <circle cx="77" cy="91" r="2.6" fill="#fff" opacity={blink ? 0 : 0.9} />
           <circle cx="129" cy="91" r="2.6" fill="#fff" opacity={blink ? 0 : 0.9} />
 
@@ -117,18 +194,28 @@ export function Avatar({ state, mouthOpen = 0, color = '#7c9cff', accent = '#ffb
           )}
 
           {/* mouth */}
-          <path d={mouthPath(face.mouthCurve, state === 'speaking' ? mouthOpen : 0)}
+          <path
+            d={mouthPath(face.mouthCurve, state === 'speaking' ? mouthOpen : 0)}
             fill={state === 'speaking' && mouthOpen > 0.05 ? '#5a2a3a' : 'none'}
-            stroke="#2b2a33" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            stroke="#2b2a33"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </motion.g>
 
         {/* thinking dots */}
         {state === 'thinking' && (
           <g fill={color}>
             {[0, 1, 2].map((i) => (
-              <motion.circle key={i} cx={84 + i * 16} cy="12" r="5"
+              <motion.circle
+                key={i}
+                cx={84 + i * 16}
+                cy="12"
+                r="5"
                 animate={anim({ y: [0, -6, 0], opacity: [0.4, 1, 0.4] })}
-                transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />
+                transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }}
+              />
             ))}
           </g>
         )}

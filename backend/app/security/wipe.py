@@ -1,6 +1,7 @@
 """Best-effort secure deletion. On SSDs and copy-on-write filesystems overwriting
 cannot be guaranteed to destroy old blocks; data is encrypted, so destroying the
 key (keyfile + keyring) is what really makes it unreadable."""
+
 from __future__ import annotations
 
 import os

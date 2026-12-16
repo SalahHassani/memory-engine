@@ -43,9 +43,21 @@ def test_entry_extraction_confirm_and_history(unlocked, fake_ai):
     munich = next(f for f in facts if f["object"] == "Munich")
     assert client.post(f"/api/facts/{munich['id']}/confirm").json()["status"] == "confirmed"
     # a new, contradicting value is only suggested; confirming it outdates the old one
-    fake_ai.extraction = {"facts": [{"subject": "me", "relation": "lives_in", "object": "Berlin", "topic": "places",
-                                     "confidence": 0.9, "sensitivity": "normal", "valid_from": "2027-01-01"}],
-                          "episode": {"summary": "Moved to Berlin.", "happened_on": "2026-12-15"}, "mood": None}
+    fake_ai.extraction = {
+        "facts": [
+            {
+                "subject": "me",
+                "relation": "lives_in",
+                "object": "Berlin",
+                "topic": "places",
+                "confidence": 0.9,
+                "sensitivity": "normal",
+                "valid_from": "2027-01-01",
+            }
+        ],
+        "episode": {"summary": "Moved to Berlin.", "happened_on": "2026-12-15"},
+        "mood": None,
+    }
     client.post("/api/entries", json={"text": "Big news, we moved to Berlin."})
     berlin = next(f for f in client.get("/api/facts").json() if f["object"] == "Berlin")
     assert berlin["status"] == "suggested"
@@ -82,11 +94,11 @@ def test_chat_uses_memories_redacts_and_logs(unlocked, fake_ai):
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["mood"] == "curious"
-    assert "sam@example.org" in body["reply"]               # placeholder restored locally
+    assert "sam@example.org" in body["reply"]  # placeholder restored locally
     assert all(m["id"] != "fact:99999" for m in body["used_memories"])  # invented ids dropped
     assert body["used_memories"] and body["used_memories"][0]["kind"] == "fact"
     sent = fake_ai.calls[-1]
-    assert "sam@example.org" not in json.dumps(sent)        # never left the machine
+    assert "sam@example.org" not in json.dumps(sent)  # never left the machine
     assert "[EMAIL_1]" in sent["messages"][-1]["content"]
     assert "<user_data>" in sent["messages"][-1]["content"]
     assert sent["model"] == "claude-sonnet-5-5"
@@ -95,7 +107,7 @@ def test_chat_uses_memories_redacts_and_logs(unlocked, fake_ai):
     assert log[0]["task"] == "chat" and log[0]["redaction_counts"] == {"email": 1}
     assert log[0]["cost_eur"] > 0 and "sam@example.org" not in json.dumps(log[0])
     # conversation continues
-    r2 = client.post("/api/chat", json={"message": "thanks", "conversation_id": body["conversation_id"]})
+    client.post("/api/chat", json={"message": "thanks", "conversation_id": body["conversation_id"]})
     assert len(fake_ai.calls[-1]["messages"]) == 3
 
 
@@ -112,7 +124,7 @@ def test_spending_cap(unlocked, fake_ai):
     n = len(fake_ai.calls)
     r = client.post("/api/chat", json={"message": "hello"})
     assert r.status_code == 402 and "cap" in r.json()["detail"]
-    assert len(fake_ai.calls) == n                            # nothing was sent
+    assert len(fake_ai.calls) == n  # nothing was sent
     client.patch("/api/settings", json={"spending_cap_eur": 1})
     assert client.post("/api/chat", json={"message": "hello"}).status_code == 200
 
@@ -136,7 +148,10 @@ def test_voice_note_flow(unlocked):
     assert len(files) == 1 and b"fake-webm" not in files[0].read_bytes() and "note" not in files[0].name
     media = client.get("/api/vault").json()[0]
     assert client.get(f"/api/vault/{media['id']}").content == audio
-    assert client.post("/api/entries/voice", files={"audio": ("x.exe", b"MZ", "application/x-msdownload")}).status_code == 415
+    assert (
+        client.post("/api/entries/voice", files={"audio": ("x.exe", b"MZ", "application/x-msdownload")}).status_code
+        == 415
+    )
     client.delete(f"/api/entries/{entry['id']}")
     assert list(config.vault_dir.iterdir()) == []
 
@@ -218,13 +233,19 @@ def test_export_import_round_trip(unlocked, tmp_path):
     blob = r.content
     assert b"Entry before backup" not in blob
     client.post("/api/entries", json={"text": "Entry after backup"})
-    bad = client.post("/api/settings/import", data={"passphrase": "wrong"},
-                      files={"file": ("b.mebackup", blob, "application/octet-stream")})
+    bad = client.post(
+        "/api/settings/import",
+        data={"passphrase": "wrong"},
+        files={"file": ("b.mebackup", blob, "application/octet-stream")},
+    )
     assert bad.status_code == 400
     r = client.post("/api/auth/unlock", json={"passphrase": PASS})
     client.headers["X-CSRF-Token"] = r.json()["csrf"]
-    r = client.post("/api/settings/import", data={"passphrase": PASS},
-                    files={"file": ("b.mebackup", blob, "application/octet-stream")})
+    r = client.post(
+        "/api/settings/import",
+        data={"passphrase": PASS},
+        files={"file": ("b.mebackup", blob, "application/octet-stream")},
+    )
     assert r.status_code == 200 and r.json()["previous_data_kept_at"]
     r = client.post("/api/auth/unlock", json={"passphrase": PASS})
     client.headers["X-CSRF-Token"] = r.json()["csrf"]

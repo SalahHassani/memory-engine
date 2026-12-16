@@ -109,9 +109,20 @@ Ollama) is the fallback. Generation itself arrives in Phase 2.
 ## Development
 
 ```bash
-make test          # pytest + vitest + pip-audit + npm audit
+make test          # pytest (+coverage) + vitest + pip-audit + npm audit
 make test-backend  # just the backend
+make lint          # ruff, mypy, eslint, prettier, typecheck (what CI runs)
+make format        # auto-format backend + frontend
+make hooks         # install pre-commit hooks (ruff, mypy, prettier, eslint, gitleaks, >5 MB check)
 ```
+
+Rules for contributing (full text in `docs/specs/PHASE2_SPEC.md` section 10):
+**never commit personal data**; tests use only synthetic data (made-up person
+"Alex Beispiel"); one branch and one pull request per step; Conventional Commit messages;
+`main` only changes through reviewed pull requests. CI (`.github/workflows/ci.yml`) runs
+lint, types, tests with coverage (≥ 80% for `security/`, `memory/`, `dataset/`),
+dependency audits and a gitleaks secret scan. More in `docs/` (architecture, security,
+privacy, dataset) and `CHANGELOG.md`.
 
 ```
 backend/app/

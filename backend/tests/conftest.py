@@ -14,7 +14,6 @@ from app.config import Config
 from app.main import create_app
 from app.memory.embeddings import HashEmbedder
 from app.security.session import AppState
-
 from tests.fakes import FakeMessages, FakeTranscriber
 
 FAST_KDF = dict(time_cost=1, memory_cost_kib=8 * 1024, parallelism=1)
@@ -55,8 +54,13 @@ def fake_ai():
 @pytest.fixture
 def app_env(tmp_path, fake_ai):
     config = Config(home=tmp_path / "home")
-    state = AppState(config, embedder_factory=lambda: HashEmbedder(384), transcriber_factory=FakeTranscriber,
-                     ai_transport=fake_ai, kdf_overrides=FAST_KDF)
+    state = AppState(
+        config,
+        embedder_factory=lambda: HashEmbedder(384),
+        transcriber_factory=FakeTranscriber,
+        ai_transport=fake_ai,
+        kdf_overrides=FAST_KDF,
+    )
     app = create_app(config, state)
     client = TestClient(app, base_url="http://127.0.0.1:8765")
     return client, state, config

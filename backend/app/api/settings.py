@@ -58,8 +58,12 @@ def _view(s, state) -> dict:
         **s.store.get_settings(),
         "has_api_key": bool(state.api_key()),
         "spent_today_eur": round(s.store.spend_today_eur(), 4),
-        "models": {"chat": s.config.chat_model, "extraction": s.config.extraction_model,
-                   "embedding": state.embedder.name, "whisper": s.config.whisper_model},
+        "models": {
+            "chat": s.config.chat_model,
+            "extraction": s.config.extraction_model,
+            "embedding": state.embedder.name,
+            "whisper": s.config.whisper_model,
+        },
         "semantic_search": getattr(state.embedder, "semantic", False),
         "transcription_available": getattr(state.transcriber, "available", lambda: False)(),
         "redaction_categories": list(CATEGORIES),
@@ -88,7 +92,7 @@ def set_key(body: ApiKeyIn, s=Depends(require_session), state=Depends(get_state)
     try:
         secrets_store.set_api_key(state.config.keyring_service, body.api_key)
     except secrets_store.KeyringUnavailable as exc:
-        raise HTTPException(503, str(exc))
+        raise HTTPException(503, str(exc)) from exc
     s.store.audit("api_key.set")
     return {"has_api_key": True}
 
@@ -123,22 +127,33 @@ def export(body: PassIn, s=Depends(require_session), state=Depends(get_state)):
     s.store.audit("backup.export", details={"bytes": len(blob)})
     from app.db.store import today_local
 
-    return Response(blob, media_type="application/octet-stream",
-                    headers={"Content-Disposition": f'attachment; filename="memory-engine-{today_local()}.mebackup"'})
+    return Response(
+        blob,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="memory-engine-{today_local()}.mebackup"'},
+    )
 
 
 @router.post("/import")
-async def import_backup(response: Response, passphrase: str = Form(...), file: UploadFile = File(...),
-                        s=Depends(require_session), state=Depends(get_state)):
+async def import_backup(
+    response: Response,
+    passphrase: str = Form(...),
+    file: UploadFile = File(...),
+    s=Depends(require_session),
+    state=Depends(get_state),
+):
     blob = await file.read()
     state.lock()
     try:
         previous = restore_backup(state.config, passphrase, blob)
     except ValueError as exc:
-        raise HTTPException(400, str(exc))
+        raise HTTPException(400, str(exc)) from exc
     response.delete_cookie(COOKIE, path="/")
-    return {"restored": True, "previous_data_kept_at": str(previous) if previous else None,
-            "next": "Unlock with the passphrase of the backup."}
+    return {
+        "restored": True,
+        "previous_data_kept_at": str(previous) if previous else None,
+        "next": "Unlock with the passphrase of the backup.",
+    }
 
 
 @router.post("/delete-everything")

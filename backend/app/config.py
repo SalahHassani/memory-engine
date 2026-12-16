@@ -1,5 +1,6 @@
 """Static configuration. User-changeable settings live encrypted in the database
 (see app/db/settings.py); this file only holds defaults and paths."""
+
 from __future__ import annotations
 
 import os
@@ -15,9 +16,7 @@ class UnsafeBindError(RuntimeError):
 
 def assert_localhost(host: str) -> str:
     if host not in ("127.0.0.1", "localhost", "::1"):
-        raise UnsafeBindError(
-            f"Refusing to bind to {host!r}: Memory Engine only listens on 127.0.0.1."
-        )
+        raise UnsafeBindError(f"Refusing to bind to {host!r}: Memory Engine only listens on 127.0.0.1.")
     return host
 
 

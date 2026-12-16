@@ -1,0 +1,24 @@
+# Security
+
+> Skeleton (Phase 2 step 0). The full threat model is completed in step 10.
+
+## Reporting a problem
+This repository is private. If you find a security issue, open an issue with the
+`security` label **without** any personal data or exploit details, or tell the owner
+directly.
+
+## Threat model (summary)
+- **Stolen laptop / copied files:** the database is SQLCipher-encrypted with a key derived
+  from your passphrase (Argon2id); voice/video files are AES-256-GCM encrypted with random
+  file names. Without the passphrase the data is unreadable.
+- **Other websites / DNS rebinding:** the server binds to 127.0.0.1 only and rejects
+  non-local `Host`/`Origin` headers; strict CSP; CSRF token on every change.
+- **AI provider sees too much:** only the minimum is sent, after the redaction filter;
+  secret-tagged items are never sent; every request is logged locally.
+- **Prompt injection:** your text is always wrapped and marked as data.
+- **Secrets in git:** `.gitignore` blocks data files; gitleaks runs as a pre-commit hook
+  and in CI. Test fixtures under `backend/tests/` are allowlisted in `.gitleaks.toml`
+  because they hold deliberately fake secrets (for the PII scanner tests).
+
+## Repository settings to enable (owner)
+GitHub → Settings → Code security: **Secret scanning** and **Push protection**.
