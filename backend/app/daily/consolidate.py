@@ -36,7 +36,7 @@ def process_today(ctx) -> dict:
 
     # 2. Extract facts from entries not yet processed.
     results, stop_reason = [], None
-    for e in store.q("SELECT * FROM entries WHERE status='new' ORDER BY id"):
+    for e in store.q("SELECT * FROM entries WHERE status='new' AND import_id IS NULL ORDER BY id"):
         try:
             results.append(extract_entry(store, ctx.ai, ctx.retriever, ctx.config, e))
         except AIError as exc:

@@ -42,6 +42,7 @@ class Config:
     context_token_budget: int = 2000
     # Local model server (Phase 2). Must be on this computer.
     ollama_url: str = "http://127.0.0.1:11434"
+    import_sandbox: bool = True  # parse uploads in a separate, resource-limited process
 
     @property
     def db_path(self) -> Path:

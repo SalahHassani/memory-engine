@@ -15,7 +15,14 @@ directly.
   non-local `Host`/`Origin` headers; strict CSP; CSRF token on every change.
 - **AI provider sees too much:** only the minimum is sent, after the redaction filter;
   secret-tagged items are never sent; every request is logged locally.
-- **Prompt injection:** your text is always wrapped and marked as data.
+- **Prompt injection:** your text is always wrapped and marked as data. Imported files
+  are treated the same way.
+- **Malicious import files:** uploads are parsed in a separate process (fresh
+  interpreter, no keys, no database) with memory and CPU limits and a time-out; parsers use
+  only the standard library, never run anything from the file and never open links (HTML
+  mails are reduced to text, images are not loaded). Zip archives are read in memory with
+  limits on file count and unpacked size; nested archives are ignored. At most 300 MB per
+  import.
 - **Secrets in git:** `.gitignore` blocks data files; gitleaks runs as a pre-commit hook
   and in CI. Test fixtures under `backend/tests/` are allowlisted in `.gitleaks.toml`
   because they hold deliberately fake secrets (for the PII scanner tests).

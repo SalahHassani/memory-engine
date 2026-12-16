@@ -45,6 +45,12 @@ All notable changes to this project are documented here. The format follows
   used. Answers become journal entries and then `interview` examples, with the question as
   context. Questions never repeat. Secret answers are kept out of the dataset.
 - Journal check-in can answer one question from the weakest area.
+- Importers (`app/dataset/importers/`, Import screen, `/api/import`): WhatsApp (Android/iOS,
+  EN/DE), Telegram JSON, notes folders, sent-mail .mbox and Google Keep. Preview with counts,
+  date range, "which one is you", people as roles and kept/dropped; background import job
+  with progress and cancel; optional "keep original in vault". Only my own messages become
+  entries; other people's messages are kept only as anonymized context. Parsing runs in an
+  isolated, resource-limited process.
 
 ### Changed
 - The growth report and maturity score count approved examples (not all generated ones).
@@ -57,6 +63,7 @@ All notable changes to this project are documented here. The format follows
 - Backend code formatted with ruff; mypy runs clean.
 
 ### Fixed
+- German text now gets German roles from English facts ("meine Schwester", not "mein sister").
 - `.gitignore`'s `dataset/` rule also hid the `backend/app/dataset/` code package; it is now
   excluded from that rule (real dataset files stay ignored).
 

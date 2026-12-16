@@ -1,0 +1,12 @@
+{
+  "personal_information": {"user_id": 1001, "first_name": "Alex", "last_name": "Beispiel"},
+  "chats": {"list": [
+    {"id": 77, "name": "Jonas", "type": "personal_chat", "messages": [
+      {"id": 1, "type": "service", "date": "2024-05-01T10:00:00", "actor": "Jonas", "actor_id": "user2002", "action": "phone_call"},
+      {"id": 2, "type": "message", "date": "2024-05-01T10:01:00", "from": "Jonas Weber", "from_id": "user2002", "text": "What do you think about the new hospital software?"},
+      {"id": 3, "type": "message", "date": "2024-05-01T10:05:00", "from": "Alex Beispiel", "from_id": "user1001", "text": ["Honestly it is ", {"type": "bold", "text": "slower"}, " than paper charts, and nobody asked the nurses before buying it."]},
+      {"id": 4, "type": "message", "date": "2024-05-01T10:06:00", "from": "Alex Beispiel", "from_id": "user1001", "text": "", "photo": "photos/1.jpg"},
+      {"id": 5, "type": "message", "date": "2024-05-01T10:07:00", "from": "Jonas Weber", "from_id": "user2002", "text": "Haha fair"}
+    ]}
+  ]}
+}
