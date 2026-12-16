@@ -194,6 +194,21 @@ MIGRATIONS: list[str] = [
     ALTER TABLE entries ADD COLUMN examples_generated_at TEXT;
     ALTER TABLE messages ADD COLUMN examples_generated_at TEXT;
     """,
+    # 5: Phase 2 step 5: interview mode
+    """
+    CREATE TABLE interview_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        area TEXT NOT NULL,
+        text TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'en',
+        source TEXT NOT NULL DEFAULT 'bank' CHECK (source IN ('bank','model')),
+        created_at TEXT NOT NULL,
+        answered_at TEXT,
+        skipped INTEGER NOT NULL DEFAULT 0,
+        entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL
+    );
+    CREATE INDEX idx_interview_open ON interview_questions(answered_at, skipped);
+    """,
 ]
 
 

@@ -7,10 +7,11 @@ import { Journal } from './pages/Journal'
 import { Memory } from './pages/Memory'
 import { Growth } from './pages/Growth'
 import { Dataset } from './pages/Dataset'
+import { Interview } from './pages/Interview'
 import { Vault } from './pages/Vault'
 import { SettingsPage } from './pages/Settings'
 
-const PAGES = ['home', 'journal', 'memory', 'dataset', 'growth', 'vault', 'settings'] as const
+const PAGES = ['home', 'journal', 'memory', 'dataset', 'interview', 'growth', 'vault', 'settings'] as const
 type Page = (typeof PAGES)[number]
 
 function pageFromHash(): Page {
@@ -59,6 +60,7 @@ export default function App() {
         {page === 'journal' && <Journal />}
         {page === 'memory' && <Memory />}
         {page === 'dataset' && <Dataset />}
+        {page === 'interview' && <Interview />}
         {page === 'growth' && <Growth />}
         {page === 'vault' && <Vault />}
         {page === 'settings' && <SettingsPage />}
