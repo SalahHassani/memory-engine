@@ -61,7 +61,8 @@ def remove_folder(store, fid: int) -> None:
 
 def preview(path: Path) -> dict:
     """How many readable files a folder holds (capped), by type."""
-    n, by_type, size = 0, {}, 0
+    n, size = 0, 0
+    by_type: dict[str, int] = {}
     for f in scan(path):
         n += 1
         size += f.size
