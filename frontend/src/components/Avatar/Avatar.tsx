@@ -1,5 +1,5 @@
 import { motion, useReducedMotion, type TargetAndTransition } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { faceFor, levelFor, mixHex, mouthPath, type AvatarState } from './avatarState'
 
 type Props = {
@@ -45,6 +45,7 @@ export function Avatar({
   size = 260,
   future = 0,
 }: Props) {
+  const uid = 'me' + useId().replace(/[^a-zA-Z0-9_-]/g, '') // unique ids: several avatars can share a page
   const reduce = useReducedMotion()
   const f = Math.max(0, Math.min(1, future / 30)) // 0..1
   const isFuture = future > 0
@@ -91,12 +92,12 @@ export function Avatar({
         data-future={isFuture ? future : undefined}
       >
         <defs>
-          <radialGradient id="me-body" cx="38%" cy="30%" r="80%">
+          <radialGradient id={`${uid}-body`} cx="38%" cy="30%" r="80%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
             <stop offset="35%" stopColor={color} stopOpacity={sat} />
             <stop offset="100%" stopColor={accent} stopOpacity={Math.min(1, sat + 0.1)} />
           </radialGradient>
-          <filter id="me-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id={`${uid}-glow`} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="6" />
           </filter>
         </defs>
@@ -125,7 +126,7 @@ export function Avatar({
             cy="104"
             r="86"
             fill="#bfe3ff"
-            filter="url(#me-glow)"
+            filter={`url(#${uid}-glow)`}
             initial={{ opacity: 0.25 + 0.15 * f }}
             animate={anim({ opacity: [0.2 + 0.1 * f, 0.38 + 0.15 * f, 0.2 + 0.1 * f] })}
             transition={{ duration: 6 * calm, repeat: Infinity, ease: 'easeInOut' }}
@@ -140,7 +141,7 @@ export function Avatar({
             cy="104"
             r="80"
             fill={color}
-            filter="url(#me-glow)"
+            filter={`url(#${uid}-glow)`}
             initial={{ opacity: 0.25 }}
             animate={anim({ opacity: [0.2, 0.5, 0.2] })}
             transition={{ duration: 1.4, repeat: Infinity }}
@@ -175,7 +176,7 @@ export function Avatar({
             animate={anim({ ry: state === 'listening' ? 22 : 14, cy: state === 'listening' ? 84 : 92 })}
           />
 
-          <path d={BODIES[shape]} fill="url(#me-body)" stroke={color} strokeOpacity="0.35" strokeWidth="2" />
+          <path d={BODIES[shape]} fill={`url(#${uid}-body)`} stroke={color} strokeOpacity="0.35" strokeWidth="2" />
 
           {/* growth details: little sparkles appear as maturity rises */}
           {Array.from({ length: level - 1 }).map((_, i) => (

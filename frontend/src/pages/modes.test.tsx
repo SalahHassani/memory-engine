@@ -37,7 +37,7 @@ describe('Phase 3 modes', () => {
     localStorage.clear()
   })
 
-  it('shows four mode chips; key 2 switches to Me Now; later modes are not ready yet', async () => {
+  it('shows four mode chips; key 2 switches to Me Now; all four are ready', async () => {
     const calls = mockApi((url) => (url === '/api/chat' ? draft : { initialized: true, unlocked: false }))
     render(
       <AppProvider>
@@ -49,7 +49,7 @@ describe('Phase 3 modes', () => {
     expect(group).toBeInTheDocument()
     expect(chips.map((c) => c.textContent)).toEqual(['💬 Companion', '✍️ Me Now', '🌅 Future Me', '🔀 Two Futures'])
     expect(chips[2]).not.toBeDisabled()
-    expect(chips[3]).toBeDisabled()
+    expect(chips[3]).not.toBeDisabled()
     expect(chips[0]).toHaveAttribute('aria-checked', 'true')
 
     fireEvent.keyDown(window, { key: '2' })

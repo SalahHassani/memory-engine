@@ -360,6 +360,32 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE conversations ADD COLUMN future_years INTEGER;
     """,
+    # 13: Phase 3 step 4 - decision journal (Two Futures) and its check-backs.
+    """
+    CREATE TABLE decisions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        question TEXT NOT NULL,
+        options_json TEXT NOT NULL,
+        chosen TEXT NOT NULL DEFAULT '',
+        reason TEXT NOT NULL DEFAULT '',
+        feeling TEXT NOT NULL DEFAULT '',
+        expectation TEXT NOT NULL DEFAULT '',
+        confidence INTEGER CHECK (confidence BETWEEN 0 AND 100),
+        futures_json TEXT,
+        created_at TEXT NOT NULL,
+        follow_up_dates_json TEXT NOT NULL DEFAULT '[]'
+    );
+    CREATE TABLE decision_followups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        decision_id INTEGER NOT NULL REFERENCES decisions(id) ON DELETE CASCADE,
+        due_at TEXT NOT NULL,
+        answered_at TEXT,
+        outcome TEXT,
+        matched_expectation REAL CHECK (matched_expectation BETWEEN 0 AND 1)
+    );
+    CREATE INDEX decision_followups_due ON decision_followups(due_at);
+    ALTER TABLE conversations ADD COLUMN decision_id INTEGER REFERENCES decisions(id) ON DELETE SET NULL;
+    """,
 ]
 
 

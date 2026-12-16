@@ -19,6 +19,8 @@ import { BackupReminder } from './SettingsSecurity'
 import { ModeChips } from '../components/ModeChips'
 import { AVAILABLE_MODES } from '../lib/modes'
 import { MeNowDraft } from '../components/MeNowDraft'
+import { TwoFutures } from '../components/TwoFutures'
+import { DecisionFollowups } from '../components/DecisionFollowups'
 
 type Turn = {
   role: 'user' | 'assistant'
@@ -230,9 +232,19 @@ export function Home() {
     mode === 'me_now' ? t('meNow.placeholder') : mode === 'future_me' ? t('future.placeholder') : t('home.placeholder')
   const state = resolveState(activity, mood)
 
+  if (mode === 'two_futures') {
+    return (
+      <section className="flex flex-col items-center gap-4 py-4" aria-label={t('tf.title')}>
+        <ModeChips mode={mode} onChange={setMode} />
+        <TwoFutures />
+      </section>
+    )
+  }
+
   return (
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
       <BackupReminder />
+      <DecisionFollowups />
       <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
         <ModeChips mode={mode} onChange={setMode} />
         <span className="chip" title={t('home.growth')}>
