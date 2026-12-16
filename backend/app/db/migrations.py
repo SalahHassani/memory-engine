@@ -386,6 +386,15 @@ MIGRATIONS: list[str] = [
     CREATE INDEX decision_followups_due ON decision_followups(due_at);
     ALTER TABLE conversations ADD COLUMN decision_id INTEGER REFERENCES decisions(id) ON DELETE SET NULL;
     """,
+    # 14: Phase 3 step 5 - weekly review reports (viewable on the Growth screen).
+    """
+    CREATE TABLE weekly_reports (
+        week_start TEXT PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        report_json TEXT NOT NULL,
+        answer TEXT NOT NULL DEFAULT ''
+    );
+    """,
 ]
 
 

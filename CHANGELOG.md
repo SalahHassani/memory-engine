@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 3 step 5)
+- Morning check-in (before noon on Home): today's goal next steps, yesterday's report, "the one thing" saved as a check-in entry.
+- Evening reflection (from 17:00 on Home): 2-3 questions built locally from today's intention, a goal and the weakest coverage area; answers saved as reflection entries, then Process today runs and a one-line summary is shown.
+- Weekly review on the Growth screen: highlights, goal progress, mood trend, new memories, waiting facts/examples, Twin Test due, and Future Me's question. Saved in `weekly_reports` (migration 14).
+- Streak also counts days with a finished Twin Test.
+
 ### Added (Phase 3 step 4)
 - Two Futures mode: one future self per option (2-3), 5 years after choosing, side-by-side cards with tinted avatars, a summary of values, risks and what to find out first, ending with "What does your gut say?". Never recommends an option (no such field; picking sentences are removed).
 - Decision journal: save question, options, choice, reason, feeling, expectation and confidence. Check-backs after 30 days and 6 months (configurable via `decision_followup_days`) appear on Home when due. Patterns appear after 5 checked-back decisions. Decisions and answers become `decision` training examples (pending review).

@@ -3,6 +3,7 @@ import type { TwinSummary } from '../lib/twin'
 import { TwinChart } from './TwinTest'
 import { api, type Report } from '../lib/api'
 import { useApp } from '../lib/app'
+import { WeeklyReview } from '../components/WeeklyReview'
 
 type Process = { day: string; steps: Record<string, Record<string, unknown>>; report: Report }
 
@@ -161,6 +162,7 @@ export function Growth() {
           )}
         </section>
       )}
+      <WeeklyReview />
       {reports.length > 1 && (
         <section className="space-y-2">
           <h2 className="font-semibold">{t('growth.history')}</h2>
