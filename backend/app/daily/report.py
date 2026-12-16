@@ -31,6 +31,12 @@ def streak(store, today: str) -> int:
 
     days = {r["d"] for r in store.q("SELECT DISTINCT date(created_at,'localtime') AS d FROM entries")}
     days |= target_days(store)  # meeting the "review 10 today" target also keeps the streak
+    days |= {  # so does finishing a Twin Test (check-ins and reflections are entries already)
+        r["d"]
+        for r in store.q(
+            "SELECT DISTINCT date(finished_at,'localtime') AS d FROM twin_test_runs WHERE finished_at IS NOT NULL"
+        )
+    }
     d, n = date.fromisoformat(today), 0
     if d.isoformat() not in days:  # streak still counts until the day is over
         d -= timedelta(days=1)

@@ -21,6 +21,7 @@ import { AVAILABLE_MODES } from '../lib/modes'
 import { MeNowDraft } from '../components/MeNowDraft'
 import { TwoFutures } from '../components/TwoFutures'
 import { DecisionFollowups } from '../components/DecisionFollowups'
+import { DailyRhythm } from '../components/DailyRhythm'
 
 type Turn = {
   role: 'user' | 'assistant'
@@ -245,6 +246,7 @@ export function Home() {
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
       <BackupReminder />
       <DecisionFollowups />
+      <DailyRhythm />
       <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
         <ModeChips mode={mode} onChange={setMode} />
         <span className="chip" title={t('home.growth')}>
