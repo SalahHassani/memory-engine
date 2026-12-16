@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
+Phase 2, "The Dataset". The tag `v0.2.0` goes on `main` once all Phase 2 pull requests are merged.
+
 ### Added
 - Repo hygiene: stricter `.gitignore` (personal data can never be committed), pre-commit
   hooks (ruff, mypy, prettier, eslint, gitleaks, large-file check), GitHub Actions CI

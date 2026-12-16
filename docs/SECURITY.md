@@ -1,7 +1,5 @@
 # Security
 
-> Skeleton (Phase 2 step 0). The full threat model is completed in step 10.
-
 ## Reporting a problem
 This repository is private. If you find a security issue, open an issue with the
 `security` label **without** any personal data or exploit details, or tell the owner
@@ -22,8 +20,17 @@ directly.
   non-local `Host`/`Origin` headers; strict CSP; CSRF token on every change.
 - **AI provider sees too much:** only the minimum is sent, after the redaction filter;
   secret-tagged items are never sent; every request is logged locally.
-- **Prompt injection:** your text is always wrapped and marked as data. Imported files
-  are treated the same way.
+- **Prompt injection:** your text is always wrapped in `<user_data>` and marked as data,
+  in chat, example generation, quality checks, interview questions and the Twin Test.
+  Imported files are treated the same way. A model reply can at most *propose* a memory
+  correction, and only when your own message asks for one; nothing changes until you confirm.
+  Tests cover "ignore previous instructions…" entries in generation, review and chat.
+- **Secrets in training data:** the local generator runs with masked values that stay
+  masked in its output; the PII scanner (IBAN, card, tax/ID numbers, passwords, API keys)
+  runs before approval, before freezing a version and before every export, and blocks them.
+  Secret-tagged entries and facts never become examples.
+- **Local model:** Ollama must be on 127.0.0.1/localhost (any other address is refused),
+  so "local" really means nothing leaves the computer.
 - **Malicious import files:** uploads are parsed in a separate process (fresh
   interpreter, no keys, no database) with memory and CPU limits and a time-out; parsers use
   only the standard library, never run anything from the file and never open links (HTML
@@ -37,6 +44,13 @@ directly.
 - **Secrets in git:** `.gitignore` blocks data files; gitleaks runs as a pre-commit hook
   and in CI. Test fixtures under `backend/tests/` are allowlisted in `.gitleaks.toml`
   because they hold deliberately fake secrets (for the PII scanner tests).
+
+## What this does not protect against
+- Malware or another person using your computer **while the app is unlocked** (it can read
+  what you can read). Auto-lock (default 15 minutes) narrows this.
+- Someone who has both your recovery printout and your computer.
+- Memory forensics on a running machine (Python can't reliably wipe all key copies).
+- Plain (unencrypted) exports you chose to make, once they're copied elsewhere.
 
 ## Repository settings to enable (owner)
 GitHub → Settings → Code security: **Secret scanning** and **Push protection**.

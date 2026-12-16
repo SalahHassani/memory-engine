@@ -1,7 +1,5 @@
 # Privacy
 
-> Skeleton (Phase 2 step 0). Completed in step 10.
-
 ## What is stored, and where
 Everything lives in `~/.memory-engine/` on your computer (override with
 `MEMORY_ENGINE_HOME`): the encrypted database (entries, facts, chats, training examples,
@@ -29,3 +27,12 @@ numbers, emails, IBANs, addresses etc. are removed. Their other messages are dro
 Names shown in the import preview (so you can pick yourself) are never stored. The parsed
 upload lives only in memory until the import finishes (or the app locks), and the original
 file is stored, encrypted in the vault, only if you tick "keep original in vault".
+
+## Your control
+- Every fact, example and entry can be viewed, edited or deleted; examples are only used
+  after you approve them, and the held-out Twin Test set never goes into training.
+- Settings → "What was sent" lists every AI request (cloud and local); Settings → Costs
+  sums them per day, month and feature.
+- Exports are yours: encrypted by default, written only to `~/.memory-engine/exports/`.
+- "Delete everything" (Settings) overwrites and removes the database, vault, exports and
+  keyring entry after a typed confirmation.
