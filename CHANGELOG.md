@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Spoken replies only use voices that run on this computer (`localService`); network
+  voices like "Google Deutsch" are never used. Without a local voice, replies stay text and
+  Settings explains how to install one.
+- A wrong passphrase or recovery code no longer locks the running app; the session is only
+  replaced after the keys are checked.
+- Every user turn in the chat history is now wrapped as `<user_data>`, not only the newest.
+
+### Added
+- `docs/specs/PHASE3_SPEC.md` (Phase 3 "Future Me" spec).
+
 ## [0.2.0] - 2026-12-15
 
 Phase 2, "The Dataset". The tag `v0.2.0` goes on `main` once all Phase 2 pull requests are merged.

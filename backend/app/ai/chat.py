@@ -50,6 +50,11 @@ def _correction(store, data: dict, message: str, memories: dict) -> dict | None:
     }
 
 
+def wrap_user(text: str) -> str:
+    """Mark the user's words as data for the injection guard in the system prompt."""
+    return f"<user_data>\n{text}\n</user_data>"
+
+
 def chat_turn(
     store,
     retriever,
@@ -70,8 +75,12 @@ def chat_turn(
         settings["avatar"].get("name", "Doppel"), mode, store.latest_style(), memories, settings.get("user_name", "")
     )
     history = store.conversation_messages(conversation_id, limit=12)
-    msgs = [{"role": h["role"], "content": h["content"]} for h in history]
-    msgs.append({"role": "user", "content": f"<user_data>\n{message}\n</user_data>"})
+    # Every user turn (not only the newest) is wrapped as data (review fix 0.3).
+    msgs = [
+        {"role": h["role"], "content": wrap_user(h["content"]) if h["role"] == "user" else h["content"]}
+        for h in history
+    ]
+    msgs.append({"role": "user", "content": wrap_user(message)})
 
     request = {"task": "chat", "system": system, "messages": msgs, "schema": CHAT_SCHEMA}
     offline = False

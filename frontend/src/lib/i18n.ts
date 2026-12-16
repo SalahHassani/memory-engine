@@ -323,6 +323,8 @@ const en = {
   'settings.redaction': 'Send these unmasked (normally they are masked before anything leaves your computer)',
   'settings.language': 'Language',
   'settings.voice': 'Speak replies out loud',
+  'settings.noLocalVoice':
+    'No voice for this language is installed on your computer, so replies stay text-only. Online voices (like "Google Deutsch") would send your replies to a server, so they are never used. On Linux, install a local voice with: sudo apt install speech-dispatcher espeak-ng, then restart the browser.',
   'settings.largeText': 'Large text',
   'settings.autolock': 'Auto-lock after (minutes)',
   'settings.avatar': 'Avatar look',
@@ -774,6 +776,8 @@ const de: Partial<Dict> = {
     'Diese unmaskiert senden (normalerweise werden sie maskiert, bevor etwas deinen Computer verlässt)',
   'settings.language': 'Sprache',
   'settings.voice': 'Antworten vorlesen',
+  'settings.noLocalVoice':
+    'Für diese Sprache ist keine Stimme auf deinem Computer installiert, daher bleiben Antworten nur Text. Online-Stimmen (wie „Google Deutsch“) würden deine Antworten an einen Server schicken und werden deshalb nie benutzt. Unter Linux installierst du eine lokale Stimme mit: sudo apt install speech-dispatcher espeak-ng, danach den Browser neu starten.',
   'settings.largeText': 'Große Schrift',
   'settings.autolock': 'Automatisch sperren nach (Minuten)',
   'settings.avatar': 'Aussehen des Avatars',
