@@ -123,14 +123,23 @@ class AppState:
         with self.lock_obj:
             if keyslots.load(self.config.keyfile_path) is None or not self.config.db_path.exists():
                 raise NotInitialized()
-            if self.session:
-                # Re-unlocking requires the right passphrase too.
-                self.lock()
             # Slow down repeated guessing (Argon2 is already slow).
             if self.failed_attempts:
                 time.sleep(min(30, 2 ** min(self.failed_attempts, 5) * 0.25))
+            # Check the passphrase BEFORE touching a running session: a wrong guess
+            # from any local program must not lock the app (review fix 0.2).
             try:
                 db_key, media_key, legacy = self._keys_for(passphrase)
+                if legacy and self.session and not hmac.compare_digest(bytes(db_key), bytes(self.session.db_key)):
+                    wipe(db_key)
+                    wipe(media_key)
+                    raise WrongKeyError("wrong passphrase")
+            except WrongKeyError:
+                self.failed_attempts += 1
+                raise
+            if self.session:
+                self.lock()  # correct passphrase: replace the session
+            try:
                 s = self._open(db_key, media_key)
             except WrongKeyError:
                 self.failed_attempts += 1
@@ -205,14 +214,15 @@ class AppState:
             slots = self._slots()
             if "recovery" not in slots or not self.config.db_path.exists():
                 raise NotInitialized()
-            if self.session:
-                self.lock()
             if self.failed_attempts:
                 time.sleep(min(30, 2 ** min(self.failed_attempts, 5) * 0.25))
             keys = keyslots.unwrap(slots["recovery"], keyslots.normalize_code(code), "recovery")
             if keys is None:
+                # Checked before touching a running session (review fix 0.2).
                 self.failed_attempts += 1
                 raise WrongKeyError("wrong recovery code")
+            if self.session:
+                self.lock()
             s = self._open(*keys)
             self.failed_attempts = 0
             slots["passphrase"] = keyslots.wrap(s.db_key, s.media_key, new_passphrase, "passphrase", self.kdf_overrides)

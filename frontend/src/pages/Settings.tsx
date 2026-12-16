@@ -5,6 +5,7 @@ import type { Lang } from '../lib/i18n'
 import { Avatar } from '../components/Avatar/Avatar'
 import { CostDashboard } from '../components/CostDashboard'
 import { BackupLine, ChangePassphrase, RecoverySettings } from './SettingsSecurity'
+import { useHasLocalVoice } from '../lib/tts'
 
 type LogRow = {
   id: number
@@ -271,6 +272,7 @@ export function SettingsPage() {
             />{' '}
             {t('settings.voice')}
           </label>
+          {s.voice_replies && <LocalVoiceNote lang={s.language as Lang} />}
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={s.large_text} onChange={(e) => patch({ large_text: e.target.checked })} />{' '}
             {t('settings.largeText')}
@@ -555,5 +557,17 @@ export function GeneratorSection({
         </form>
       </div>
     </Section>
+  )
+}
+
+/** Spoken replies only use voices that run on this computer (review fix 0.1). */
+function LocalVoiceNote({ lang }: { lang: Lang }) {
+  const { t } = useApp()
+  const has = useHasLocalVoice(lang)
+  if (has) return null
+  return (
+    <p className="muted text-sm" role="note">
+      {t('settings.noLocalVoice')}
+    </p>
   )
 }
