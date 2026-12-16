@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
 import { allKeys, type Key } from '../lib/i18n'
+import { ModelCatalogue } from '../components/ModelCatalogue'
 import type { Level, Readiness, ReadinessCheck } from '../lib/models'
 
 const DOT: Record<Level, string> = { green: '🟢', amber: '🟡', red: '🔴' }
@@ -24,6 +25,7 @@ export function MyModel() {
   const { t } = useApp()
   const [r, setR] = useState<Readiness | null>(null)
   const [err, setErr] = useState('')
+  const [base, setBase] = useState<string | null>(null)
 
   const load = useCallback(
     () =>
@@ -118,6 +120,8 @@ export function MyModel() {
           <span className="muted">{t('model.byLanguage')}:</span> {mix(r.counts.by_language) || '–'}
         </p>
       </section>
+
+      <ModelCatalogue selected={base} onSelect={setBase} />
 
       <section className="card text-sm" aria-labelledby="est-h">
         <h2 id="est-h" className="font-semibold mb-2">

@@ -1,0 +1,195 @@
+# Base model catalogue for "My Model" (Phase 4 spec section 3). Not hard-coded: edit here.
+# Checked 2026-12-16 against Hugging Face. `revision` pins the exact commit that is
+# downloaded; file checksums are recorded on first download and verified after that.
+#
+# vram_train_gb: GPU memory for QLoRA training (4-bit base, LoRA rank 16, seq 2048).
+# ram_run_gb:    memory to run the Q4_K_M GGUF in Ollama (model + small context).
+# template:      key into `templates` below (Ollama Modelfile chat template).
+default: qwen3-8b
+
+models:
+  - id: qwen3-8b
+    name: Qwen3 8B
+    hf_repo: Qwen/Qwen3-8B
+    revision: b968826d9c46dd6066d109eabc6255188de91218
+    params_b: 8.2
+    license: Apache-2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    license_note: Apache 2.0. Free to use, change and run privately.
+    gated: false
+    languages: [en, de, fr, es, it, pl, ru, tr, ar, ur, "100+ more"]
+    vram_train_gb: 12
+    ram_run_gb: 6.5
+    template: chatml
+    notes: Default. Strong multilingual, including German. Thinking mode is turned off.
+  - id: qwen3-4b
+    name: Qwen3 4B
+    hf_repo: Qwen/Qwen3-4B
+    revision: 1cfa9a7208912126459214e8b04321603b3df60c
+    params_b: 4.0
+    license: Apache-2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    license_note: Apache 2.0. Free to use, change and run privately.
+    gated: false
+    languages: [en, de, fr, es, it, pl, ru, tr, ar, ur, "100+ more"]
+    vram_train_gb: 8
+    ram_run_gb: 3.5
+    template: chatml
+    notes: Small. Trains on 8 GB GPUs, runs on most laptops.
+  - id: qwen3-1.7b
+    name: Qwen3 1.7B
+    hf_repo: Qwen/Qwen3-1.7B
+    revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+    params_b: 1.7
+    license: Apache-2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    license_note: Apache 2.0. Free to use, change and run privately.
+    gated: false
+    languages: [en, de, fr, es, it, pl, ru, tr, ar, ur, "100+ more"]
+    vram_train_gb: 6
+    ram_run_gb: 2
+    template: chatml
+    cpu_trial: true
+    notes: Very small. Runs anywhere; can do a slow CPU trial.
+  - id: qwen3-0.6b
+    name: Qwen3 0.6B
+    hf_repo: Qwen/Qwen3-0.6B
+    revision: c1899de289a04d12100db370d81485cdf75e47ca
+    params_b: 0.6
+    license: Apache-2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    license_note: Apache 2.0. Free to use, change and run privately.
+    gated: false
+    languages: [en, de, "100+ more"]
+    vram_train_gb: 4
+    ram_run_gb: 1
+    template: chatml
+    cpu_trial: true
+    notes: Tiny. For a CPU trial of the pipeline; quality will be low.
+  - id: llama3.1-8b
+    name: Llama 3.1 8B Instruct
+    hf_repo: meta-llama/Llama-3.1-8B-Instruct
+    revision: 0e9e39f249a16976918f6564b8830bc894c89659
+    params_b: 8.0
+    license: Llama 3.1 Community License
+    license_url: https://www.llama.com/llama3_1/license/
+    license_note: >-
+      Llama 3.1 Community License. Private use is fine; you must follow Meta's acceptable
+      use policy, and a fine-tuned model shared with others must be named "Llama ..."
+      and carry the license. Gated on Hugging Face: request access with your own account.
+    gated: true
+    languages: [en, de, fr, it, pt, hi, es, th]
+    vram_train_gb: 12
+    ram_run_gb: 6.5
+    template: llama3
+  - id: gemma3-4b
+    name: Gemma 3 4B
+    hf_repo: google/gemma-3-4b-it
+    revision: 093f9f388b31de276ce2de164bdc2081324b9767
+    params_b: 4.3
+    license: Gemma Terms of Use
+    license_url: https://ai.google.dev/gemma/terms
+    license_note: >-
+      Gemma Terms of Use (not open source). Private use is fine; Google's prohibited use
+      policy applies and passes on to anything you build from it. Gated on Hugging Face:
+      accept the terms with your own account. (Gemma 4, April 2026, is Apache 2.0.)
+    gated: true
+    languages: [en, de, fr, es, it, "140+ more"]
+    vram_train_gb: 8
+    ram_run_gb: 4
+    template: gemma
+  - id: gemma3-12b
+    name: Gemma 3 12B
+    hf_repo: google/gemma-3-12b-it
+    revision: 96b6f1eccf38110c56df3a15bffe176da04bfd80
+    params_b: 12.2
+    license: Gemma Terms of Use
+    license_url: https://ai.google.dev/gemma/terms
+    license_note: >-
+      Gemma Terms of Use (not open source). Private use is fine; Google's prohibited use
+      policy applies and passes on to anything you build from it. Gated on Hugging Face:
+      accept the terms with your own account.
+    gated: true
+    languages: [en, de, fr, es, it, "140+ more"]
+    vram_train_gb: 16
+    ram_run_gb: 9
+    template: gemma
+  - id: qwen3.5-4b
+    name: Qwen3.5 4B (experimental)
+    hf_repo: Qwen/Qwen3.5-4B
+    revision: 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+    params_b: 4.7
+    license: Apache-2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    license_note: Apache 2.0. Free to use, change and run privately.
+    gated: false
+    languages: [en, de, "200 languages and dialects"]
+    vram_train_gb: 10
+    ram_run_gb: 4
+    template: chatml
+    experimental: true
+    notes: >-
+      Newer (2026) hybrid architecture with a vision encoder. Fine-tuning and GGUF
+      conversion support is still young; use Qwen3 unless you want to experiment.
+  - id: qwen3.5-9b
+    name: Qwen3.5 9B (experimental)
+    hf_repo: Qwen/Qwen3.5-9B
+    revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
+    params_b: 9.7
+    license: Apache-2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    license_note: Apache 2.0. Free to use, change and run privately.
+    gated: false
+    languages: [en, de, "200 languages and dialects"]
+    vram_train_gb: 16
+    ram_run_gb: 7.5
+    template: chatml
+    experimental: true
+    notes: >-
+      Newer (2026) hybrid architecture with a vision encoder. Fine-tuning and GGUF
+      conversion support is still young; use Qwen3 unless you want to experiment.
+  - id: smollm2-135m
+    name: SmolLM2 135M (CI smoke test only)
+    hf_repo: HuggingFaceTB/SmolLM2-135M-Instruct
+    revision: 12fd25f77366fa6b3b4b768ec3050bf629380bac
+    params_b: 0.135
+    license: Apache-2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    license_note: Apache 2.0.
+    gated: false
+    languages: [en]
+    vram_train_gb: 1
+    ram_run_gb: 0.5
+    template: chatml
+    cpu_trial: true
+    hidden: true  # not offered in the app; used by the CPU smoke test in CI
+    notes: Only for testing the pipeline in CI.
+
+# Ollama Modelfile templates (Go template syntax) and stop tokens per family.
+templates:
+  chatml:
+    stop: ["<|im_start|>", "<|im_end|>"]
+    template: |-
+      {{- if .System }}<|im_start|>system
+      {{ .System }}<|im_end|>
+      {{ end }}{{- range .Messages }}<|im_start|>{{ .Role }}
+      {{ .Content }}<|im_end|>
+      {{ end }}<|im_start|>assistant
+  llama3:
+    stop: ["<|start_header_id|>", "<|end_header_id|>", "<|eot_id|>"]
+    suffix: "\n\n"  # appended after the template (YAML strips trailing blank lines)
+    template: |-
+      {{- if .System }}<|start_header_id|>system<|end_header_id|>
+
+      {{ .System }}<|eot_id|>{{ end }}{{- range .Messages }}<|start_header_id|>{{ .Role }}<|end_header_id|>
+
+      {{ .Content }}<|eot_id|>{{ end }}<|start_header_id|>assistant<|end_header_id|>
+
+  gemma:
+    stop: ["<start_of_turn>", "<end_of_turn>"]
+    template: |-
+      {{- range $i, $m := .Messages }}<start_of_turn>{{ if eq $m.Role "assistant" }}model{{ else }}user{{ end }}
+      {{ if and (eq $i 0) $.System }}{{ $.System }}
+
+      {{ end }}{{ $m.Content }}<end_of_turn>
+      {{ end }}<start_of_turn>model

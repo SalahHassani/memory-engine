@@ -36,3 +36,33 @@ export type Readiness = {
   include_claude: boolean
   terms_note: string
 }
+
+export type CatalogueModel = {
+  id: string
+  name: string
+  hf_repo: string
+  params_b: number
+  license: string
+  license_url: string
+  license_note: string
+  gated: boolean
+  languages: string[]
+  vram_train_gb: number
+  ram_run_gb: number
+  experimental?: boolean
+  cpu_trial?: boolean
+  notes?: string
+  can_run: boolean
+  can_train_local: boolean
+  can_cpu_trial: boolean
+  run_reason: string
+  train_reason: string
+  estimate: { local_gpu: { minutes: number }; rented_gpu: { minutes: number; cost_eur: number } }
+}
+
+export type Catalogue = {
+  hardware: { gpus: { name: string; vram_gb: number }[]; ram_gb: number; cpus: number; best_vram_gb: number }
+  default: string
+  recommended: string
+  models: CatalogueModel[]
+}

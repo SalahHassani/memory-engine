@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 Phase 4, "My Own Model" (in progress).
 
+### Added (Phase 4 step 3)
+- Base model catalogue in `training/models.yaml` (Qwen3 8B default, Qwen3 4B/1.7B/0.6B, Llama 3.1 8B, Gemma 3 4B/12B, Qwen3.5 4B/9B as experimental), each pinned to a Hugging Face commit, with license, languages, VRAM to train and RAM to run.
+- Hardware detection (`training/me_train/hardware.py`: NVIDIA GPU/VRAM, RAM, CPUs, disk). My Model marks which models run here and which can train on this GPU, preselects a recommended one and shows the license note.
+
 ### Added (Phase 4 step 2)
 - **My Model** page with a readiness check: counts by type/topic/language and green/amber/red checks (300 trial / 1,000 recommended, 50+ held-out examples and none in training, no topic above 40%, 50+ examples per language, privacy scan), a rough time/cost estimate per target, and one honest line ("Ready", "Ready for a trial, better at 1,000", or "Not yet: about N more days at your current pace").
 - Setting `train_include_claude_examples` (default off, Anthropic's terms): Claude-written examples are left out of training and the page says how many.

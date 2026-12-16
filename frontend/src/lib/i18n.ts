@@ -654,6 +654,17 @@ const en = {
   'ready.pii.red': 'Something secret found in example(s) {ids}. Edit it out first.',
   'ready.claude.green': 'No Claude-written examples to leave out.',
   'ready.claude.amber': '{excluded} Claude-written example(s) left out (Anthropic’s terms).',
+  'catalogue.heading': 'Base model',
+  'catalogue.hardware': 'This computer: {gpu}, {ram} GB RAM, {cpus} CPU cores.',
+  'catalogue.gpu': '{name} ({vram} GB)',
+  'catalogue.noGpu': 'no NVIDIA GPU',
+  'catalogue.recommended': 'recommended',
+  'catalogue.run': 'runs here',
+  'catalogue.trainHere': 'trains here',
+  'catalogue.cpuTrial': 'CPU trial possible',
+  'catalogue.gated': 'needs your own Hugging Face access',
+  'catalogue.license': 'License',
+  'catalogue.readLicense': 'Read the license',
 }
 
 type Dict = Record<keyof typeof en, string>
@@ -1321,6 +1332,17 @@ const de: Partial<Dict> = {
   'ready.pii.red': 'Etwas Geheimes in Beispiel(en) {ids} gefunden. Bitte zuerst entfernen.',
   'ready.claude.green': 'Keine von Claude geschriebenen Beispiele auszulassen.',
   'ready.claude.amber': '{excluded} von Claude geschriebene(s) Beispiel(e) ausgelassen (Bedingungen von Anthropic).',
+  'catalogue.heading': 'Basismodell',
+  'catalogue.hardware': 'Dieser Computer: {gpu}, {ram} GB RAM, {cpus} CPU-Kerne.',
+  'catalogue.gpu': '{name} ({vram} GB)',
+  'catalogue.noGpu': 'keine NVIDIA-GPU',
+  'catalogue.recommended': 'empfohlen',
+  'catalogue.run': 'läuft hier',
+  'catalogue.trainHere': 'trainiert hier',
+  'catalogue.cpuTrial': 'CPU-Test möglich',
+  'catalogue.gated': 'braucht deinen eigenen Hugging-Face-Zugang',
+  'catalogue.license': 'Lizenz',
+  'catalogue.readLicense': 'Lizenz lesen',
 }
 
 export type Key = keyof typeof en

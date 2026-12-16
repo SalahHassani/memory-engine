@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../lib/app'
-import type { Readiness } from '../lib/models'
+import type { Catalogue, Readiness } from '../lib/models'
 import { MyModel } from './MyModel'
 
 const readiness = (over: Partial<Readiness> = {}): Readiness => ({
@@ -33,6 +33,41 @@ const readiness = (over: Partial<Readiness> = {}): Readiness => ({
   ...over,
 })
 
+const model = (id: string, name: string, over: object = {}) => ({
+  id,
+  name,
+  hf_repo: 'x/' + id,
+  params_b: 8,
+  license: 'Apache-2.0',
+  license_url: 'https://www.apache.org/licenses/LICENSE-2.0',
+  license_note: 'Apache 2.0. Free to use.',
+  gated: false,
+  languages: ['en', 'de'],
+  vram_train_gb: 12,
+  ram_run_gb: 6.5,
+  can_run: true,
+  can_train_local: false,
+  can_cpu_trial: false,
+  run_reason: '',
+  train_reason: 'No NVIDIA GPU found. Use a rented GPU.',
+  estimate: { local_gpu: { minutes: 20 }, rented_gpu: { minutes: 30, cost_eur: 0.5 } },
+  ...over,
+})
+
+const catalogue: Catalogue = {
+  hardware: { gpus: [], ram_gb: 16, cpus: 8, best_vram_gb: 0 },
+  default: 'qwen3-8b',
+  recommended: 'qwen3-8b',
+  models: [
+    model('qwen3-8b', 'Qwen3 8B'),
+    model('llama3.1-8b', 'Llama 3.1 8B Instruct', {
+      gated: true,
+      license: 'Llama 3.1 Community License',
+      license_note: 'Llama note',
+    }),
+  ],
+}
+
 function mockApi(r: Readiness) {
   const calls: [string, string, unknown][] = []
   vi.stubGlobal(
@@ -40,7 +75,12 @@ function mockApi(r: Readiness) {
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? 'GET'
       calls.push([method, url, init?.body ? JSON.parse(String(init.body)) : null])
-      const out = url === '/api/models/readiness' ? r : { initialized: true, unlocked: false }
+      const out =
+        url === '/api/models/readiness'
+          ? r
+          : url === '/api/models/catalogue'
+            ? catalogue
+            : { initialized: true, unlocked: false }
       return new Response(JSON.stringify(out), { status: 200 })
     }),
   )
@@ -81,5 +121,21 @@ describe('My Model readiness', () => {
     await waitFor(() =>
       expect(calls).toContainEqual(['PATCH', '/api/settings', { train_include_claude_examples: true }]),
     )
+  })
+
+  it('marks what this computer can run and train and shows the license of the chosen model', async () => {
+    mockApi(readiness())
+    render(
+      <AppProvider>
+        <MyModel />
+      </AppProvider>,
+    )
+    expect(await screen.findByText(/This computer: no NVIDIA GPU, 16 GB RAM/)).toBeTruthy()
+    const qwen = screen.getByRole('radio', { name: /Qwen3 8B/ }) as HTMLInputElement
+    await waitFor(() => expect(qwen.checked).toBe(true)) // recommended is preselected
+    expect(screen.getByText(/Apache 2.0. Free to use./)).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: /Llama 3.1/ }))
+    expect(screen.getByText(/Llama note/)).toBeTruthy()
+    expect(screen.getByText(/needs your own Hugging Face access/)).toBeTruthy()
   })
 })
