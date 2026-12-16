@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.ai.prompts import TOPICS
 from app.api.deps import require_session
-from app.memory.facts import normalize_relation, supersede_on_confirm
+from app.memory.facts import correction_example, normalize_relation, supersede_on_confirm
 
 router = APIRouter(prefix="/api", tags=["memory"])
 Sensitivity = Literal["normal", "private", "secret"]
@@ -58,7 +58,8 @@ def add_fact(body: FactIn, s=Depends(require_session)):
 
 @router.patch("/facts/{fid}")
 def patch_fact(fid: int, body: FactPatch, s=Depends(require_session)):
-    if not s.store.get_fact(fid):
+    old = s.store.get_fact(fid)
+    if not old:
         raise HTTPException(404)
     fields = body.model_dump(exclude_none=True)
     if "relation" in fields:
@@ -71,6 +72,8 @@ def patch_fact(fid: int, body: FactPatch, s=Depends(require_session)):
         fields.setdefault("status", "confirmed")
         fields["confidence"] = 1.0
     f = s.store.update_fact(fid, note="edited by user" if edited_content else None, **fields)
+    if edited_content:
+        correction_example(s.store, old, f, s.store.get_settings().get("language", "en"))
     if f["status"] == "confirmed":
         supersede_on_confirm(s.store, f)
     s.retriever.index_fact(f)

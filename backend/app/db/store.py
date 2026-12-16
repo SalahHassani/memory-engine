@@ -214,6 +214,15 @@ class Store:
         self.audit("style.save", f"style:{v}", actor="user" if edited_by_user else "system")
         return v
 
+    # ---- training examples ------------------------------------------------
+    def add_training_example(self, messages: list[dict], type_: str, source_entry_id: int | None = None,
+                             quality: float = 0.5, actor: str = "system") -> int:
+        tid = self.x("INSERT INTO training_examples (created_at, messages_json, type, source_entry_id, quality) "
+                     "VALUES (?,?,?,?,?)",
+                     (now_iso(), json.dumps(messages, ensure_ascii=False), type_, source_entry_id, quality))
+        self.audit("example.add", f"example:{tid}", {"type": type_}, actor=actor)
+        return tid
+
     # ---- AI log -------------------------------------------------------------
     def log_ai_request(self, **row) -> int:
         cols = ", ".join(row)
