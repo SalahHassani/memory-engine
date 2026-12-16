@@ -15,8 +15,8 @@ from app.db.migrations import migrate
 from app.db.store import Store
 from app.memory.retrieval import Retriever
 from app.memory.vectors import VectorIndex
-from app.security import secrets_store
-from app.security.kdf import KdfParams, derive_master_key, load_params, save_params, subkey, wipe
+from app.security import keyslots, secrets_store
+from app.security.kdf import wipe
 from app.security.media_crypto import Vault
 from app.security.sqlcipher import WrongKeyError, open_encrypted
 from app.workers.jobs import register_all
@@ -101,14 +101,27 @@ class AppState:
             if self.initialized:
                 raise AlreadyInitialized()
             self.config.home.mkdir(parents=True, exist_ok=True, mode=0o700)
-            params = KdfParams.new(**self.kdf_overrides)
-            save_params(self.config.keyfile_path, params)
-            return self._open(passphrase, params)
+            db_key, media_key = keyslots.new_keys()
+            slot = keyslots.wrap(db_key, media_key, passphrase, "passphrase", self.kdf_overrides)
+            keyslots.save(self.config.keyfile_path, {"passphrase": slot})
+            return self._open(db_key, media_key)
+
+    def _keys_for(self, passphrase: str) -> tuple[bytearray, bytearray, bool]:
+        """(db_key, media_key, legacy). Raises WrongKeyError for a wrong passphrase."""
+        kf = keyslots.load(self.config.keyfile_path)
+        if kf is None or not self.config.db_path.exists():
+            raise NotInitialized()
+        if kf["version"] == 1:
+            db_key, media_key = keyslots.legacy_keys(passphrase, kf["params"])
+            return db_key, media_key, True
+        keys = keyslots.unwrap(kf["slots"]["passphrase"], passphrase, "passphrase")
+        if keys is None:
+            raise WrongKeyError("wrong passphrase")
+        return keys[0], keys[1], False
 
     def unlock(self, passphrase: str) -> Unlocked:
         with self.lock_obj:
-            params = load_params(self.config.keyfile_path)
-            if params is None or not self.config.db_path.exists():
+            if keyslots.load(self.config.keyfile_path) is None or not self.config.db_path.exists():
                 raise NotInitialized()
             if self.session:
                 # Re-unlocking requires the right passphrase too.
@@ -117,27 +130,97 @@ class AppState:
             if self.failed_attempts:
                 time.sleep(min(30, 2 ** min(self.failed_attempts, 5) * 0.25))
             try:
-                s = self._open(passphrase, params)
+                db_key, media_key, legacy = self._keys_for(passphrase)
+                s = self._open(db_key, media_key)
             except WrongKeyError:
                 self.failed_attempts += 1
                 raise
             self.failed_attempts = 0
+            if legacy:  # Phase 1 key file: wrap the same keys so the passphrase can change later
+                slot = keyslots.wrap(db_key, media_key, passphrase, "passphrase", self.kdf_overrides)
+                keyslots.save(self.config.keyfile_path, {"passphrase": slot})
+                s.store.audit("keyfile.upgrade")
             return s
 
     def verify_passphrase(self, passphrase: str) -> bool:
-        params = load_params(self.config.keyfile_path)
-        if not params or not self.session:
+        if not self.session or not passphrase:
             return False
-        master = derive_master_key(passphrase, params)
         try:
-            return hmac.compare_digest(bytes(subkey(master, "db")), bytes(self.session.db_key))
+            db_key, media_key, _ = self._keys_for(passphrase)
+        except (WrongKeyError, NotInitialized):
+            return False
+        try:
+            return hmac.compare_digest(bytes(db_key), bytes(self.session.db_key))
         finally:
-            wipe(master)
+            wipe(db_key)
+            wipe(media_key)
 
-    def _open(self, passphrase: str, params: KdfParams) -> Unlocked:
-        master = derive_master_key(passphrase, params)
-        db_key, media_key = subkey(master, "db"), subkey(master, "media")
-        wipe(master)
+    # ---- passphrase and recovery code (spec section 8, items 1 and 2) -------
+    def _slots(self) -> dict:
+        kf = keyslots.load(self.config.keyfile_path)
+        return dict(kf["slots"]) if kf and kf["version"] == keyslots.VERSION else {}
+
+    def has_recovery(self) -> bool:
+        return "recovery" in self._slots()
+
+    def change_passphrase(self, old: str, new: str) -> None:
+        """Re-wraps the keys; the database and vault are not touched, so no data can be lost."""
+        with self.lock_obj:
+            s = self.session
+            if not s or not self.verify_passphrase(old):
+                raise WrongKeyError("wrong passphrase")
+            slots = self._slots()
+            slots["passphrase"] = keyslots.wrap(s.db_key, s.media_key, new, "passphrase", self.kdf_overrides)
+            keyslots.save(self.config.keyfile_path, slots)
+            s.store.audit("passphrase.change")
+
+    def create_recovery_code(self, passphrase: str) -> str:
+        """A new recovery code; any older code stops working."""
+        with self.lock_obj:
+            s = self.session
+            if not s or not self.verify_passphrase(passphrase):
+                raise WrongKeyError("wrong passphrase")
+            code = keyslots.generate_recovery_code()
+            slots = self._slots()
+            slots["recovery"] = keyslots.wrap(
+                s.db_key, s.media_key, keyslots.normalize_code(code), "recovery", self.kdf_overrides
+            )
+            keyslots.save(self.config.keyfile_path, slots)
+            s.store.audit("recovery.create")
+            return code
+
+    def remove_recovery_code(self, passphrase: str) -> None:
+        with self.lock_obj:
+            s = self.session
+            if not s or not self.verify_passphrase(passphrase):
+                raise WrongKeyError("wrong passphrase")
+            slots = self._slots()
+            slots.pop("recovery", None)
+            keyslots.save(self.config.keyfile_path, slots)
+            s.store.audit("recovery.remove")
+
+    def recover(self, code: str, new_passphrase: str) -> Unlocked:
+        """Forgot the passphrase: the recovery code unlocks and sets a new passphrase."""
+        with self.lock_obj:
+            slots = self._slots()
+            if "recovery" not in slots or not self.config.db_path.exists():
+                raise NotInitialized()
+            if self.session:
+                self.lock()
+            if self.failed_attempts:
+                time.sleep(min(30, 2 ** min(self.failed_attempts, 5) * 0.25))
+            keys = keyslots.unwrap(slots["recovery"], keyslots.normalize_code(code), "recovery")
+            if keys is None:
+                self.failed_attempts += 1
+                raise WrongKeyError("wrong recovery code")
+            s = self._open(*keys)
+            self.failed_attempts = 0
+            slots["passphrase"] = keyslots.wrap(s.db_key, s.media_key, new_passphrase, "passphrase", self.kdf_overrides)
+            keyslots.save(self.config.keyfile_path, slots)
+            s.store.audit("recovery.used")
+            return s
+
+    def _open(self, db_key: bytearray, media_key: bytearray) -> Unlocked:
         try:
             conn = open_encrypted(self.config.db_path, db_key)
         except WrongKeyError:

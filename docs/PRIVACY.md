@@ -5,7 +5,7 @@
 ## What is stored, and where
 Everything lives in `~/.memory-engine/` on your computer (override with
 `MEMORY_ENGINE_HOME`): the encrypted database (entries, facts, chats, training examples,
-logs), the encrypted vault (voice notes, videos), and `keyfile.json` (salt only). The
+logs), the encrypted vault (voice notes, videos), and `keyfile.json` (your keys, encrypted with your passphrase and, if you made one, your recovery code). The
 Anthropic API key is in your OS keyring. Nothing is stored in the repository.
 
 ## What is sent to an AI service
@@ -15,6 +15,9 @@ numbers, passwords, tax IDs, phone numbers, emails and addresses. Each request i
 Settings → "What was sent". With the local generator (Ollama, the default) nothing leaves
 the computer: the app refuses an Ollama address that is not 127.0.0.1/localhost, and local
 requests are logged too (cost €0). Claude as the generator needs an explicit opt-in.
+In offline mode (Claude unreachable) the chat uses the local model, so nothing leaves the
+computer; you can turn this fallback off in Settings. Settings → Costs shows tokens and euros
+per day, month and feature.
 
 ## Other people
 Only your own data. Other people's names are turned into roles in training examples.

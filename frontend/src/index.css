@@ -110,3 +110,20 @@
     transition: none !important;
   }
 }
+
+/* Printing the recovery kit prints only the kit. */
+@media print {
+  body:has(#recovery-kit) * {
+    visibility: hidden;
+  }
+  body:has(#recovery-kit) #recovery-kit,
+  body:has(#recovery-kit) #recovery-kit * {
+    visibility: visible;
+  }
+  body:has(#recovery-kit) #recovery-kit {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+}

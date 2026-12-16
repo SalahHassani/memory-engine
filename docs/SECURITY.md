@@ -11,6 +11,13 @@ directly.
 - **Stolen laptop / copied files:** the database is SQLCipher-encrypted with a key derived
   from your passphrase (Argon2id); voice/video files are AES-256-GCM encrypted with random
   file names. Without the passphrase the data is unreadable.
+- **Forgotten passphrase / passphrase change:** the database and vault keys are random and
+  stored only wrapped (AES-256-GCM) in `keyfile.json`: once by your passphrase (Argon2id) and,
+  if you create a recovery kit, once by a 150-bit recovery code. Changing the passphrase
+  re-wraps the keys (atomic file write), so nothing is re-encrypted and nothing can be lost.
+  A new recovery code replaces the old one. The recovery code is as powerful as the
+  passphrase: keep the printout away from the computer. Phase 1 key files are upgraded on
+  the next unlock with the same keys.
 - **Other websites / DNS rebinding:** the server binds to 127.0.0.1 only and rejects
   non-local `Host`/`Origin` headers; strict CSP; CSRF token on every change.
 - **AI provider sees too much:** only the minimum is sent, after the redaction filter;

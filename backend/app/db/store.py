@@ -24,6 +24,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "large_text": False,
     "user_name": "",
     "extract_on_save": True,  # learn facts right after an entry is saved (else only on "Process today")
+    "last_backup_at": None,  # set when an encrypted backup is exported
+    "backup_snoozed_until": None,  # "remind me later" on the weekly backup prompt
+    "offline_fallback": True,  # chat falls back to the local Ollama model when Claude is unreachable
 }
 
 

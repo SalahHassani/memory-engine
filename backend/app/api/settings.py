@@ -38,6 +38,7 @@ class SettingsPatch(BaseModel):
     large_text: bool | None = None
     user_name: str | None = Field(default=None, max_length=100)
     extract_on_save: bool | None = None
+    offline_fallback: bool | None = None
     ollama_model: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[\w.:/-]+$")
     claude_generator_opt_in: bool | None = None
 
@@ -48,6 +49,11 @@ class ApiKeyIn(BaseModel):
 
 class PassIn(BaseModel):
     passphrase: str = Field(min_length=1, max_length=1024)
+
+
+class ChangePassIn(BaseModel):
+    old_passphrase: str = Field(min_length=1, max_length=1024)
+    new_passphrase: str = Field(min_length=10, max_length=1024)
 
 
 class DeleteIn(BaseModel):
@@ -146,7 +152,9 @@ def export(body: PassIn, s=Depends(require_session), state=Depends(get_state)):
     with s.store.lock:
         blob = create_backup(state.config, body.passphrase, s.store.conn, state.kdf_overrides)
     s.store.audit("backup.export", details={"bytes": len(blob)})
-    from app.db.store import today_local
+    from app.db.store import now_iso, today_local
+
+    s.store.set_settings({"last_backup_at": now_iso(), "backup_snoozed_until": None})
 
     return Response(
         blob,
@@ -187,3 +195,88 @@ def delete_everything(body: DeleteIn, response: Response, s=Depends(require_sess
     secrets_store.delete_api_key(state.config.keyring_service)
     response.delete_cookie(COOKIE, path="/")
     return {"deleted": True}
+
+
+# ---- passphrase, recovery kit, backup reminder (Phase 2 spec section 8) ----------
+@router.post("/passphrase")
+def change_passphrase(body: ChangePassIn, s=Depends(require_session), state=Depends(get_state)):
+    from app.security.sqlcipher import WrongKeyError
+
+    if body.new_passphrase == body.old_passphrase:
+        raise HTTPException(400, "The new passphrase is the same as the old one.")
+    try:
+        state.change_passphrase(body.old_passphrase, body.new_passphrase)
+    except WrongKeyError:
+        raise HTTPException(401, "Wrong passphrase.") from None
+    return {"changed": True, "recovery_still_works": state.has_recovery()}
+
+
+@router.get("/recovery")
+def recovery_status(s=Depends(require_session), state=Depends(get_state)):
+    return {"enabled": state.has_recovery()}
+
+
+@router.post("/recovery")
+def create_recovery(body: PassIn, s=Depends(require_session), state=Depends(get_state)):
+    """Shown once. Older recovery codes stop working."""
+    from app.security.sqlcipher import WrongKeyError
+
+    try:
+        return {"code": state.create_recovery_code(body.passphrase)}
+    except WrongKeyError:
+        raise HTTPException(401, "Wrong passphrase.") from None
+
+
+@router.post("/recovery/remove")
+def remove_recovery(body: PassIn, s=Depends(require_session), state=Depends(get_state)):
+    from app.security.sqlcipher import WrongKeyError
+
+    try:
+        state.remove_recovery_code(body.passphrase)
+    except WrongKeyError:
+        raise HTTPException(401, "Wrong passphrase.") from None
+    return {"enabled": False}
+
+
+BACKUP_EVERY_DAYS = 7
+
+
+def backup_status(store) -> dict:
+    from datetime import UTC, datetime, timedelta
+
+    st = store.get_settings()
+    now = datetime.now(UTC)
+    last = st.get("last_backup_at")
+    first = store.one("SELECT MIN(timestamp) t FROM audit_log") or {}
+    since = datetime.fromisoformat(last or first.get("t") or now.isoformat())
+    days = max(0, (now - since).days)
+    snoozed = st.get("backup_snoozed_until")
+    due = days >= BACKUP_EVERY_DAYS and not (snoozed and datetime.fromisoformat(snoozed) > now)
+    return {
+        "last_backup_at": last,
+        "days_since": days if last else None,
+        "due": due,
+        "every_days": BACKUP_EVERY_DAYS,
+        "_snooze_until": (now + timedelta(days=BACKUP_EVERY_DAYS)).isoformat(timespec="seconds"),
+    }
+
+
+@router.get("/backup-status")
+def get_backup_status(s=Depends(require_session)):
+    out = backup_status(s.store)
+    out.pop("_snooze_until")
+    return out
+
+
+@router.post("/backup-status/snooze")
+def snooze_backup(s=Depends(require_session)):
+    until = backup_status(s.store)["_snooze_until"]
+    s.store.set_settings({"backup_snoozed_until": until})
+    return {"snoozed_until": until}
+
+
+@router.get("/costs")
+def costs(days: int = 30, s=Depends(require_session)):
+    from app.ai.costs_report import report
+
+    return report(s.store, max(7, min(days, 90)))

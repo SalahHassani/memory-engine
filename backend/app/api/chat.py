@@ -20,7 +20,9 @@ class ChatIn(BaseModel):
 @router.post("/chat")
 def chat(body: ChatIn, s=Depends(require_session)):
     try:
-        return chat_turn(s.store, s.retriever, s.ai, s.config, body.message.strip(), body.conversation_id, body.mode)
+        return chat_turn(
+            s.store, s.retriever, s.ai, s.config, body.message.strip(), body.conversation_id, body.mode, s.local_ai
+        )
     except NoApiKey as exc:
         raise HTTPException(428, str(exc)) from exc
     except SpendingCapReached as exc:
