@@ -6,6 +6,7 @@ import { Recorder } from '../lib/recorder'
 import type { Question } from '../lib/interview'
 import { LinkSource, PhotoEntry } from '../components/PhotoEntry'
 import { LinkForm } from '../components/LinkForm'
+import { TalkWalkButton } from '../components/TalkWalk'
 
 type Hit = { id: string; kind: string; text: string; date: string | null; score: number }
 
@@ -249,6 +250,13 @@ export function Journal() {
             aria-label={t('photo.add')}
             onChange={(e) => addPhoto(e.target.files?.[0])}
           />
+          <TalkWalkButton
+            onSaved={() => {
+              load()
+              window.setTimeout(load, 5000)
+            }}
+            onError={setError}
+          />
           <button type="button" className="btn" onClick={() => setShowLink((v) => !v)} aria-expanded={showLink}>
             🔗 {t('link.add')}
           </button>
@@ -330,11 +338,17 @@ export function Journal() {
                 <div className="flex flex-wrap items-center gap-2 text-xs muted">
                   <span>{new Date(e.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   <span className="chip">{t(`kind.${e.kind}` as Key)}</span>
+                  {e.kind === 'talk_walk' && e.meta?.of != null && Number(e.meta.of) > 1 && (
+                    <span className="chip">
+                      {t('walk.part', { part: Number(e.meta.part), of: Number(e.meta.of) })}
+                      {typeof e.meta.topic === 'string' && e.meta.topic !== 'other' && ` · ${e.meta.topic}`}
+                    </span>
+                  )}
                   {e.sensitivity !== 'normal' && <span className="chip">🔐 {t(`sens.${e.sensitivity}` as Key)}</span>}
                   {statusChip(e)}
                   {e.mood && <span className="chip">{e.mood}</span>}
                   <span className="ml-auto flex gap-2">
-                    {e.media_id && e.kind === 'voice' && (
+                    {e.media_id && (e.kind === 'voice' || e.kind === 'talk_walk') && (
                       <button className="underline" onClick={() => play(e.media_id!)}>
                         ▶ {t('journal.play')}
                       </button>

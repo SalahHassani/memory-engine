@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../lib/app'
 import { LinkSource, PhotoEntry } from '../components/PhotoEntry'
 import { LinkForm } from '../components/LinkForm'
+import { CalendarImport } from '../components/CalendarImport'
 import type { Entry } from '../lib/api'
 
 const base: Entry = {
@@ -75,5 +76,27 @@ describe('Photo journaling', () => {
         { url: '', quote: 'Less is more', thought: 'Mostly true.' },
       ]),
     )
+  })
+})
+
+describe('Calendar import', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('uploads an .ics file and reports what was added', async () => {
+    mockApi({
+      'GET /api/calendar/stats': { events: 0, first: null, last: null },
+      'POST /api/calendar/import': { added: 3, future_skipped: 1, duplicates: 0, found: 4 },
+    })
+    render(
+      <AppProvider>
+        <CalendarImport />
+      </AppProvider>,
+    )
+    const input = screen.getByLabelText('Choose .ics file')
+    fireEvent.change(input, { target: { files: [new File(['BEGIN:VCALENDAR'], 'my.ics', { type: 'text/calendar' })] } })
+    await screen.findByText('3 events added, 1 future events skipped, 0 already there.')
   })
 })

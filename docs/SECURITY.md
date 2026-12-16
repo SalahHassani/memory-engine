@@ -68,6 +68,9 @@ directly.
   setting on, and only as coordinates in the encrypted entry. Photos go only to the local
   Ollama vision model; the "what was sent" log shows a placeholder, not the image. Links
   are stored as text and never fetched. Pictures larger than 60 megapixels are refused.
+- **Calendar import (Phase 4):** parsed locally from the uploaded file; ATTENDEE and
+  ORGANIZER lines (other people's names and e-mail addresses) are dropped while parsing.
+  Events stay in the encrypted database, are not entries, and never go to an AI.
 - **Hotkey window (Phase 4):** opens `http://127.0.0.1:<port>/capture` only; the page uses
   the write-only capture endpoint and can't read anything. Photo file names are replaced
   by "photo" before upload.

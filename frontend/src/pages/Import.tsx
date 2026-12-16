@@ -1,3 +1,4 @@
+import { CalendarImport } from '../components/CalendarImport'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
@@ -198,6 +199,7 @@ export function ImportPage() {
           </ul>
         </section>
       )}
+      <CalendarImport />
     </div>
   )
 }

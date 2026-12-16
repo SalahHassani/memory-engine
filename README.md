@@ -133,6 +133,12 @@ open it). After you unlock, they become entries and the app says "3 new captures
   your answer is what it learns from. Photos never go to Claude.
 * **Links and quotes:** Journal → 🔗 Link or quote: paste it and say what you think. The app
   never opens the link.
+* **Talk walks:** Journal → 🚶 Talk walk records up to 30 minutes of free talk (voice memos
+  of 5+ minutes from the phone count too). It is transcribed locally and split into one
+  entry per topic, each tagged.
+* **Calendar:** Import → Calendar (.ics): past events become anchors in your timeline, and
+  the evening reflection asks about today's event. Only title, time, place and notes are
+  kept (never attendees). Import only, no sync.
 * **Terminal:** `ln -s "$PWD/cli/me" ~/.local/bin/me` once, then `me note "text"`,
   `me voice` (records until Enter, needs `pw-record`, `parecord` or `arecord`), or
   `me photo <file> [caption]`. Works even when the app isn't running: the note waits in

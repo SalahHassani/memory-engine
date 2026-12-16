@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import (
     auth,
+    calendar,
     capture,
     chat,
     daily,
@@ -123,6 +124,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
 
     for r in (
         auth,
+        calendar,
         capture,
         entries,
         memory,

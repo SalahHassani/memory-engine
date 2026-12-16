@@ -456,6 +456,23 @@ MIGRATIONS: list[str] = [
         DELETE FROM search_fts WHERE rowid = old.id*4+1;
     END;
     """,
+    # 18: Phase 4 step 6 - past calendar events (.ics import) as timeline anchors.
+    """
+    CREATE TABLE calendar_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL,
+        start TEXT NOT NULL,
+        end TEXT,
+        all_day INTEGER NOT NULL DEFAULT 0,
+        summary TEXT NOT NULL,
+        location TEXT,
+        description TEXT,
+        recurring INTEGER NOT NULL DEFAULT 0,
+        imported_at TEXT NOT NULL,
+        UNIQUE (uid, start)
+    );
+    CREATE INDEX idx_calendar_start ON calendar_events(start);
+    """,
 ]
 
 
