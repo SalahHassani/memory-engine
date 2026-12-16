@@ -8,6 +8,7 @@ const GO: Record<string, string> = {
   h: 'home',
   j: 'journal',
   m: 'memory',
+  o: 'goals',
   d: 'dataset',
   i: 'interview',
   p: 'import',

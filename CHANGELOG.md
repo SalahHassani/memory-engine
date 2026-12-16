@@ -34,6 +34,11 @@ All notable changes to this project are documented here. The format follows
   "Sounds like you: N%" (Style Card confidence, averaged with the Twin Score once there is
   one), a Copy button, and "Yes, that's me" / "Not like me". Your own fixed version becomes a
   `correction` training example (pending review). Nothing is ever sent anywhere.
+- **Goals** screen (Phase 3 step 2): title, why it matters, life area, target date, status
+  (active / paused / done / dropped) and a small next step. The twin suggests goals you
+  keep mentioning ("You've mentioned … 4 times. Make it a goal?"), built locally from
+  goal facts; nothing is saved until you confirm. New entries are linked to active goals
+  as suggestions (local embeddings); you confirm or unlink them. Shortcut `g` `o`.
 - `docs/specs/PHASE3_SPEC.md` (Phase 3 "Future Me" spec).
 
 ## [0.2.0] - 2026-12-15
