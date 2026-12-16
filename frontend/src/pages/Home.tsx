@@ -22,6 +22,7 @@ import { MeNowDraft } from '../components/MeNowDraft'
 import { TwoFutures } from '../components/TwoFutures'
 import { DecisionFollowups } from '../components/DecisionFollowups'
 import { DailyRhythm } from '../components/DailyRhythm'
+import { DailyQuestion } from '../components/DailyQuestion'
 import { postPartial, useHandsFree } from '../lib/handsFree'
 
 type Turn = {
@@ -311,6 +312,7 @@ export function Home() {
 
   return (
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
+      <DailyQuestion />
       <BackupReminder />
       <DecisionFollowups />
       <DailyRhythm />

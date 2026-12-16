@@ -473,6 +473,86 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_calendar_start ON calendar_events(start);
     """,
+    # 19: Phase 4 step 7 - Daily Question, Opinion Cards and the values profile (spec 3.2,
+    # 3.4, 9). Training examples gain `origin_quality` and `gold` and the new source kinds;
+    # that CHECK change needs a rebuild (FK_OFF keeps Twin Test links intact).
+    """
+    -- fk-off
+    CREATE TABLE training_examples_v3 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL,
+        messages_json TEXT NOT NULL,
+        type TEXT NOT NULL CHECK (type IN ('opinion','decision','habit','value','style','story','correction','knowledge')),
+        topic TEXT NOT NULL DEFAULT 'other',
+        language TEXT NOT NULL DEFAULT 'en',
+        source_entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL,
+        source_kind TEXT NOT NULL DEFAULT 'entry' CHECK (source_kind IN ('entry','chat','correction','import',
+            'interview','practice','life_story','opinion','photo')),
+        generator TEXT NOT NULL DEFAULT 'local' CHECK (generator IN ('local','claude','none')),
+        quality REAL NOT NULL DEFAULT 0.5,
+        quality_detail TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+        reject_reason TEXT,
+        edited INTEGER NOT NULL DEFAULT 0,
+        split TEXT NOT NULL DEFAULT 'train' CHECK (split IN ('train','eval')),
+        vector BLOB,
+        reviewed_at TEXT,
+        origin_quality TEXT NOT NULL DEFAULT 'generated' CHECK (origin_quality IN ('own_words','light_edit','generated')),
+        gold INTEGER NOT NULL DEFAULT 0
+    );
+    INSERT INTO training_examples_v3 (id, uid, created_at, messages_json, type, topic, language, source_entry_id,
+        source_kind, generator, quality, quality_detail, status, reject_reason, edited, split, vector, reviewed_at,
+        origin_quality)
+        SELECT id, uid, created_at, messages_json, type, topic, language, source_entry_id, source_kind, generator,
+            quality, quality_detail, status, reject_reason, edited, split, vector, reviewed_at,
+            CASE WHEN source_kind = 'correction' THEN 'own_words' WHEN edited = 1 THEN 'light_edit' ELSE 'generated' END
+        FROM training_examples;
+    DROP TABLE training_examples;
+    ALTER TABLE training_examples_v3 RENAME TO training_examples;
+    CREATE INDEX idx_examples_status ON training_examples(status, quality);
+    CREATE INDEX idx_examples_source ON training_examples(source_entry_id);
+    CREATE TABLE daily_questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        day TEXT NOT NULL UNIQUE,
+        area TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'en',
+        text TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'bank' CHECK (source IN ('bank','local')),
+        entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL,
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','answered','skipped')),
+        answered_at TEXT
+    );
+    CREATE TABLE opinion_cards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        key TEXT NOT NULL UNIQUE,
+        language TEXT NOT NULL DEFAULT 'en',
+        kind TEXT NOT NULL CHECK (kind IN ('statement','choice')),
+        text TEXT NOT NULL,
+        option_a TEXT,
+        option_b TEXT,
+        area TEXT NOT NULL DEFAULT 'opinions',
+        origin TEXT NOT NULL DEFAULT 'bank' CHECK (origin IN ('bank','local')),
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE opinion_answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        card_id INTEGER NOT NULL REFERENCES opinion_cards(id) ON DELETE CASCADE,
+        answer TEXT NOT NULL CHECK (answer IN ('agree','disagree','a','b','skip')),
+        why TEXT,
+        source TEXT NOT NULL DEFAULT 'card' CHECK (source IN ('card','edit')),
+        entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL,
+        example_id INTEGER REFERENCES training_examples(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX idx_opinion_answers_card ON opinion_answers(card_id, id);
+    CREATE TABLE values_profile (
+        version INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        items_json TEXT NOT NULL
+    );
+    """,
 ]
 
 

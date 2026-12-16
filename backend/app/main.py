@@ -17,6 +17,7 @@ from app.api import (
     calendar,
     capture,
     chat,
+    collect,
     daily,
     dataset,
     decisions,
@@ -125,6 +126,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
     for r in (
         auth,
         calendar,
+        collect,
         capture,
         entries,
         memory,

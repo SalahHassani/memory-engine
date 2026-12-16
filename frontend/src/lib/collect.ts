@@ -1,0 +1,48 @@
+// Daily Question + Opinion Cards (Phase 4 step 7).
+export type DailyQuestion = {
+  id: number
+  day: string
+  area: string
+  area_label: string
+  language: string
+  text: string
+  source: 'bank' | 'local'
+  entry_id: number | null
+  status: 'open' | 'answered' | 'skipped'
+}
+export type OpinionCard = {
+  id: number
+  kind: 'statement' | 'choice'
+  text: string
+  option_a: string | null
+  option_b: string | null
+  area: string
+  language: string
+  origin: 'bank' | 'local'
+}
+export type CardAnswer = 'agree' | 'disagree' | 'a' | 'b' | 'skip'
+export type ProfileItem = {
+  card_id: number
+  area: string
+  area_label: string
+  kind: 'statement' | 'choice'
+  text: string
+  option_a: string | null
+  option_b: string | null
+  answer: CardAnswer
+  label: string
+  why: string | null
+}
+export type Profile = {
+  version: number | null
+  updated_at: string | null
+  count: number
+  areas: { area: string; label: string; items: ProfileItem[] }[]
+}
+
+/** Keyboard shortcut → answer for a card (← = first/negative, → = second/positive, ↓ = skip). */
+export function keyToAnswer(card: Pick<OpinionCard, 'kind'>, key: string): CardAnswer | null {
+  if (key === 'ArrowDown') return 'skip'
+  if (card.kind === 'statement') return key === 'ArrowRight' ? 'agree' : key === 'ArrowLeft' ? 'disagree' : null
+  return key === 'ArrowLeft' ? 'a' : key === 'ArrowRight' ? 'b' : null
+}
