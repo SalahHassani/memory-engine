@@ -9,6 +9,12 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 12)
+- Data Health screen (`/api/data-health`): totals (entries, minutes of voice, photos, approved examples, own-words ratio against the 60% goal), weekly growth for the last 12 weeks by source (journal, voice, photos, life story, opinions, practice, imports, chat) with a table view, coverage by life area, people map summary (roles only), language balance.
+- "Ready to train later" meter: progress to 300 (trial) and 1,000 (recommended) approved examples with an estimate from the last 4 weeks' pace; no estimate when there is no pace yet.
+- Up to three one-tap suggestions: write more in my own words, a weak area (3 Writing Practice scenarios about it via `POST /api/practice/focus`, or the interview), people without notes.
+- Perf budget covers `/api/data-health` and the smart review order.
+
 ### Added (Phase 4 step 11)
 - Own-words ratio: every example records where its answer came from (`own_words`, `light_edit`, `generated`). Generated answers that paraphrase too much (less than 35% of my words kept) are rejected; my edit turns a generated answer into a light edit. Snapshot manifests report the own-words ratio and gold count; gold examples are weighted ×2.
 - Smarter review order (`/api/dataset/examples?order=smart`, used by the Dataset screen): gold practice answers first, then my weakest life areas, similar examples batched together; cards show origin and gold chips.

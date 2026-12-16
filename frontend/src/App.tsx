@@ -8,6 +8,7 @@ import { Journal } from './pages/Journal'
 import { Memory } from './pages/Memory'
 import { Goals } from './pages/Goals'
 import { Growth } from './pages/Growth'
+import { DataHealth } from './pages/DataHealth'
 import { Dataset } from './pages/Dataset'
 import { Interview } from './pages/Interview'
 import { Opinions } from './pages/Opinions'
@@ -35,6 +36,7 @@ const PAGES = [
   'import',
   'twin',
   'growth',
+  'health',
   'vault',
   'settings',
 ] as const
@@ -111,6 +113,7 @@ export default function App() {
         {page === 'import' && <ImportPage />}
         {page === 'twin' && <TwinTest />}
         {page === 'growth' && <Growth />}
+        {page === 'health' && <DataHealth />}
         {page === 'vault' && <Vault />}
         {page === 'settings' && <SettingsPage />}
       </main>

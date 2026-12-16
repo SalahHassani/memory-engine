@@ -114,6 +114,19 @@ def practice_today(s=Depends(require_session)):
     return practice.today(s) | {"stats": practice.stats(s.store)}
 
 
+class FocusIn(BaseModel):
+    area: str = Field(min_length=1, max_length=40)
+
+
+@router.post("/practice/focus")
+def practice_focus(body: FocusIn, s=Depends(require_session)):
+    from app.interview.coverage import AREAS
+
+    if body.area not in AREAS:
+        raise HTTPException(422, "Unknown life area.")
+    return practice.focus(s, body.area)
+
+
 @router.post("/practice/{answer_id}/reply")
 def practice_reply(answer_id: int, body: PracticeIn, s=Depends(require_session)):
     try:

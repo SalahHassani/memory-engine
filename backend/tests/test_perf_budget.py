@@ -42,6 +42,8 @@ READ_BUDGETS = {
     "/api/twin/summary": 150,
     "/api/conversations": 150,
     "/api/settings": 150,
+    "/api/data-health": 250,
+    "/api/dataset/examples?status=pending&order=smart": 200,
 }
 SAVE_BUDGET_MS = 150  # saving an entry (embedding/extraction run later in the worker)
 
