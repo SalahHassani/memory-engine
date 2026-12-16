@@ -111,6 +111,17 @@ Keep it away from the computer. You can change your passphrase any time in Setti
   Polish, Spanish; no AI involved) and a `distress` flag from the chat model, which works
   in any language.
 
+## Quick capture (Phase 4)
+
+Capturing never needs your passphrase; reading does. Quick captures go into an encrypted
+inbox (a sealed box: anyone on this computer can drop a note in, only the unlocked app can
+open it). After you unlock, they become entries and the app says "3 new captures processed".
+
+* **Terminal:** `ln -s "$PWD/cli/me" ~/.local/bin/me` once, then `me note "text"`,
+  `me voice` (records until Enter, needs `pw-record`, `parecord` or `arecord`), or
+  `me photo <file> [caption]`. Works even when the app isn't running: the note waits in
+  `~/.memory-engine/inbox/sealed/`. (Photos are kept until photo journaling arrives.)
+
 ## Future Me (Phase 3)
 
 * **Four modes** on Home (chips or keys 1–4): Companion; **Me Now** writes as you ("how would

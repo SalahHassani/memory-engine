@@ -399,6 +399,23 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE twin_test_runs ADD COLUMN source TEXT NOT NULL DEFAULT 'twin' CHECK (source IN ('twin','me_now'));
     """,
+    # 16: Phase 4 step 2 - the encrypted inbox. Sealed captures written while locked are moved
+    # here after unlock; the sealed blob is dropped once the item became an entry.
+    """
+    CREATE TABLE inbox (
+        id TEXT PRIMARY KEY,
+        received_at TEXT NOT NULL,
+        source TEXT NOT NULL CHECK (source IN ('hotkey','cli','phone','app')),
+        kind TEXT NOT NULL CHECK (kind IN ('note','voice','photo')),
+        sealed_blob BLOB,
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','processed','failed')),
+        error TEXT,
+        entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL,
+        processed_at TEXT,
+        seen INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX idx_inbox_status ON inbox(status, received_at);
+    """,
 ]
 
 

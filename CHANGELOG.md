@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 2)
+- Encrypted inbox: quick captures are sealed for an inbox public key, so they can be written while the app is locked and only read after unlock. Waiting captures become entries automatically ("3 new captures processed").
+- `POST /api/capture` (no session, write-only, size- and rate-limited) for notes, voice and photos.
+- `me` command line tool (`cli/me`): `me note`, `me voice`, `me photo`. Falls back to writing into the inbox folder when the app isn't running.
+
 ### Added (Phase 4 step 1)
 - Synthetic profile "Alex Beispiel" at full size (`app/dataset/synthetic_profile.py`): 10,000 entries (EN/DE, 3 years, all entry kinds, some private/secret), facts, goals and 5,000 training examples, embedded and keyword-indexed like real data. Seeds in about 10 seconds.
 - Performance budget: `make perf` (and a CI step) times 15 key endpoints on that profile; each median must stay under its budget (150-250 ms), so the app keeps opening fast as your data grows.

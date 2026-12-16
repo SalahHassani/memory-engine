@@ -15,6 +15,7 @@ import { TwinTest } from './pages/TwinTest'
 import { Vault } from './pages/Vault'
 import { SettingsPage } from './pages/Settings'
 import { Shortcuts } from './components/Shortcuts'
+import { CaptureNote } from './components/CaptureNote'
 
 const PAGES = [
   'home',
@@ -87,6 +88,7 @@ export default function App() {
           </div>
         </nav>
       </header>
+      <CaptureNote />
       <main id="main" tabIndex={-1} className="flex-1 w-full max-w-5xl mx-auto p-4 focus:outline-none">
         {page === 'home' && <Home />}
         {page === 'journal' && <Journal />}
