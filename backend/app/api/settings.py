@@ -168,7 +168,12 @@ def export(body: PassIn, s=Depends(require_session), state=Depends(get_state)):
     s.store.audit("backup.export", details={"bytes": len(blob)})
     from app.db.store import now_iso, today_local
 
-    s.store.set_settings({"last_backup_at": now_iso(), "backup_snoozed_until": None})
+    stamp = now_iso()
+    s.store.set_settings({"last_backup_at": stamp, "backup_snoozed_until": None})
+    # Plain marker with only the time, so `make doctor` can check backup age while locked.
+    from app.tools.doctor import write_backup_marker
+
+    write_backup_marker(state.config.home, stamp)
 
     return Response(
         blob,
