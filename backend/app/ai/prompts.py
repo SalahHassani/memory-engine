@@ -62,7 +62,12 @@ CHAT_SCHEMA = {
 }
 
 
-def build_chat_system(name: str, mode: str, style: dict | None, memories: list[dict], user_name: str = "") -> str:
+def build_chat_system_parts(
+    name: str, mode: str, style: dict | None, memories: list[dict], user_name: str = ""
+) -> tuple[str, str]:
+    """(stable, per_turn). The stable part (humanizer + injection guard + Style Card) is the
+    same for every turn of a mode, so the Anthropic API can cache it (review fix 0.7). The
+    memories change with every message, so they come after the cache breakpoint."""
     parts = [HUMANIZER.format(name=name, mode_text=MODES.get(mode, MODES["companion"]), guard=INJECTION_GUARD)]
     if user_name:
         parts.append(f"The user's name is {user_name}.")
@@ -73,10 +78,14 @@ def build_chat_system(name: str, mode: str, style: dict | None, memories: list[d
         for m in memories:
             flag = "" if m.get("confirmed") else " (unconfirmed)"
             lines.append(f"[{m['id']}] ({m.get('date') or 'undated'}){flag} {m['text']}")
-        parts.append("<memories>\n" + "\n".join(lines) + "\n</memories>")
+        dynamic = "<memories>\n" + "\n".join(lines) + "\n</memories>"
     else:
-        parts.append("<memories>\n(nothing relevant remembered yet)\n</memories>")
-    return "\n\n".join(parts)
+        dynamic = "<memories>\n(nothing relevant remembered yet)\n</memories>"
+    return "\n\n".join(parts), dynamic
+
+
+def build_chat_system(name: str, mode: str, style: dict | None, memories: list[dict], user_name: str = "") -> str:
+    return "\n\n".join(build_chat_system_parts(name, mode, style, memories, user_name))
 
 
 def style_summary(style: dict | None) -> str:

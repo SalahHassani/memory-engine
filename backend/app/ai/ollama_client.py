@@ -81,6 +81,7 @@ class OllamaClient:
         system: str,
         messages: list[dict],
         schema: dict | None = None,
+        system_prefix: str = "",
         max_tokens: int = 2000,
         temperature: float = 0.7,
         restore: bool = True,
@@ -92,7 +93,7 @@ class OllamaClient:
         (the example generator uses that, so secrets can't end up in training data)."""
         settings = self.store.get_settings()
         redactor = Redactor(allowed=frozenset(settings.get("redaction_allowed", [])))
-        red_system = redactor.redact(system)
+        red_system = redactor.redact(f"{system_prefix}\n\n{system}" if system_prefix else system)
         red_messages = [{"role": m["role"], "content": redactor.redact(m["content"])} for m in messages]
         body: dict[str, Any] = {
             "model": model,

@@ -1,5 +1,6 @@
 """The only door to the internet. Every AI call goes through AIClient.complete, which:
-1. checks the daily spending cap,
+1. checks the daily spending cap and reserves the estimated cost (atomically, so parallel
+   calls can't overshoot the cap); the reservation is settled with the real cost after,
 2. runs the redaction filter over everything being sent,
 3. saves the exact (redacted) payload to the local "what was sent" log,
 4. calls the Anthropic API,
@@ -99,20 +100,17 @@ class AIClient:
         max_tokens: int = 4000,
         effort: str = "low",
         restore: bool = True,
+        system_prefix: str = "",
     ) -> AIResult:
+        """`system_prefix`: a stable start of the system prompt, sent as a cached block."""
         settings = self.store.get_settings()
         cap = float(settings.get("spending_cap_eur", 1.0))
-        spent = self.store.spend_today_eur()
         redactor = Redactor(allowed=frozenset(settings.get("redaction_allowed", [])))
+        red_prefix = redactor.redact(system_prefix) if system_prefix else ""
         red_system = redactor.redact(system)
         red_messages = [{"role": m["role"], "content": redactor.redact(m["content"])} for m in messages]
-        payload_chars = len(red_system) + sum(len(m["content"]) for m in red_messages)
+        payload_chars = len(red_prefix) + len(red_system) + sum(len(m["content"]) for m in red_messages)
         estimate = estimate_cost_eur(self.config, model, payload_chars, expected_output_tokens=600)
-        if spent + estimate > cap:
-            raise SpendingCapReached(
-                f"Today's AI spending cap (€{cap:.2f}) is reached (spent €{spent:.3f}). "
-                "You can raise it in Settings, or continue tomorrow."
-            )
         api = self._messages_api()
         kwargs: dict[str, Any] = dict(
             model=model,
@@ -121,31 +119,47 @@ class AIClient:
             messages=red_messages,
             output_config={"effort": effort},
         )
+        if red_prefix:
+            kwargs["system"] = [
+                {"type": "text", "text": red_prefix, "cache_control": {"type": "ephemeral"}},
+                {"type": "text", "text": red_system},
+            ]
         if schema:
             kwargs["output_config"]["format"] = {"type": "json_schema", "schema": schema}
-        log_id = self.store.log_ai_request(
-            timestamp=_now(),
-            task=task,
-            model=model,
-            redacted_payload=json.dumps({"system": red_system, "messages": red_messages}, ensure_ascii=False),
-            status="sending",
-            redaction_counts=json.dumps(redactor.counts),
-        )
+        logged_system = f"{red_prefix}\n\n{red_system}" if red_prefix else red_system
+        # Check the cap and reserve the estimate in one step, under the store lock, so two
+        # parallel calls can't both see "room left" (review fix 0.6). The "sending" row
+        # counts towards today's spend until it is settled below.
+        with self.store.lock:
+            spent = self.store.spend_today_eur()
+            if spent + estimate > cap:
+                raise SpendingCapReached(
+                    f"Today's AI spending cap (€{cap:.2f}) is reached (spent €{spent:.3f}). "
+                    "You can raise it in Settings, or continue tomorrow."
+                )
+            log_id = self.store.log_ai_request(
+                timestamp=_now(),
+                task=task,
+                model=model,
+                redacted_payload=json.dumps({"system": logged_system, "messages": red_messages}, ensure_ascii=False),
+                status="sending",
+                cost_eur=estimate,
+                redaction_counts=json.dumps(redactor.counts),
+            )
         try:
             resp = api.create(**kwargs)
         except Exception as exc:  # map SDK errors to friendly messages
             msg = _friendly_error(exc)
-            self.store.update_ai_request(log_id, status="error", response_text=msg)
+            self.store.update_ai_request(log_id, status="error", response_text=msg, cost_eur=0)
             raise (AIUnreachable if _unreachable(exc) else AIError)(msg) from exc
 
         usage = getattr(resp, "usage", None)
-        in_tok = (
-            int(getattr(usage, "input_tokens", 0) or 0)
-            + int(getattr(usage, "cache_read_input_tokens", 0) or 0)
-            + int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
-        )
+        uncached = int(getattr(usage, "input_tokens", 0) or 0)
+        cache_read = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
+        cache_write = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+        in_tok = uncached + cache_read + cache_write
         out_tok = int(getattr(usage, "output_tokens", 0) or 0)
-        cost = request_cost_eur(self.config, model, in_tok, out_tok)
+        cost = request_cost_eur(self.config, model, uncached, out_tok, cache_read, cache_write)
         stop = getattr(resp, "stop_reason", None)
         raw = "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text")
         status = "ok" if stop != "refusal" else "refused"

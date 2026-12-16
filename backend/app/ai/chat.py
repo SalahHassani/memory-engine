@@ -14,7 +14,7 @@ import re
 
 from app.ai import distress
 from app.ai.client import AIError, AIUnreachable, NoApiKey
-from app.ai.prompts import CHAT_SCHEMA, build_chat_system
+from app.ai.prompts import CHAT_SCHEMA, build_chat_system_parts
 from app.memory.retrieval import fact_text
 
 VALID_MOODS = {"neutral", "happy", "curious", "concerned"}
@@ -70,7 +70,7 @@ def chat_turn(
     if conversation_id is None or not store.one("SELECT id FROM conversations WHERE id=?", (conversation_id,)):
         conversation_id = store.new_conversation(mode)
     memories = [m.as_dict() for m in retriever.context_for_chat(message, config.context_token_budget)]
-    system = build_chat_system(
+    stable, per_turn = build_chat_system_parts(
         settings["avatar"].get("name", "Doppel"), mode, store.latest_style(), memories, settings.get("user_name", "")
     )
     history = store.conversation_messages(conversation_id, limit=12)
@@ -81,7 +81,8 @@ def chat_turn(
     ]
     msgs.append({"role": "user", "content": wrap_user(message)})
 
-    request = {"task": "chat", "system": system, "messages": msgs, "schema": CHAT_SCHEMA}
+    # The stable part is sent as a cached prefix (cheaper repeated chats); same text either way.
+    request = {"task": "chat", "system_prefix": stable, "system": per_turn, "messages": msgs, "schema": CHAT_SCHEMA}
     offline = False
     try:
         res = ai.complete(model=config.chat_model, max_tokens=4000, effort="low", **request)
