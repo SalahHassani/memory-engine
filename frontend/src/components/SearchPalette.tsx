@@ -3,13 +3,22 @@ import { api } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
 
-type Hit = { id: string | number; text: string; date?: string | null; title?: string; by?: string; status?: string }
+type Hit = {
+  id: string | number
+  text: string
+  date?: string | null
+  title?: string
+  by?: string
+  status?: string
+  path?: string
+}
 type Result = { query: string; groups: Partial<Record<Group, Hit[]>>; semantic?: boolean }
-type Group = 'entries' | 'memories' | 'goals' | 'decisions' | 'examples'
-const ORDER: Group[] = ['entries', 'memories', 'goals', 'decisions', 'examples']
+type Group = 'entries' | 'memories' | 'files' | 'goals' | 'decisions' | 'examples'
+const ORDER: Group[] = ['entries', 'memories', 'files', 'goals', 'decisions', 'examples']
 const PAGE: Record<Group, string> = {
   entries: 'journal',
   memories: 'memory',
+  files: 'files',
   goals: 'goals',
   decisions: 'home',
   examples: 'dataset',
@@ -79,6 +88,11 @@ export function SearchPalette() {
     const item = flat[i]
     if (!item) return
     close()
+    if (item.g === 'files') {
+      // Files open in the desktop's default app (Phase 5).
+      void api.post(`/api/files/${item.h.id}/open`, { reveal: false }).catch(() => undefined)
+      return
+    }
     goTo(PAGE[item.g])
   }
 
@@ -139,6 +153,7 @@ export function SearchPalette() {
                         {h.title && <div className="font-medium">{h.title}</div>}
                         <div className="line-clamp-2">{h.text}</div>
                         <div className="text-xs muted">
+                          {h.path && <span className="font-mono break-all">{h.path}</span>}
                           {h.date}
                           {h.by && ` · ${t(`search.by.${h.by}` as Key)}`}
                         </div>

@@ -691,6 +691,45 @@ MIGRATIONS: list[str] = [
         added_at TEXT NOT NULL
     );
     """,
+    # 25: Phase 5 step 2 - file index: one row per file, text chunks with vectors + FTS.
+    """
+    CREATE TABLE files (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        folder_id INTEGER NOT NULL REFERENCES watched_folders(id) ON DELETE CASCADE,
+        path TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        ext TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        mtime REAL NOT NULL,
+        hash TEXT,
+        title TEXT NOT NULL DEFAULT '',
+        pages INTEGER,
+        doc_type TEXT NOT NULL DEFAULT 'other',
+        summary TEXT NOT NULL DEFAULT '',
+        sensitivity TEXT NOT NULL DEFAULT 'normal' CHECK (sensitivity IN ('normal','private','secret')),
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','indexed','error','needs_ocr')),
+        error TEXT,
+        indexed_at TEXT,
+        understood_at TEXT
+    );
+    CREATE INDEX idx_files_folder ON files(folder_id);
+    CREATE TABLE file_chunks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+        seq INTEGER NOT NULL,
+        page INTEGER,
+        text TEXT NOT NULL,
+        vector BLOB
+    );
+    CREATE INDEX idx_file_chunks_file ON file_chunks(file_id);
+    CREATE VIRTUAL TABLE file_fts USING fts5(text, tokenize = 'unicode61 remove_diacritics 2');
+    CREATE TRIGGER file_chunks_ai AFTER INSERT ON file_chunks BEGIN
+        INSERT INTO file_fts(rowid, text) VALUES (new.id, new.text);
+    END;
+    CREATE TRIGGER file_chunks_ad AFTER DELETE ON file_chunks BEGIN
+        DELETE FROM file_fts WHERE rowid = old.id;
+    END;
+    """,
 ]
 
 

@@ -138,7 +138,15 @@ def tag_entries(s, payload: dict, ctx) -> dict:
     return {"tagged": tag_pending(s.store)}
 
 
+def index_files(s, payload: dict, ctx) -> dict:
+    """Incremental pass over the watched folders (Phase 5 step 2)."""
+    from app.files.index import index_all
+
+    return index_all(s.store, s.retriever.embedder, ctx)
+
+
 def register_all(queue) -> None:
+    queue.register("index_files", index_files)
     queue.register("tag_entries", tag_entries)
     queue.register("practice_scenarios", practice_scenarios)
     queue.register("opinion_cards", opinion_cards)

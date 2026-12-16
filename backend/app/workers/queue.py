@@ -37,6 +37,7 @@ KINDS = (
     "opinion_cards",
     "practice_scenarios",
     "tag_entries",
+    "index_files",
 )
 ACTIVE = ("queued", "running")
 
