@@ -24,6 +24,7 @@ from app.api import (
     interview,
     jobs,
     memory,
+    models,
     reminders,
     settings,
     stt,
@@ -116,6 +117,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
         reminders,
         tts,
         stt,
+        models,
     ):
         app.include_router(r.router)
 

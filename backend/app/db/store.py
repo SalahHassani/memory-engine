@@ -27,6 +27,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "last_backup_at": None,  # set when an encrypted backup is exported
     "backup_snoozed_until": None,  # "remind me later" on the weekly backup prompt
     "offline_fallback": True,  # chat falls back to the local Ollama model when Claude is unreachable
+    "train_include_claude_examples": False,  # Phase 4: Anthropic terms, so off by default
     "future_years": 10,  # Future Me speaks from this many years ahead (1-30)
     # Healthy use (Phase 3): after this many messages in a day, Future Me gently suggests
     # going out and living. On by default, can be turned off.
