@@ -66,6 +66,9 @@ export type Settings = {
   claude_generator_opt_in: boolean
   offline_fallback: boolean
   last_backup_at: string | null
+  future_years: number
+  healthy_use: boolean
+  healthy_use_daily_messages: number
 }
 
 export type GeneratorStatus = {
@@ -132,6 +135,10 @@ export type ChatReply = {
   mode?: ChatMode
   /** Me Now only: Style Card confidence, averaged with the Twin Score (0-100). */
   sounds_like_you?: number | null
+  /** Future Me only: how many years ahead it speaks from. */
+  future_years?: number | null
+  /** Healthy-use guardrail fired: Future Me suggested stepping away. */
+  nudge?: boolean
   reply: string
   mood: Mood
   used_memories: MemoryRef[]

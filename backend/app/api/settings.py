@@ -41,6 +41,9 @@ class SettingsPatch(BaseModel):
     offline_fallback: bool | None = None
     ollama_model: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[\w.:/-]+$")
     claude_generator_opt_in: bool | None = None
+    future_years: int | None = Field(default=None, ge=1, le=30)
+    healthy_use: bool | None = None
+    healthy_use_daily_messages: int | None = Field(default=None, ge=5, le=1000)
 
 
 class ApiKeyIn(BaseModel):
