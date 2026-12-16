@@ -211,6 +211,46 @@ export function SettingsPage() {
         </label>
       </Section>
 
+      <Section title={t('settings.futureMe')}>
+        <div className="grid gap-3 sm:grid-cols-2 text-sm">
+          <label>
+            {t('settings.futureYears')}
+            <input
+              className="input mt-1"
+              type="number"
+              min={1}
+              max={30}
+              defaultValue={s.future_years}
+              onBlur={(e) => patch({ future_years: Math.max(1, Math.min(30, Number(e.target.value) || 10)) })}
+            />
+          </label>
+          <label className="flex gap-2 items-start sm:col-span-2">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={s.healthy_use}
+              onChange={(e) => patch({ healthy_use: e.target.checked })}
+            />
+            {t('settings.healthyUse')}
+          </label>
+          {s.healthy_use && (
+            <label>
+              {t('settings.healthyUseAfter')}
+              <input
+                className="input mt-1"
+                type="number"
+                min={5}
+                max={1000}
+                defaultValue={s.healthy_use_daily_messages}
+                onBlur={(e) =>
+                  patch({ healthy_use_daily_messages: Math.max(5, Math.min(1000, Number(e.target.value) || 40)) })
+                }
+              />
+            </label>
+          )}
+        </div>
+      </Section>
+
       <Section title={t('settings.passphrase')}>
         <ChangePassphrase />
       </Section>

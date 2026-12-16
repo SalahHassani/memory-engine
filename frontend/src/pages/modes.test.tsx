@@ -48,7 +48,8 @@ describe('Phase 3 modes', () => {
     const chips = screen.getAllByRole('radio')
     expect(group).toBeInTheDocument()
     expect(chips.map((c) => c.textContent)).toEqual(['💬 Companion', '✍️ Me Now', '🌅 Future Me', '🔀 Two Futures'])
-    expect(chips[2]).toBeDisabled()
+    expect(chips[2]).not.toBeDisabled()
+    expect(chips[3]).toBeDisabled()
     expect(chips[0]).toHaveAttribute('aria-checked', 'true')
 
     fireEvent.keyDown(window, { key: '2' })
@@ -112,5 +113,32 @@ describe('Phase 3 modes', () => {
       expect(calls).toContainEqual(['POST', '/api/messages/42/feedback', { verdict: 'me', fixed: null }]),
     )
     expect(await screen.findByText('Thanks, noted.')).toBeInTheDocument()
+  })
+
+  it('Future Me: key 3, years slider, reflection label and future_years in the request', async () => {
+    const calls = mockApi((url) => {
+      if (url === '/api/chat')
+        return { ...draft, mode: 'future_me', future_years: 10, sounds_like_you: null, reply: 'I remember that worry.' }
+      if (url === '/api/settings') return { future_years: 15, voice_replies: false }
+      return { initialized: true, unlocked: false }
+    })
+    render(
+      <AppProvider>
+        <Home />
+      </AppProvider>,
+    )
+    fireEvent.keyDown(window, { key: '3' })
+    expect(screen.getByText('Future Me is a reflection tool, not a prediction.')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /future self 10 years ahead/ })).toBeInTheDocument()
+    const slider = screen.getByRole('slider')
+    fireEvent.change(slider, { target: { value: '15' } })
+    fireEvent.keyUp(slider, { key: 'ArrowRight' })
+    await waitFor(() => expect(calls).toContainEqual(['PATCH', '/api/settings', { future_years: 15 }]))
+    const input = screen.getByLabelText('Ask your future self…')
+    fireEvent.change(input, { target: { value: 'Should I keep going with German?' } })
+    fireEvent.submit(input.closest('form')!)
+    expect((await screen.findAllByText('I remember that worry.')).length).toBeGreaterThan(0)
+    expect(calls.find(([, u]) => u === '/api/chat')?.[2]).toMatchObject({ mode: 'future_me', future_years: 15 })
+    expect(screen.queryByText(/Sounds like you/)).toBeNull()
   })
 })

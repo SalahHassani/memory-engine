@@ -14,7 +14,7 @@ import re
 
 from app.ai import distress
 from app.ai.client import AIError, AIUnreachable, NoApiKey
-from app.ai.prompts import CHAT_SCHEMA, build_chat_system_parts
+from app.ai.prompts import CHAT_SCHEMA, HEALTHY_USE_NOTE, build_chat_system_parts
 from app.memory.retrieval import fact_text
 
 VALID_MOODS = {"neutral", "happy", "curious", "concerned"}
@@ -61,6 +61,22 @@ def sounds_like_you(store) -> int:
     return round(conf if twin is None else (conf + float(twin)) / 2)
 
 
+def messages_today(store) -> int:
+    from app.db.store import today_local
+
+    r = store.one(
+        "SELECT COUNT(*) c FROM messages WHERE role='user' AND date(created_at,'localtime') = ?", (today_local(),)
+    )
+    return int(r["c"]) if r else 0
+
+
+def needs_nudge(store, settings: dict) -> bool:
+    """Healthy-use guardrail: after many messages today, Future Me suggests living a little."""
+    if not settings.get("healthy_use", True):
+        return False
+    return messages_today(store) + 1 >= int(settings.get("healthy_use_daily_messages", 40))  # +1: this message
+
+
 def wrap_user(text: str) -> str:
     """Mark the user's words as data for the injection guard in the system prompt."""
     return f"<user_data>\n{text}\n</user_data>"
@@ -75,15 +91,39 @@ def chat_turn(
     conversation_id: int | None = None,
     mode: str = "companion",
     local_ai=None,
+    future_years: int | None = None,
 ) -> dict:
     settings = store.get_settings()
     lang = settings.get("language", "en")
-    conv = store.one("SELECT id, mode FROM conversations WHERE id=?", (conversation_id,)) if conversation_id else None
-    if not conv or conv["mode"] != mode:  # switching mode starts a fresh conversation
-        conversation_id = store.new_conversation(mode)
+    years = None
+    if mode == "future_me":
+        years = max(1, min(30, int(future_years or settings.get("future_years", 10))))
+    conv = (
+        store.one("SELECT id, mode, future_years FROM conversations WHERE id=?", (conversation_id,))
+        if conversation_id
+        else None
+    )
+    if not conv or conv["mode"] != mode or conv["future_years"] != years:  # new mode or years: fresh conversation
+        conversation_id = store.new_conversation(mode, years)
     memories = [m.as_dict() for m in retriever.context_for_chat(message, config.context_token_budget)]
+    goals = None
+    nudge = False
+    if mode == "future_me":
+        from app.goals.service import active_goals
+
+        # Built ONLY from confirmed facts, the user's own words and active goals.
+        memories = [m for m in memories if m["kind"] != "fact" or m.get("confirmed")]
+        goals = active_goals(store)
+        nudge = needs_nudge(store, settings)
     stable, per_turn = build_chat_system_parts(
-        settings["avatar"].get("name", "Doppel"), mode, store.latest_style(), memories, settings.get("user_name", "")
+        settings["avatar"].get("name", "Doppel"),
+        mode,
+        store.latest_style(),
+        memories,
+        settings.get("user_name", ""),
+        years=years or 10,
+        goals=goals,
+        extra=HEALTHY_USE_NOTE if nudge else "",
     )
     history = store.conversation_messages(conversation_id, limit=12)
     # Every user turn (not only the newest) is wrapped as data (review fix 0.3).
@@ -124,6 +164,8 @@ def chat_turn(
         "message_id": message_id,
         "mode": mode,
         "sounds_like_you": sounds_like_you(store) if mode == "me_now" else None,
+        "future_years": years,
+        "nudge": nudge,
         "reply": reply,
         "mood": mood,
         "used_memories": [by_id[i] for i in used],

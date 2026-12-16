@@ -16,13 +16,22 @@ class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=20_000)
     conversation_id: int | None = None
     mode: str = Field(default="companion", pattern=f"^({'|'.join(CHAT_MODES)})$")
+    future_years: int | None = Field(default=None, ge=1, le=30)
 
 
 @router.post("/chat")
 def chat(body: ChatIn, s=Depends(require_session)):
     try:
         return chat_turn(
-            s.store, s.retriever, s.ai, s.config, body.message.strip(), body.conversation_id, body.mode, s.local_ai
+            s.store,
+            s.retriever,
+            s.ai,
+            s.config,
+            body.message.strip(),
+            body.conversation_id,
+            body.mode,
+            s.local_ai,
+            body.future_years,
         )
     except NoApiKey as exc:
         raise HTTPException(428, str(exc)) from exc
@@ -61,6 +70,7 @@ async def chat_voice(
     audio: UploadFile = File(...),
     conversation_id: int | None = None,
     mode: str = "companion",
+    future_years: int | None = None,
     s=Depends(require_session),
 ):
     """Push-to-talk: transcribe locally, then chat. The audio is not stored."""
@@ -79,7 +89,9 @@ async def chat_voice(
         raise HTTPException(
             422, "I couldn't hear anything. Try again?" if lang != "de" else "Ich habe nichts verstanden."
         )
-    if mode not in CHAT_MODES:
-        raise HTTPException(422, "unknown mode")
-    res = await run_in_threadpool(chat, ChatIn(message=text, conversation_id=conversation_id, mode=mode), s)
+    if mode not in CHAT_MODES or (future_years is not None and not 1 <= future_years <= 30):
+        raise HTTPException(422, "unknown mode or years")
+    res = await run_in_threadpool(
+        chat, ChatIn(message=text, conversation_id=conversation_id, mode=mode, future_years=future_years), s
+    )
     return {"transcript": text, **res}

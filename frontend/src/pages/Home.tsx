@@ -46,6 +46,7 @@ export function Home() {
   const [source, setSource] = useState<MemoryRef | null>(null)
   const [correction, setCorrection] = useState<Correction | null>(null)
   const [corrected, setCorrected] = useState('')
+  const [years, setYears] = useState<number>(settings?.future_years ?? 10)
   const [mode, setModeState] = useState<ChatMode>(() => {
     const saved = localStorage.getItem('me.mode') as ChatMode | null // UI preference only
     return saved && AVAILABLE_MODES.has(saved) ? saved : 'companion'
@@ -110,7 +111,14 @@ export function Home() {
     setTurns((ts) => [...ts, { role: 'user', text: msg }])
     setActivity('thinking')
     try {
-      handleReply(await api.post<ChatReply>('/api/chat', { message: msg, conversation_id: conv, mode }))
+      handleReply(
+        await api.post<ChatReply>('/api/chat', {
+          message: msg,
+          conversation_id: conv,
+          mode,
+          ...(mode === 'future_me' ? { future_years: years } : {}),
+        }),
+      )
     } catch (err) {
       fail(err)
     }
@@ -140,12 +148,13 @@ export function Home() {
     fd.append('audio', blob, 'talk.webm')
     try {
       const q = new URLSearchParams({ mode })
+      if (mode === 'future_me') q.set('future_years', String(years))
       if (conv) q.set('conversation_id', String(conv))
       handleReply(await api.post<ChatReply>(`/api/chat/voice?${q}`, fd))
     } catch (err) {
       fail(err)
     }
-  }, [conv, mode, handleReply, fail])
+  }, [conv, mode, years, handleReply, fail])
 
   // A new mode starts a fresh conversation (the server does the same).
   const setMode = useCallback(
@@ -187,6 +196,18 @@ export function Home() {
     }
   }, [startTalk, endTalk])
 
+  // Years ahead for Future Me: a new number starts a fresh conversation, saved as the default.
+  async function changeYears(n: number) {
+    setYears(n)
+    setConv(null)
+    setTurns([])
+    try {
+      setSettings(await api.patch<Settings>('/api/settings', { future_years: n }))
+    } catch {
+      /* keeps working with the local value */
+    }
+  }
+
   async function toggleVoice() {
     if (!settings) return
     const s = await api.patch<Settings>('/api/settings', { voice_replies: !settings.voice_replies })
@@ -205,6 +226,8 @@ export function Home() {
   }
 
   const last = [...turns].reverse().find((x) => x.role === 'assistant')
+  const placeholder =
+    mode === 'me_now' ? t('meNow.placeholder') : mode === 'future_me' ? t('future.placeholder') : t('home.placeholder')
   const state = resolveState(activity, mood)
 
   return (
@@ -230,7 +253,28 @@ export function Home() {
         shape={avatar?.shape}
         maturity={maturity}
         name={avatar?.name}
+        future={mode === 'future_me' ? years : 0}
       />
+      {mode === 'future_me' && (
+        <div className="flex flex-col items-center gap-1 text-sm">
+          <label className="flex items-center gap-2">
+            <span className="muted">{t('future.years')}</span>
+            <input
+              type="range"
+              min={1}
+              max={30}
+              value={years}
+              onChange={(e) => setYears(Number(e.target.value))}
+              onMouseUp={(e) => changeYears(Number((e.target as HTMLInputElement).value))}
+              onKeyUp={(e) => changeYears(Number((e.target as HTMLInputElement).value))}
+              onTouchEnd={(e) => changeYears(Number((e.target as HTMLInputElement).value))}
+              aria-valuetext={t('future.yearsValue', { n: years })}
+            />
+            <span className="w-16">{t('future.yearsValue', { n: years })}</span>
+          </label>
+          <p className="muted text-xs">{t('future.label')}</p>
+        </div>
+      )}
 
       {/* Captions for everything spoken */}
       <div className="min-h-16 max-w-xl text-center" aria-live="polite">
@@ -244,7 +288,9 @@ export function Home() {
                 ? t('home.noKey')
                 : mode === 'me_now'
                   ? t('meNow.greeting')
-                  : t('home.greeting')}
+                  : mode === 'future_me'
+                    ? t('future.greeting', { n: years })
+                    : t('home.greeting')}
           </p>
         )}
         {last?.mode === 'me_now' && last.messageId && activity === 'idle' && (
@@ -324,14 +370,14 @@ export function Home() {
 
       <form onSubmit={send} className="w-full max-w-xl flex gap-2">
         <label className="sr-only" htmlFor="chat-input">
-          {mode === 'me_now' ? t('meNow.placeholder') : t('home.placeholder')}
+          {placeholder}
         </label>
         <input
           id="chat-input"
           className="input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={mode === 'me_now' ? t('meNow.placeholder') : t('home.placeholder')}
+          placeholder={placeholder}
           autoComplete="off"
           maxLength={20000}
         />

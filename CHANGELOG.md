@@ -39,6 +39,13 @@ All notable changes to this project are documented here. The format follows
   keep mentioning ("You've mentioned … 4 times. Make it a goal?"), built locally from
   goal facts; nothing is saved until you confirm. New entries are linked to active goals
   as suggestions (local embeddings); you confirm or unlink them. Shortcut `g` `o`.
+- **Future Me** mode (Phase 3 step 3): your future self, 1–30 years ahead (slider on
+  Home, default in Settings), built only from your active goals, confirmed facts and your
+  own words. Labelled "a reflection tool, not a prediction"; never states future events as
+  facts; no medical, legal or financial certainty. The avatar gets a Future look (silver
+  accent, slower and calmer motion, a soft glow, faint smile lines that grow with the years).
+- Healthy-use guardrail, on by default: after 40 messages in a day (configurable) Future Me
+  gently suggests stepping away and living a little.
 - `docs/specs/PHASE3_SPEC.md` (Phase 3 "Future Me" spec).
 
 ## [0.2.0] - 2026-12-15

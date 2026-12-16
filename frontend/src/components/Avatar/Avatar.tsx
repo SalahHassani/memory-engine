@@ -1,6 +1,6 @@
 import { motion, useReducedMotion, type TargetAndTransition } from 'framer-motion'
 import { useEffect, useState } from 'react'
-import { faceFor, levelFor, mouthPath, type AvatarState } from './avatarState'
+import { faceFor, levelFor, mixHex, mouthPath, type AvatarState } from './avatarState'
 
 type Props = {
   state: AvatarState
@@ -11,7 +11,12 @@ type Props = {
   maturity?: number
   name?: string
   size?: number
+  /** Future Me: years ahead (0 = today). Same character, older and calmer: silver accent,
+   * slower motion, a soft different glow; the change grows a little with the years. */
+  future?: number
 }
+
+const SILVER = '#c3c7d1'
 
 const BODIES = {
   blob: 'M100 22 C150 22 178 58 178 104 C178 152 146 182 100 182 C54 182 22 152 22 104 C22 58 50 22 100 22 Z',
@@ -38,8 +43,17 @@ export function Avatar({
   maturity = 0,
   name = 'Doppel',
   size = 260,
+  future = 0,
 }: Props) {
   const reduce = useReducedMotion()
+  const f = Math.max(0, Math.min(1, future / 30)) // 0..1
+  const isFuture = future > 0
+  if (isFuture) {
+    accent = mixHex(accent, SILVER, 0.45 + 0.4 * f)
+    color = mixHex(color, '#8fa3c7', 0.15 + 0.25 * f)
+  }
+  const browColor = isFuture ? mixHex('#2b2a33', '#aeb3be', 0.3 + 0.6 * f) : '#2b2a33'
+  const calm = isFuture ? 1 + 0.8 * f : 1 // slower breathing and blinking
   const face = faceFor(state)
   const level = levelFor(maturity)
   const [blink, setBlink] = useState(false)
@@ -54,12 +68,12 @@ export function Avatar({
           window.setTimeout(() => setBlink(false), 140)
           loop()
         },
-        2500 + Math.random() * 3000,
+        (2500 + Math.random() * 3000) * calm,
       )
     }
     loop()
     return () => window.clearTimeout(timer)
-  }, [reduce])
+  }, [reduce, calm])
 
   const ring = 2 * Math.PI * 96
   const eyeRy = blink ? 1.2 : 11 * face.eyeScale
@@ -68,7 +82,14 @@ export function Avatar({
 
   return (
     <figure className="flex flex-col items-center select-none" aria-live="polite">
-      <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-label={`${name} is ${LABELS[state]}`}>
+      <svg
+        viewBox="0 0 200 200"
+        width={size}
+        height={size}
+        role="img"
+        aria-label={`${name} is ${LABELS[state]}${isFuture ? `, as your future self ${future} years ahead` : ''}`}
+        data-future={isFuture ? future : undefined}
+      >
         <defs>
           <radialGradient id="me-body" cx="38%" cy="30%" r="80%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
@@ -97,6 +118,21 @@ export function Avatar({
           transition={{ duration: reduce ? 0 : 1.2 }}
         />
 
+        {/* Future Me: a soft, slow, silver-blue glow behind the body */}
+        {isFuture && (
+          <motion.circle
+            cx="100"
+            cy="104"
+            r="86"
+            fill="#bfe3ff"
+            filter="url(#me-glow)"
+            initial={{ opacity: 0.25 + 0.15 * f }}
+            animate={anim({ opacity: [0.2 + 0.1 * f, 0.38 + 0.15 * f, 0.2 + 0.1 * f] })}
+            transition={{ duration: 6 * calm, repeat: Infinity, ease: 'easeInOut' }}
+            data-testid="future-glow"
+          />
+        )}
+
         {/* listening glow */}
         {state === 'listening' && (
           <motion.circle
@@ -115,7 +151,7 @@ export function Avatar({
           style={{ originX: '100px', originY: '180px' }}
           animate={anim({ scale: state === 'idle' ? [1, 1.025, 1] : 1, rotate: face.headTilt })}
           transition={{
-            scale: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
+            scale: { duration: 4 * calm, repeat: Infinity, ease: 'easeInOut' },
             rotate: { type: 'spring', stiffness: 80 },
           }}
         >
@@ -147,7 +183,7 @@ export function Avatar({
           ))}
 
           {/* brows */}
-          <g stroke="#2b2a33" strokeWidth="3" strokeLinecap="round" opacity="0.75">
+          <g stroke={browColor} strokeWidth="3" strokeLinecap="round" opacity="0.75">
             <motion.line
               x1="64"
               x2="84"
@@ -185,6 +221,14 @@ export function Avatar({
           />
           <circle cx="77" cy="91" r="2.6" fill="#fff" opacity={blink ? 0 : 0.9} />
           <circle cx="129" cy="91" r="2.6" fill="#fff" opacity={blink ? 0 : 0.9} />
+
+          {/* Future Me: faint smile lines that deepen a little with the years */}
+          {isFuture && f > 0.2 && (
+            <g stroke="#2b2a33" strokeWidth="1.2" strokeLinecap="round" fill="none" opacity={0.15 + 0.25 * f}>
+              <path d="M58 92 q-5 -2 -7 -6 M58 99 q-6 1 -8 4" />
+              <path d="M142 92 q5 -2 7 -6 M142 99 q6 1 8 4" />
+            </g>
+          )}
 
           {face.blush && (
             <g fill="#ff7b8a" opacity="0.35">

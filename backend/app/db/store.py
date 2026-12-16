@@ -27,6 +27,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "last_backup_at": None,  # set when an encrypted backup is exported
     "backup_snoozed_until": None,  # "remind me later" on the weekly backup prompt
     "offline_fallback": True,  # chat falls back to the local Ollama model when Claude is unreachable
+    "future_years": 10,  # Future Me speaks from this many years ahead (1-30)
+    # Healthy use (Phase 3): after this many messages in a day, Future Me gently suggests
+    # going out and living. On by default, can be turned off.
+    "healthy_use": True,
+    "healthy_use_daily_messages": 40,
 }
 
 
@@ -270,8 +275,11 @@ class Store:
         )
 
     # ---- conversations ------------------------------------------------------
-    def new_conversation(self, mode: str = "companion") -> int:
-        return self.x("INSERT INTO conversations (started_at, mode) VALUES (?, ?)", (now_iso(), mode))
+    def new_conversation(self, mode: str = "companion", future_years: int | None = None) -> int:
+        return self.x(
+            "INSERT INTO conversations (started_at, mode, future_years) VALUES (?, ?, ?)",
+            (now_iso(), mode, future_years),
+        )
 
     def add_message(
         self,

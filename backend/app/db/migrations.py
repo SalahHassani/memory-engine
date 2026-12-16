@@ -356,6 +356,10 @@ MIGRATIONS: list[str] = [
         decided_at TEXT NOT NULL
     );
     """,
+    # 12: Phase 3 step 3 - Future Me speaks from N years ahead (per conversation).
+    """
+    ALTER TABLE conversations ADD COLUMN future_years INTEGER;
+    """,
 ]
 
 
