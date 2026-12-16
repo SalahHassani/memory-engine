@@ -399,6 +399,38 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE twin_test_runs ADD COLUMN source TEXT NOT NULL DEFAULT 'twin' CHECK (source IN ('twin','me_now'));
     """,
+    # 16: Phase 4 step 4 - my own model: model versions and training runs.
+    """
+    CREATE TABLE models (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        version TEXT NOT NULL UNIQUE,
+        base_model TEXT NOT NULL,
+        snapshot_id INTEGER REFERENCES dataset_snapshots(id) ON DELETE SET NULL,
+        target TEXT NOT NULL CHECK (target IN ('local','rented','cpu')),
+        metrics_json TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'trained' CHECK (status IN ('training','trained','promoted','retired')),
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE training_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        model_id INTEGER REFERENCES models(id) ON DELETE SET NULL,
+        base_model TEXT NOT NULL,
+        snapshot_id INTEGER REFERENCES dataset_snapshots(id) ON DELETE SET NULL,
+        target TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'queued'
+            CHECK (status IN ('queued','running','done','failed','cancelled')),
+        progress REAL NOT NULL DEFAULT 0,
+        loss_json TEXT NOT NULL DEFAULT '[]',
+        message TEXT,
+        config_json TEXT NOT NULL DEFAULT '{}',
+        manifest_json TEXT NOT NULL DEFAULT '{}',
+        bundle_key TEXT NOT NULL DEFAULT '',
+        eta_s INTEGER,
+        started_at TEXT NOT NULL,
+        finished_at TEXT,
+        remote_cleanup TEXT
+    );
+    """,
 ]
 
 

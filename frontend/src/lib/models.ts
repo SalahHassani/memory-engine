@@ -66,3 +66,24 @@ export type Catalogue = {
   recommended: string
   models: CatalogueModel[]
 }
+
+export type LossPoint = { step: number; loss?: number; eval_loss?: number }
+
+export type TrainingRun = {
+  id: number
+  model_id: number | null
+  base_model: string
+  target: 'local' | 'cpu' | 'rented'
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
+  progress: number
+  loss: LossPoint[]
+  message: string | null
+  eta_s: number | null
+  started_at: string
+  finished_at: string | null
+  cpu_trial: boolean
+  counts: { train_examples?: number; eval_examples?: number }
+  excluded_claude: number
+}
+
+export type RunsView = { runs: TrainingRun[]; environment: { installed: boolean } }

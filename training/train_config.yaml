@@ -1,0 +1,38 @@
+# Training defaults (Phase 4 spec section 5). The "advanced" panel can change the
+# values listed under `editable`; everything else is fixed on purpose.
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+train:
+  learning_rate: 2.0e-4
+  epochs: 3
+  max_seq_length: 2048
+  batch_size: 2
+  gradient_accumulation: 4
+  warmup_ratio: 0.05
+  weight_decay: 0.0
+  seed: 42
+  assistant_only_loss: true      # learn my answers, not the questions
+  eval_every_steps: 25
+  early_stopping_patience: 3     # evaluations without improvement before stopping
+  save_total_limit: 2            # best + latest checkpoint (resumable)
+  load_in_4bit: true             # QLoRA on GPU; the CPU trial uses full precision
+# Example weights are applied when the bundle is built: edited and correction examples x2.
+weights:
+  edited: 2
+  correction: 2
+cpu_trial:
+  max_steps: 30
+  max_seq_length: 512
+  batch_size: 1
+  gradient_accumulation: 2
+  eval_every_steps: 10
+editable:
+  lora.rank: [4, 64]
+  lora.alpha: [4, 128]
+  lora.dropout: [0.0, 0.3]
+  train.learning_rate: [1.0e-5, 1.0e-3]
+  train.epochs: [1, 5]
+  train.max_seq_length: [256, 4096]

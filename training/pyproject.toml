@@ -1,0 +1,52 @@
+# Separate, pinned environment for training (Phase 4 spec section 5). The GPU libraries
+# are large, so the app's backend does not depend on them.
+#
+#   cd training && uv venv && uv pip install -e ".[train]"      # GPU or CPU training
+#   cd training && uv pip install -e ".[dev]" && pytest         # unit tests (no torch)
+[project]
+name = "me-train"
+version = "0.4.0"
+description = "Memory Engine: fine-tune my own model (QLoRA) on my reviewed dataset"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "pyyaml==6.0.5",
+    "cryptography==51.0.1",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch==2.15.0",
+    "transformers==5.27.1",
+    "trl==1.20.0",
+    "peft==0.22.0",
+    "datasets==5.2.0",
+    "accelerate==1.16.0",
+    "safetensors==0.8.0",
+    "sentencepiece==0.2.3",
+]
+# NVIDIA GPU only: 4-bit loading and the faster Unsloth trainer (falls back to TRL + PEFT).
+gpu = [
+    "bitsandbytes==0.51.0",
+    "unsloth==2026.12.9",
+]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["me_train", "me_train.targets"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+markers = ["smoke: slow CPU smoke test that downloads a tiny model (CI nightly)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"

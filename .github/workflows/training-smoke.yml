@@ -1,0 +1,36 @@
+name: Training smoke test
+
+# Slow: fine-tunes a ~135M model on CPU on the synthetic dataset (Phase 4 spec section 11).
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  pull_request:
+    paths:
+      - "training/**"
+      - "backend/app/dataset/synthetic.py"
+      - ".github/workflows/training-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: training
+    env:
+      ME_SMOKE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      WANDB_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv venv
+      - run: uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+      - run: uv pip install -e ".[train,dev]"
+      - run: uv run --no-sync pytest -m smoke -v

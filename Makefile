@@ -5,7 +5,7 @@ FRONTEND := frontend
 
 
 .PHONY: install-autostart uninstall-autostart
-.PHONY: models doctor
+.PHONY: models doctor training-setup test-training
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
@@ -18,6 +18,7 @@ help:
 	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
 	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
 	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
+	@echo "make training-setup  install the separate training environment (training/.venv)"
 	@echo "make doctor     check the setup (versions, keyring, models, Ollama, disk, backup, GPU, autostart)"
 	@echo "make install-autostart  start the backend (locked) at login + local reminders (systemd user)"
 	@echo "make open-export FILE=...  decrypt a dataset export (.meexport) next to the file"
@@ -29,6 +30,17 @@ setup:
 
 models:
 	cd $(BACKEND) && uv run python -m app.speech.models download
+
+# Phase 4: the training env is separate (large ML libraries). With an NVIDIA GPU it also
+# installs 4-bit loading + Unsloth; without one, real training runs on a rented GPU.
+training-setup:
+	cd training && uv venv --allow-existing
+	@if command -v nvidia-smi >/dev/null 2>&1; then cd training && uv pip install -e ".[train,gpu,dev]"; \
+	else echo "  No NVIDIA GPU: installing the small CPU build of PyTorch (for the CPU trial only)."; \
+	cd training && uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0 && uv pip install -e ".[train,dev]"; fi
+
+test-training:
+	cd training && uv run --no-sync pytest
 
 doctor:
 	@command -v uv >/dev/null || { echo "  ✗ uv not found. Fix: curl -LsSf https://astral.sh/uv/install.sh | sh"; exit 1; }

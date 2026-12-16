@@ -68,6 +68,8 @@ const catalogue: Catalogue = {
   ],
 }
 
+let runs: unknown = { runs: [], environment: { installed: true } }
+
 function mockApi(r: Readiness) {
   const calls: [string, string, unknown][] = []
   vi.stubGlobal(
@@ -80,7 +82,9 @@ function mockApi(r: Readiness) {
           ? r
           : url === '/api/models/catalogue'
             ? catalogue
-            : { initialized: true, unlocked: false }
+            : url === '/api/models/runs'
+              ? runs
+              : { initialized: true, unlocked: false }
       return new Response(JSON.stringify(out), { status: 200 })
     }),
   )
@@ -137,5 +141,56 @@ describe('My Model readiness', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Llama 3.1/ }))
     expect(screen.getByText(/Llama note/)).toBeTruthy()
     expect(screen.getByText(/needs your own Hugging Face access/)).toBeTruthy()
+  })
+
+  it('starts a run only after the license is accepted, then shows progress and can cancel', async () => {
+    const calls = mockApi(readiness())
+    render(
+      <AppProvider>
+        <MyModel />
+      </AppProvider>,
+    )
+    const go = (await screen.findByRole('button', { name: 'Start training Qwen3 8B' })) as HTMLButtonElement
+    expect(go.disabled).toBe(true)
+    // no GPU: only the CPU trial would be possible, and Qwen3 8B is too big for it
+    expect((screen.getByRole('radio', { name: /Your GPU/ }) as HTMLInputElement).disabled).toBe(true)
+    fireEvent.click(screen.getByLabelText(/I accept the model license \(Apache-2.0\)/))
+    expect(go.disabled).toBe(true)
+
+    runs = {
+      environment: { installed: true },
+      runs: [
+        {
+          id: 7,
+          model_id: null,
+          base_model: 'qwen3-0.6b',
+          target: 'cpu',
+          status: 'running',
+          progress: 0.4,
+          loss: [
+            { step: 1, loss: 2 },
+            { step: 2, loss: 1.5, eval_loss: 1.7 },
+          ],
+          message: 'Training',
+          eta_s: 120,
+          started_at: '',
+          finished_at: null,
+          cpu_trial: true,
+          counts: {},
+          excluded_claude: 0,
+        },
+      ],
+    }
+    cleanup()
+    render(
+      <AppProvider>
+        <MyModel />
+      </AppProvider>,
+    )
+    expect(await screen.findByText(/about 2 min left/)).toBeTruthy()
+    expect(screen.getByText('pipeline test, quality will be low')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(calls.some(([m, u]) => m === 'POST' && u === '/api/models/runs/7/cancel')).toBe(true))
+    runs = { runs: [], environment: { installed: true } }
   })
 })

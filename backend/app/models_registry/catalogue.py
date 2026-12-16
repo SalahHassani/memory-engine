@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import os
 import sys
 import time
@@ -20,17 +19,20 @@ _HW_TTL_S = 60
 _hw_cache: dict[str, Any] = {}
 
 
+def training_package() -> None:
+    """Make `me_train` importable. The backend only uses its light modules (hardware,
+    bundle, config, targets.check), which need nothing beyond the backend's own deps."""
+    p = str(TRAINING_DIR)
+    if p not in sys.path:
+        sys.path.append(p)
+
+
 @lru_cache(maxsize=1)
 def hardware_module() -> ModuleType:
-    """training/me_train/hardware.py is stdlib-only and shared with the training env."""
-    path = TRAINING_DIR / "me_train" / "hardware.py"
-    spec = importlib.util.spec_from_file_location("me_train_hardware", path)
-    if not spec or not spec.loader:
-        raise ImportError(path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod  # dataclasses need the module registered
-    spec.loader.exec_module(mod)
-    return mod
+    training_package()
+    from me_train import hardware as hw
+
+    return hw
 
 
 def load(path: Path | None = None) -> dict:

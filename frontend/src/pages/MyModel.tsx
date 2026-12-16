@@ -3,7 +3,8 @@ import { api } from '../lib/api'
 import { useApp } from '../lib/app'
 import { allKeys, type Key } from '../lib/i18n'
 import { ModelCatalogue } from '../components/ModelCatalogue'
-import type { Level, Readiness, ReadinessCheck } from '../lib/models'
+import type { CatalogueModel, Level, Readiness, ReadinessCheck } from '../lib/models'
+import { TrainingRun } from './TrainingRun'
 
 const DOT: Record<Level, string> = { green: '🟢', amber: '🟡', red: '🔴' }
 const TONE: Record<Level, string> = {
@@ -25,7 +26,7 @@ export function MyModel() {
   const { t } = useApp()
   const [r, setR] = useState<Readiness | null>(null)
   const [err, setErr] = useState('')
-  const [base, setBase] = useState<string | null>(null)
+  const [base, setBase] = useState<CatalogueModel | null>(null)
 
   const load = useCallback(
     () =>
@@ -121,7 +122,9 @@ export function MyModel() {
         </p>
       </section>
 
-      <ModelCatalogue selected={base} onSelect={setBase} />
+      <ModelCatalogue selected={base?.id ?? null} onSelect={setBase} />
+
+      <TrainingRun key={base?.id ?? 'none'} model={base} />
 
       <section className="card text-sm" aria-labelledby="est-h">
         <h2 id="est-h" className="font-semibold mb-2">

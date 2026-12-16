@@ -39,6 +39,22 @@ jobs:
       - name: pip-audit
         run: uv run pip-audit --progress-spinner off
 
+  training:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: training
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      # Unit tests only (no torch): bundle encryption, config safety, targets, mocked runs.
+      - run: uv venv && uv pip install -e ".[dev]"
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync pytest -m "not smoke"
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 Phase 4, "My Own Model" (in progress).
 
+### Added (Phase 4 step 4)
+- Separate training environment `training/` (pinned: torch, transformers, TRL, PEFT, datasets; Unsloth + bitsandbytes on NVIDIA GPUs). `make training-setup` installs it.
+- Encrypted training bundles (`.metrain`, AES-256-GCM, fresh key per run, SHA-256 per file). The key goes to the training process over a pipe and is never written next to the bundle.
+- QLoRA training with the spec defaults in `training/train_config.yaml` (rank 16, alpha 32, dropout 0.05, lr 2e-4, 3 epochs, seq 2048, assistant-only loss, fixed seed, early stopping on eval loss). Edited and correction examples count twice; the system line is the runtime persona line. Telemetry and Hub upload are always off (checked by tests).
+- Targets: local NVIDIA GPU and a CPU trial (tiny models, few steps, labelled "quality will be low").
+- My Model: start a run (license must be accepted, advanced settings), live progress, loss chart, ETA, cancel and resume from the last checkpoint. New tables `models` and `training_runs`.
+- CI: training unit tests; a nightly CPU smoke test (SmolLM2 135M on the synthetic dataset), also on PRs that touch `training/`.
+
 ### Added (Phase 4 step 3)
 - Base model catalogue in `training/models.yaml` (Qwen3 8B default, Qwen3 4B/1.7B/0.6B, Llama 3.1 8B, Gemma 3 4B/12B, Qwen3.5 4B/9B as experimental), each pinned to a Hugging Face commit, with license, languages, VRAM to train and RAM to run.
 - Hardware detection (`training/me_train/hardware.py`: NVIDIA GPU/VRAM, RAM, CPUs, disk). My Model marks which models run here and which can train on this GPU, preselects a recommended one and shows the license note.

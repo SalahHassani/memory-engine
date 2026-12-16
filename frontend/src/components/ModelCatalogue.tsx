@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
-import type { Catalogue } from '../lib/models'
+import type { Catalogue, CatalogueModel } from '../lib/models'
 
 /** Base model choice (Phase 4 spec section 3): what this computer can run and train. */
-export function ModelCatalogue({ selected, onSelect }: { selected: string | null; onSelect: (id: string) => void }) {
+export function ModelCatalogue({
+  selected,
+  onSelect,
+}: {
+  selected: string | null
+  onSelect: (m: CatalogueModel) => void
+}) {
   const { t } = useApp()
   const [c, setC] = useState<Catalogue | null>(null)
 
   useEffect(() => {
     api.get<Catalogue>('/api/models/catalogue').then((data) => {
       setC(data)
-      if (!selected) onSelect(data.recommended)
+      const pick = data.models.find((m) => m.id === (selected ?? data.recommended))
+      if (pick) onSelect(pick)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -37,7 +44,7 @@ export function ModelCatalogue({ selected, onSelect }: { selected: string | null
                 name="base-model"
                 className="mt-1"
                 checked={selected === m.id}
-                onChange={() => onSelect(m.id)}
+                onChange={() => onSelect(m)}
               />
               <span className="flex-1 space-y-0.5">
                 <span className="font-medium">{m.name}</span>{' '}
