@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.api.deps import require_session
+from app.api.deps import get_state, require_session
 from app.dataset import review
 from app.dataset.generator import GeneratorOff, get_backend, pending_sources
 
@@ -101,3 +101,52 @@ def delete(tid: int, s=Depends(require_session)):
 @router.post("/batch-approve")
 def batch_approve(body: BatchIn, s=Depends(require_session)):
     return review.batch_approve(s.store, body.source_entry_id, body.min_quality)
+
+
+# ---- snapshots and export (Phase 2 step 8) ---------------------------------------
+class FreezeIn(BaseModel):
+    note: str | None = Field(default=None, max_length=200)
+
+
+class ExportIn(BaseModel):
+    encrypted: bool = True
+    passphrase: str | None = Field(default=None, max_length=1024)
+    confirm_plain: bool = False
+
+
+@router.get("/snapshots")
+def list_snapshots(s=Depends(require_session)):
+    from app.dataset import snapshot
+
+    return snapshot.list_snapshots(s.store)
+
+
+@router.post("/snapshots")
+def freeze(body: FreezeIn, s=Depends(require_session)):
+    from app.dataset import snapshot
+
+    try:
+        return snapshot.freeze(s.store, body.note)
+    except snapshot.ExportError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.post("/snapshots/{sid}/export")
+def export_snapshot(sid: int, body: ExportIn, s=Depends(require_session), state=Depends(get_state)):
+    from app.dataset import snapshot
+
+    if not snapshot.get(s.store, sid):
+        raise HTTPException(404)
+    if body.encrypted:
+        if not body.passphrase or not state.verify_passphrase(body.passphrase):
+            raise HTTPException(401, "Wrong passphrase.")
+    elif not body.confirm_plain:
+        raise HTTPException(409, "Plain export needs your confirmation: " + snapshot.PLAIN_WARNING)
+    try:
+        return snapshot.export(
+            s.store, state.config, sid,
+            passphrase=body.passphrase if body.encrypted else None,
+            plain_confirmed=body.confirm_plain, kdf_overrides=state.kdf_overrides,
+        )  # fmt: skip
+    except snapshot.ExportError as exc:
+        raise HTTPException(409, str(exc)) from exc
