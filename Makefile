@@ -3,6 +3,8 @@ SHELL := /bin/bash
 BACKEND := backend
 FRONTEND := frontend
 
+
+.PHONY: install-autostart uninstall-autostart
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
@@ -14,6 +16,7 @@ help:
 	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
 	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
 	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
+	@echo "make install-autostart  start the backend (locked) at login + local reminders (systemd user)"
 	@echo "make open-export FILE=...  decrypt a dataset export (.meexport) next to the file"
 
 setup:
@@ -69,3 +72,23 @@ test: test-backend test-frontend audit
 clean:
 	rm -rf $(FRONTEND)/dist $(BACKEND)/.pytest_cache
 	find $(BACKEND) -name __pycache__ -type d -prune -exec rm -rf {} +
+
+# ---- optional autostart helper (Phase 3): systemd user services, no root ----------
+# The backend starts LOCKED (nothing is readable until you unlock in the browser).
+# A timer runs `python -m app.reminders notify` every 5 minutes: it reads only the
+# plain schedule file (~/.memory-engine/reminders.json) and shows a generic text.
+UNIT_DIR := $(HOME)/.config/systemd/user
+install-autostart:
+	@command -v systemctl >/dev/null || { echo "systemd not found"; exit 1; }
+	mkdir -p $(UNIT_DIR)
+	printf '[Unit]\nDescription=Memory Engine backend (starts locked)\n\n[Service]\nWorkingDirectory=$(CURDIR)/$(BACKEND)\nExecStart=$(shell command -v uv) run python -m app.main\nRestart=on-failure\n\n[Install]\nWantedBy=default.target\n' > $(UNIT_DIR)/memory-engine.service
+	printf '[Unit]\nDescription=Memory Engine local reminder\n\n[Service]\nType=oneshot\nWorkingDirectory=$(CURDIR)/$(BACKEND)\nExecStart=$(shell command -v uv) run python -m app.reminders notify\n' > $(UNIT_DIR)/memory-engine-reminders.service
+	printf '[Unit]\nDescription=Memory Engine reminders every 5 minutes\n\n[Timer]\nOnCalendar=*:0/5\nPersistent=false\n\n[Install]\nWantedBy=timers.target\n' > $(UNIT_DIR)/memory-engine-reminders.timer
+	systemctl --user daemon-reload
+	systemctl --user enable --now memory-engine.service memory-engine-reminders.timer
+	@echo "  Installed. Open http://127.0.0.1:8765 and unlock. Turn reminders on in Settings."
+
+uninstall-autostart:
+	-systemctl --user disable --now memory-engine.service memory-engine-reminders.timer
+	rm -f $(UNIT_DIR)/memory-engine.service $(UNIT_DIR)/memory-engine-reminders.service $(UNIT_DIR)/memory-engine-reminders.timer
+	systemctl --user daemon-reload

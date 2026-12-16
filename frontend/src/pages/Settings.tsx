@@ -5,6 +5,7 @@ import type { Lang } from '../lib/i18n'
 import { Avatar } from '../components/Avatar/Avatar'
 import { CostDashboard } from '../components/CostDashboard'
 import { BackupLine, ChangePassphrase, RecoverySettings } from './SettingsSecurity'
+import { ReminderSettings } from '../components/ReminderSettings'
 import { useHasLocalVoice } from '../lib/tts'
 
 type LogRow = {
@@ -249,6 +250,10 @@ export function SettingsPage() {
             </label>
           )}
         </div>
+      </Section>
+
+      <Section title={t('reminders.title')}>
+        <ReminderSettings />
       </Section>
 
       <Section title={t('settings.passphrase')}>

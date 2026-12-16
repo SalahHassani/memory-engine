@@ -107,6 +107,10 @@ def patch_settings(body: SettingsPatch, s=Depends(require_session), state=Depend
         changes["decision_followup_days"] = days
     if changes:
         s.store.set_settings(changes)
+    if "language" in changes and (state.config.home / "reminders.json").exists():
+        from app import reminders  # reminder texts follow the UI language
+
+        reminders.save({**reminders.load(state.config.home), "language": changes["language"]}, state.config.home)
     return _view(s, state)
 
 

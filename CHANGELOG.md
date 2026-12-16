@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 3 step 6)
+- Local reminders: desktop notifications (browser Notification API) while the app is open, with times for the morning check-in, evening reflection and weekly review (Sundays), quiet days and at most 2 a day. Texts are fixed and generic, never private.
+- Optional `make install-autostart` (systemd user services, no root): starts the backend locked at login and shows the same reminders via `notify-send` when the app is closed. `make uninstall-autostart` removes it. The schedule lives in the plain file `~/.memory-engine/reminders.json` (times only), so the helper never needs the database.
+
 ### Added (Phase 3 step 5)
 - Morning check-in (before noon on Home): today's goal next steps, yesterday's report, "the one thing" saved as a check-in entry.
 - Evening reflection (from 17:00 on Home): 2-3 questions built locally from today's intention, a goal and the weakest coverage area; answers saved as reflection entries, then Process today runs and a one-line summary is shown.

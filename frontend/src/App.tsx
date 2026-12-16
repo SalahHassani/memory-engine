@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useReminders } from './lib/reminders'
 import { useApp } from './lib/app'
 import type { Key } from './lib/i18n'
 import { Unlock } from './pages/Unlock'
@@ -38,6 +39,7 @@ function pageFromHash(): Page {
 export default function App() {
   const { status, t, lock } = useApp()
   const [page, setPage] = useState<Page>(pageFromHash)
+  useReminders(!!status?.unlocked)
 
   useEffect(() => {
     const onHash = () => setPage(pageFromHash())
