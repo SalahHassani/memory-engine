@@ -7,6 +7,8 @@ import type { Question } from '../lib/interview'
 import { LinkSource, PhotoEntry } from '../components/PhotoEntry'
 import { LinkForm } from '../components/LinkForm'
 import { TalkWalkButton } from '../components/TalkWalk'
+import { EntryTags } from '../components/EntryTags'
+import { QualityCards } from '../components/QualityCards'
 
 type Hit = { id: string; kind: string; text: string; date: string | null; score: number }
 
@@ -328,6 +330,7 @@ export function Journal() {
         )}
       </div>
 
+      <QualityCards onChange={load} />
       {entries.length === 0 && <p className="muted">{t('journal.empty')}</p>}
       {Object.entries(byDay).map(([day, list]) => (
         <section key={day} aria-label={day}>
@@ -397,6 +400,13 @@ export function Journal() {
                   <p className="mt-2 whitespace-pre-wrap">
                     {e.text || <span className="muted italic">{t('journal.transcribing')}</span>}
                   </p>
+                )}
+                {e.tags && (
+                  <EntryTags
+                    entryId={e.id}
+                    tags={e.tags}
+                    onChange={(tags) => setEntries((xs) => xs.map((x) => (x.id === e.id ? { ...x, tags } : x)))}
+                  />
                 )}
               </li>
             ))}

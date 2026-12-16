@@ -77,7 +77,9 @@ def edit(store, embedder, tid: int, question: str | None, answer: str | None, ap
         raise ReviewError("Question and answer can't be empty.")
     vec = embedder.embed([f"{q}\n{a}"])[0].astype("float32").tobytes()
     store.x(
-        "UPDATE training_examples SET messages_json=?, edited=1, vector=? WHERE id=?",
+        # A generated answer I fixed is now partly mine (Phase 4 spec 4).
+        "UPDATE training_examples SET messages_json=?, edited=1, vector=?, "
+        "origin_quality=CASE WHEN origin_quality='generated' THEN 'light_edit' ELSE origin_quality END WHERE id=?",
         (json.dumps(msgs, ensure_ascii=False), vec, tid),
     )
     store.audit("example.edit", f"example:{tid}")
@@ -107,11 +109,23 @@ def batch_approve(store, source_entry_id: int, min_quality: float = BATCH_MIN_QU
     return {"approved": approved, "skipped_secret": skipped}
 
 
-FILTERS = {"status", "type", "topic", "language", "generator", "source_entry_id", "source_kind", "split"}
+FILTERS = {
+    "status",
+    "type",
+    "topic",
+    "language",
+    "generator",
+    "source_entry_id",
+    "source_kind",
+    "split",
+    "origin_quality",
+    "gold",
+}
 
 
 def query(store, *, filters: dict, min_quality: float | None = None, max_quality: float | None = None,
-          day_from: str | None = None, day_to: str | None = None, limit: int = 100, offset: int = 0) -> dict:  # fmt: skip
+          day_from: str | None = None, day_to: str | None = None, limit: int = 100, offset: int = 0,
+          order: str = "source") -> dict:  # fmt: skip
     where: list[str] = ["1=1"]
     params: list[object] = []
     for k, v in filters.items():
@@ -132,11 +146,21 @@ def query(store, *, filters: dict, min_quality: float | None = None, max_quality
         params.append(day_to)
     sql = " AND ".join(where)
     total = store.one(f"SELECT COUNT(*) c FROM training_examples WHERE {sql}", params)["c"]
+    if order == "smart" and filters.get("status") == "pending":
+        # Most valuable first (Phase 4 spec 4): gold, then the weakest life areas, then
+        # quality; similar examples (same area and type) come together as a batch.
+        rank = {a: i for i, a in enumerate(_weakest_order(store))}
+        case = " ".join(f"WHEN '{a}' THEN {i}" for a, i in rank.items())
+        order_sql = f"gold DESC, CASE topic {case} ELSE {len(rank)} END, topic, type, quality DESC, id"
+    else:
+        order_sql = "COALESCE(source_entry_id, 0), id"
     rows = store.q(
-        f"SELECT * FROM training_examples WHERE {sql} ORDER BY COALESCE(source_entry_id, 0), id LIMIT ? OFFSET ?",
+        f"SELECT * FROM training_examples WHERE {sql} ORDER BY {order_sql} LIMIT ? OFFSET ?",
         [*params, min(limit, 500), offset],
     )
     out = [example_view(r) for r in rows]
+    for e in out:
+        e["batch"] = f"{e['topic']}:{e['type']}"
     ids = {e["source_entry_id"] for e in out if e["source_entry_id"]}
     sources = {
         r["id"]: r for r in store.q(
@@ -151,6 +175,14 @@ def query(store, *, filters: dict, min_quality: float | None = None, max_quality
             else None
         )
     return {"total": total, "examples": out}
+
+
+def _weakest_order(store) -> list[str]:
+    from app.interview.coverage import AREAS
+
+    counts = {r["topic"]: r["c"] for r in store.q(
+        "SELECT topic, COUNT(*) c FROM training_examples WHERE status='approved' GROUP BY topic")}  # fmt: skip
+    return sorted(AREAS, key=lambda a: (counts.get(a, 0), AREAS.index(a)))
 
 
 def reviewed_on(store, day: str) -> int:

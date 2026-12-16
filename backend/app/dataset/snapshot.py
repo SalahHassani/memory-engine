@@ -29,7 +29,7 @@ from app.security.kdf import KdfParams, derive_master_key, subkey, wipe
 from app.security.media_crypto import decrypt_bytes, encrypt_bytes
 
 MAGIC = b"MEEX1"
-EDITED_WEIGHT = 2  # edited examples are gold: they appear twice in train.jsonl
+EDITED_WEIGHT = 2  # edited and gold (practice) examples appear twice in train.jsonl
 FORMAT = "openai-chat-jsonl"
 PLAIN_WARNING = "This file contains your personal data. Keep it safe."
 
@@ -85,7 +85,7 @@ def freeze(store, note: str | None = None) -> dict:
         if r["split"] == "eval":
             evals.append(line)
         else:
-            train.extend([line] * (EDITED_WEIGHT if r["edited"] else 1))
+            train.extend([line] * (EDITED_WEIGHT if r["edited"] or r["gold"] else 1))
     train_text = "\n".join(train) + "\n" if train else ""
     eval_text = "\n".join(evals) + "\n" if evals else ""
     digest = hashlib.sha256(train_text.encode() + b"\x00" + eval_text.encode()).hexdigest()
@@ -112,7 +112,10 @@ def freeze(store, note: str | None = None) -> dict:
             "by_topic": count("topic"),
             "by_language": count("language"),
             "by_source": count("source_kind"),
+            "by_origin": count("origin_quality"),
+            "gold": sum(1 for r in rows if r["gold"]),
         },
+        "own_words_ratio": round(sum(1 for r in rows if r["origin_quality"] == "own_words") / len(rows), 3),
         "generator_mix": count("generator"),
         "date_range": {"from": dates[0], "to": dates[-1]},
         "edited_weight": EDITED_WEIGHT,

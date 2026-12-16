@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 
 import numpy as np
 
@@ -56,6 +57,7 @@ class Check:
     duplicate_of: float  # max similarity to an existing example
     safe: bool
     problems: list[str] = field(default_factory=list)
+    verbatim: float = 1.0  # share of my own wording (see verbatim_ratio)
 
     @property
     def score(self) -> float:
@@ -73,8 +75,31 @@ class Check:
             "voice": round(self.voice, 3),
             "duplicate_similarity": round(self.duplicate_of, 3),
             "safe": self.safe,
+            "verbatim": self.verbatim,
             "problems": self.problems,
         }
+
+
+# Phase 4 spec 4: how much of the answer is literally my wording from the source.
+OWN_WORDS_MIN = 0.85  # at least this share of the answer's words, in order, from the source
+LIGHT_EDIT_MIN = 0.55
+PARAPHRASE_MIN = 0.35  # below: the answer is too far from my words and is rejected
+
+
+def verbatim_ratio(answer: str, source: str) -> float:
+    """Share of the answer's words that appear in the same order in the source (0..1)."""
+    a = [w.lower() for w in _WORD.findall(answer)]
+    b = [w.lower() for w in _WORD.findall(source)]
+    if not a:
+        return 0.0
+    blocks = SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()
+    return round(sum(m.size for m in blocks) / len(a), 3)
+
+
+def origin_quality(ratio: float) -> str:
+    if ratio >= OWN_WORDS_MIN:
+        return "own_words"
+    return "light_edit" if ratio >= LIGHT_EDIT_MIN else "generated"
 
 
 def faithfulness(
@@ -167,4 +192,8 @@ def check(
     safe, p3 = safety([question, answer], secrets, people)
     dup = max_similarity(vec if dedupe_vec is None else dedupe_vec, existing)
     problems = p1 + p2 + p3 + (["near-duplicate of an existing example"] if dup >= DUPLICATE_SIMILARITY else [])
-    return Check(faithful=f, voice=v, duplicate_of=dup, safe=safe, problems=problems)
+    ratio = verbatim_ratio(answer, source)
+    if ratio < PARAPHRASE_MIN:
+        problems.append("paraphrases too much (not enough of my own words)")
+        f = min(f, 0.3)
+    return Check(faithful=f, voice=v, duplicate_of=dup, safe=safe, problems=problems, verbatim=ratio)

@@ -650,6 +650,37 @@ MIGRATIONS: list[str] = [
     ALTER TABLE interview_questions_new RENAME TO interview_questions;
     CREATE INDEX idx_interview_open ON interview_questions(answered_at, skipped);
     """,
+    # 23: Phase 4 step 11 - data quality: tags on every entry (editable chips), merges of
+    # near-duplicate entries (with undo) and pairs I said are not duplicates.
+    """
+    CREATE TABLE entry_tags (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('topic','person','mood','place','language','time','sensitivity')),
+        value TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'suggested' CHECK (status IN ('suggested','confirmed','dismissed')),
+        created_at TEXT NOT NULL,
+        UNIQUE (entry_id, kind, value)
+    );
+    CREATE INDEX idx_entry_tags_entry ON entry_tags(entry_id);
+    CREATE INDEX idx_entry_tags_kind ON entry_tags(kind, value);
+    ALTER TABLE entries ADD COLUMN tagged_at TEXT;
+    CREATE TABLE entry_merges (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kept_id INTEGER NOT NULL,
+        removed_id INTEGER NOT NULL,
+        kept_text_before TEXT NOT NULL,
+        removed_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        undone_at TEXT
+    );
+    CREATE TABLE duplicate_dismissed (
+        a_id INTEGER NOT NULL,
+        b_id INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (a_id, b_id)
+    );
+    """,
 ]
 
 

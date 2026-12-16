@@ -38,7 +38,11 @@ class EntryPatch(BaseModel):
 
 @router.get("/entries")
 def list_entries(day_from: str | None = None, day_to: str | None = None, s=Depends(require_session)):
-    return s.store.list_entries(day_from, day_to)
+    from app.quality.tags import tags_for_many
+
+    rows = s.store.list_entries(day_from, day_to)
+    tags = tags_for_many(s.store, [e["id"] for e in rows])
+    return [{**e, "tags": tags.get(e["id"], [])} for e in rows]
 
 
 @router.post("/entries")

@@ -149,6 +149,8 @@ function Chips({ e }: { e: Example }) {
       <span className="chip">{e.language}</span>
       <span className="chip">{e.generator}</span>
       {e.edited && <span className="chip">✎ {t('dataset.edited')}</span>}
+      {e.origin_quality && <span className="chip">{t(`origin.${e.origin_quality}` as Key)}</span>}
+      {!!e.gold && <span className="chip">⭐ {t('dataset.gold')}</span>}
     </div>
   )
 }
@@ -165,7 +167,7 @@ export function Review({ onChange }: { onChange: () => void }) {
   const [last, setLast] = useState<Example | null>(null)
 
   const load = useCallback(async () => {
-    const r = await api.get<{ examples: Example[] }>('/api/dataset/examples?status=pending&limit=200')
+    const r = await api.get<{ examples: Example[] }>('/api/dataset/examples?status=pending&order=smart&limit=200')
     setQueue(r.examples)
   }, [])
   useEffect(() => {
@@ -297,6 +299,15 @@ export function Review({ onChange }: { onChange: () => void }) {
         animate={{ opacity: 1, y: 0 }}
         aria-live="polite"
       >
+        {card.batch && (
+          <p className="text-xs muted">
+            {t('dataset.batchOf', {
+              area: card.topic.replace('_', ' '),
+              type: card.type,
+              n: (queue ?? []).filter((x) => x.batch === card.batch).length,
+            })}
+          </p>
+        )}
         <Chips e={card} />
         {editing ? (
           <div className="space-y-2">

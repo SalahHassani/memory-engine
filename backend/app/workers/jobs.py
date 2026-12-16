@@ -48,6 +48,9 @@ def embed(s, payload: dict, ctx) -> dict:
             from app.goals.service import link_entry
 
             link_entry(s.store, s.retriever.embedder, e, s.config.goal_link_similarity)
+            from app.quality.tags import tag_entry
+
+            tag_entry(s.store, e)  # topic, people roles, mood, time, … (local, Phase 4 spec 4)
         return {"indexed": 1 if e else 0}
     return {"indexed": s.retriever.reindex_missing()}
 
@@ -128,7 +131,15 @@ def practice_scenarios(s, payload: dict, ctx) -> dict:
     return generate_scenarios(s, str(payload.get("language") or "en"))
 
 
+def tag_entries(s, payload: dict, ctx) -> dict:
+    """Tag entries that have no tags yet (older entries, imports). Local, no AI."""
+    from app.quality.tags import tag_pending
+
+    return {"tagged": tag_pending(s.store)}
+
+
 def register_all(queue) -> None:
+    queue.register("tag_entries", tag_entries)
     queue.register("practice_scenarios", practice_scenarios)
     queue.register("opinion_cards", opinion_cards)
     queue.register("split_walk", split_walk)
