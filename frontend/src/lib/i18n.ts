@@ -712,6 +712,18 @@ const en = {
   'op.remove': 'Remove',
   'op.removed': 'Removed “{text}”.',
   'op.undo': 'Undo',
+  'nav.practice': 'Practice',
+  'pr.title': 'Writing Practice',
+  'pr.intro':
+    'How would you reply? Write it the way you really would. Your replies are the best training data there is: 100% your own words, no AI involved.',
+  'pr.progress': '{done} of {total} done today',
+  'pr.stats': '{n} replies so far ({words} words)',
+  'pr.empty': 'No new messages today. Come back tomorrow.',
+  'pr.allDone': 'Done for today. Your replies are waiting in Dataset review as gold examples.',
+  'pr.yourReply': 'Your reply',
+  'pr.send': 'Save reply',
+  'pr.skip': 'Skip',
+  'pr.skipped': 'Skipped.',
 }
 
 type Dict = Record<keyof typeof en, string>
@@ -1438,6 +1450,18 @@ const de: Partial<Dict> = {
   'op.remove': 'Entfernen',
   'op.removed': '„{text}“ entfernt.',
   'op.undo': 'Rückgängig',
+  'nav.practice': 'Übung',
+  'pr.title': 'Schreibübung',
+  'pr.intro':
+    'Wie würdest du antworten? Schreib es so, wie du es wirklich tun würdest. Deine Antworten sind die besten Trainingsdaten: 100 % deine Worte, keine KI beteiligt.',
+  'pr.progress': '{done} von {total} heute erledigt',
+  'pr.stats': 'bisher {n} Antworten ({words} Wörter)',
+  'pr.empty': 'Heute keine neuen Nachrichten. Komm morgen wieder.',
+  'pr.allDone': 'Fertig für heute. Deine Antworten warten in der Datensatz-Prüfung als Gold-Beispiele.',
+  'pr.yourReply': 'Deine Antwort',
+  'pr.send': 'Antwort speichern',
+  'pr.skip': 'Überspringen',
+  'pr.skipped': 'Übersprungen.',
 }
 
 export type Key = keyof typeof en

@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 8)
+- Writing Practice page: 3 realistic messages a day (email, WhatsApp, LinkedIn, SMS, note; EN/DE bank of 15 each), filled with my job and city from facts. My reply becomes a gold `style` example (`source_kind: practice`, `origin_quality: own_words`, no generator call). New scenarios from the local model (Ollama only) when the bank runs low (migration 20).
+
 ### Added (Phase 4 step 7)
 - Daily Question on Home: one a day, never repeats (also not an interview question), rotates across coverage areas (weakest first, no area twice a week), EN/DE bank, then new ones from the local model. Answers are journal entries.
 - Opinion Cards (Opinions page): fast statement/choice cards with a 2-minute timer and arrow keys. Taps go only to the values profile; a "why" becomes an entry and an own-words example (`source_kind: opinion`, no generator). Local model (Ollama only) writes new cards for weak areas when the bank runs low.

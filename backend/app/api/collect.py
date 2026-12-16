@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.deps import require_session
-from app.collect import daily, opinions
+from app.collect import daily, opinions, practice
 
 router = APIRouter(prefix="/api", tags=["collect"])
 
@@ -90,3 +90,29 @@ def get_version(v: int, s=Depends(require_session)):
     if items is None:
         raise HTTPException(404)
     return {"version": v, "items": items}
+
+
+class PracticeIn(BaseModel):
+    reply: str = Field(min_length=1, max_length=5000)
+
+
+@router.get("/practice/today")
+def practice_today(s=Depends(require_session)):
+    return practice.today(s) | {"stats": practice.stats(s.store)}
+
+
+@router.post("/practice/{answer_id}/reply")
+def practice_reply(answer_id: int, body: PracticeIn, s=Depends(require_session)):
+    try:
+        return practice.answer(s, answer_id, body.reply)
+    except LookupError as exc:
+        raise HTTPException(404) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/practice/{answer_id}/skip")
+def practice_skip(answer_id: int, s=Depends(require_session)):
+    if not practice.skip(s.store, answer_id):
+        raise HTTPException(404)
+    return {"ok": True}
