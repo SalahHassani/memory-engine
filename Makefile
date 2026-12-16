@@ -5,10 +5,12 @@ FRONTEND := frontend
 
 
 .PHONY: install-autostart uninstall-autostart
+.PHONY: models
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
 	@echo "make setup      install everything (incl. local AI models: Whisper, embeddings)"
+	@echo "make models     download/verify local voice + VAD models (SHA-256 checked)"
 	@echo "make setup-lite install without the large local-model packages"
 	@echo "make dev        backend (127.0.0.1:8765) + frontend dev server (127.0.0.1:5173)"
 	@echo "make run        build the UI and serve everything from 127.0.0.1:8765"
@@ -21,7 +23,11 @@ help:
 
 setup:
 	cd $(BACKEND) && uv sync --extra ml
+	cd $(BACKEND) && uv run python -m app.speech.models download || echo "  (voices not downloaded: replies stay text-only until you run make models)"
 	cd $(FRONTEND) && npm ci
+
+models:
+	cd $(BACKEND) && uv run python -m app.speech.models download
 
 setup-lite:
 	cd $(BACKEND) && uv sync

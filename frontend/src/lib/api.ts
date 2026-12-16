@@ -58,6 +58,7 @@ export type Settings = {
   example_generator: 'claude' | 'local' | 'off'
   redaction_allowed: string[]
   voice_replies: boolean
+  tts_engine?: 'piper' | 'browser'
   avatar: { name: string; color: string; accent: string; shape: 'blob' | 'round' | 'tall' }
   large_text: boolean
   user_name: string

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 3 step 7)
+- Spoken replies with **Piper** (local, CPU): `en_US-lessac-medium` and `de_DE-thorsten-medium`, served as WAV from the backend (`POST /api/tts`). Voice choice in Settings (Piper or the browser's local voices). The browser voice is only a fallback, still with local voices only.
+- Lip sync from the real audio: a Web Audio analyser drives the mouth, with simple visemes (closed, open, wide, round).
+- `make models` (also run by `make setup`) downloads the voices into `~/.memory-engine/models/` from a pinned revision and checks them (SHA-256 for the models, git blob hash for the small configs). Bad downloads are discarded. `piper-tts==1.3.0` is in the `ml` extra.
+
 ### Added (Phase 3 step 6)
 - Local reminders: desktop notifications (browser Notification API) while the app is open, with times for the morning check-in, evening reflection and weekly review (Sundays), quiet days and at most 2 a day. Texts are fixed and generic, never private.
 - Optional `make install-autostart` (systemd user services, no root): starts the backend locked at login and shows the same reminders via `notify-send` when the app is closed. `make uninstall-autostart` removes it. The schedule lives in the plain file `~/.memory-engine/reminders.json` (times only), so the helper never needs the database.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
-import { speak, stopSpeaking, ttsSupported } from '../lib/tts'
+import { speak, stopSpeaking, ttsSupported, type Viseme } from '../lib/tts'
 import { Avatar } from '../components/Avatar/Avatar'
 import type { Coverage, Question } from '../lib/interview'
 
@@ -90,7 +90,12 @@ export function Session({ onAnswered }: { onAnswered: () => void }) {
   const [secret, setSecret] = useState(false)
   const [answered, setAnswered] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [mouth, setMouth] = useState(0)
+  const [mouth, setMouthOpen] = useState(0)
+  const [viseme, setViseme] = useState<Viseme>('closed')
+  const setMouth = useCallback((v: number, vz?: Viseme) => {
+    setMouthOpen(v)
+    setViseme(vz ?? 'open')
+  }, [])
   const [speaking, setSpeaking] = useState(false)
   const [error, setError] = useState('')
   const voice = !!settings?.voice_replies && ttsSupported()
@@ -99,12 +104,18 @@ export function Session({ onAnswered }: { onAnswered: () => void }) {
   useEffect(() => {
     if (!q || !voice) return
     setSpeaking(true)
-    speak(q.text, lang, setMouth, () => {
-      setSpeaking(false)
-      setMouth(0)
-    })
+    speak(
+      q.text,
+      lang,
+      setMouth,
+      () => {
+        setSpeaking(false)
+        setMouth(0)
+      },
+      settings?.tts_engine,
+    )
     return () => stopSpeaking()
-  }, [q, voice, lang])
+  }, [q, voice, lang, setMouth, settings?.tts_engine])
 
   async function start() {
     setBusy(true)
@@ -153,6 +164,7 @@ export function Session({ onAnswered }: { onAnswered: () => void }) {
       <Avatar
         state={busy ? 'thinking' : speaking ? 'speaking' : 'curious'}
         mouthOpen={mouth}
+        viseme={viseme}
         color={avatar?.color}
         accent={avatar?.accent}
         shape={avatar?.shape}
