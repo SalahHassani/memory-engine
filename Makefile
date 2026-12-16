@@ -5,7 +5,7 @@ FRONTEND := frontend
 
 
 .PHONY: install-autostart uninstall-autostart
-.PHONY: models doctor
+.PHONY: models doctor perf
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
@@ -15,6 +15,7 @@ help:
 	@echo "make dev        backend (127.0.0.1:8765) + frontend dev server (127.0.0.1:5173)"
 	@echo "make run        build the UI and serve everything from 127.0.0.1:8765"
 	@echo "make test       backend + frontend tests and dependency audits"
+	@echo "make perf       performance budget on the synthetic 10k-entry profile"
 	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
 	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
 	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
@@ -54,6 +55,9 @@ run: build
 
 test-backend:
 	cd $(BACKEND) && uv run pytest --cov=app --cov-report=term
+
+perf:
+	cd $(BACKEND) && uv run pytest -m perf -q
 
 test-frontend:
 	cd $(FRONTEND) && npm test

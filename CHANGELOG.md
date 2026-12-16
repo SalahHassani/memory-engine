@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 1)
+- Synthetic profile "Alex Beispiel" at full size (`app/dataset/synthetic_profile.py`): 10,000 entries (EN/DE, 3 years, all entry kinds, some private/secret), facts, goals and 5,000 training examples, embedded and keyword-indexed like real data. Seeds in about 10 seconds.
+- Performance budget: `make perf` (and a CI step) times 15 key endpoints on that profile; each median must stay under its budget (150-250 ms), so the app keeps opening fast as your data grows.
+
 ### Added (Phase 4 step 0)
 - `make doctor`: green/amber/red checks for Python/Node versions, keyring, voice/VAD models (checksums), Piper, Ollama + model, disk space, last backup age and the autostart units; every red line has a fix.
 - Phase 4 spec saved as `docs/specs/PHASE4_SPEC.md`; new roadmap (4 Capture Everything, 5 Files & Guard, 6 My Own Model, 7 Voice & Face) in README and `docs/ARCHITECTURE.md`.
