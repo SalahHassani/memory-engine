@@ -528,6 +528,32 @@ const en = {
   'settings.changePassphrase': 'Change passphrase',
   'settings.passChanged': 'Passphrase changed. Use the new one from now on.',
   'settings.passChangedRecovery': 'Passphrase changed. Use the new one from now on. Your recovery code still works.',
+  'guard.title': 'Security guard',
+  'guard.text':
+    'A small helper watches for dangerous activity: many files changing at once, new programs that start automatically, new SSH keys and risky downloads. It runs without admin rights and never reads your documents.',
+  'guard.running': 'Running. Watching {n} folder(s). Last check: {when}.',
+  'guard.none': 'No alerts. All quiet.',
+  'guard.newAlerts': 'Security guard: {n} new alert(s)',
+  'guard.thisWasMe': 'This was me',
+  'guard.seen': 'Got it',
+  'guard.dismiss': 'Dismiss',
+  'guard.limits': 'An early warning, not an antivirus. Keep your system updated and make backups.',
+  'guard.status.new': 'new',
+  'guard.status.seen': 'seen',
+  'guard.status.this_was_me': 'you said this was you',
+  'guard.status.dismissed': 'dismissed',
+  'guard.title.mass_change': 'Many files changed at once',
+  'guard.title.autostart': 'Something was set to start automatically',
+  'guard.title.ssh': 'A new SSH key can log in to this computer',
+  'guard.title.download': 'A risky file was downloaded',
+  'guard.advice.mass_change':
+    'If you didn’t just move or edit many files: disconnect from the internet, don’t restart, and check your backup. Encrypted-looking files are a sign of ransomware.',
+  'guard.advice.autostart':
+    'If you didn’t install anything: open the file shown, check what it starts, and remove it if you don’t recognize it.',
+  'guard.advice.ssh':
+    'If you didn’t add a key: remove the unknown line from ~/.ssh/authorized_keys and change your passwords.',
+  'guard.advice.download':
+    'Don’t open it unless you’re sure where it came from. Files that look like documents but are programs are a common trick.',
   'comingUp.title': 'Coming up',
   'comingUp.line': '{meaning}: {name}, in {days} days',
   'comingUp.suggest': 'Found in a document: {kind} on {date} ({name}). Remind you?',
@@ -1579,6 +1605,32 @@ const de: Partial<Dict> = {
   'settings.passChanged': 'Passphrase geändert. Nutze ab jetzt die neue.',
   'settings.passChangedRecovery':
     'Passphrase geändert. Nutze ab jetzt die neue. Dein Wiederherstellungscode gilt weiter.',
+  'guard.title': 'Sicherheitswächter',
+  'guard.text':
+    'Ein kleiner Helfer achtet auf gefährliche Vorgänge: viele Dateien ändern sich gleichzeitig, neue Programme starten automatisch, neue SSH-Schlüssel und riskante Downloads. Er läuft ohne Admin-Rechte und liest nie deine Dokumente.',
+  'guard.running': 'Läuft. Überwacht {n} Ordner. Letzte Prüfung: {when}.',
+  'guard.none': 'Keine Warnungen. Alles ruhig.',
+  'guard.newAlerts': 'Sicherheitswächter: {n} neue Warnung(en)',
+  'guard.thisWasMe': 'Das war ich',
+  'guard.seen': 'Verstanden',
+  'guard.dismiss': 'Verwerfen',
+  'guard.limits': 'Eine Frühwarnung, kein Virenscanner. Halte dein System aktuell und mach Backups.',
+  'guard.status.new': 'neu',
+  'guard.status.seen': 'gesehen',
+  'guard.status.this_was_me': 'laut dir warst du das',
+  'guard.status.dismissed': 'verworfen',
+  'guard.title.mass_change': 'Viele Dateien haben sich gleichzeitig geändert',
+  'guard.title.autostart': 'Etwas wurde für den automatischen Start eingerichtet',
+  'guard.title.ssh': 'Ein neuer SSH-Schlüssel kann sich hier anmelden',
+  'guard.title.download': 'Eine riskante Datei wurde heruntergeladen',
+  'guard.advice.mass_change':
+    'Wenn du nicht gerade viele Dateien verschoben oder bearbeitet hast: Internet trennen, nicht neu starten und dein Backup prüfen. Verschlüsselt wirkende Dateien sind ein Zeichen für Erpressersoftware.',
+  'guard.advice.autostart':
+    'Wenn du nichts installiert hast: Öffne die angezeigte Datei, prüfe, was sie startet, und entferne sie, wenn du sie nicht kennst.',
+  'guard.advice.ssh':
+    'Wenn du keinen Schlüssel hinzugefügt hast: Entferne die unbekannte Zeile aus ~/.ssh/authorized_keys und ändere deine Passwörter.',
+  'guard.advice.download':
+    'Nicht öffnen, wenn du dir nicht sicher bist, woher sie kommt. Dateien, die wie Dokumente aussehen, aber Programme sind, sind ein häufiger Trick.',
   'comingUp.title': 'Demnächst',
   'comingUp.line': '{meaning}: {name}, in {days} Tagen',
   'comingUp.suggest': 'In einem Dokument gefunden: {kind} am {date} ({name}). Erinnern?',

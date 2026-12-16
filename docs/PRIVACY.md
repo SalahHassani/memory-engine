@@ -41,6 +41,18 @@ contain anything from your data. The schedule is a small plain file,
 switch and the UI language, so the optional autostart helper can remind you while the
 database is locked. No cloud push, no email.
 
+## Files and the guard (Phase 5)
+Only folders you add in Settings are read. Some places are always skipped (`.ssh`,
+`.gnupg`, password stores, browser profiles, key files, `.env`). Extracted text,
+summaries and key dates are stored in the encrypted database; the files stay where they
+are. Document text is summarized by the local model by default; secret documents (IDs,
+bank, medical) never go to Claude. Dates found in documents are only suggestions until
+you confirm them.
+
+The guard writes two plain files next to the database: `guard.json` (watched folder paths,
+"This was me" fingerprints) and `guard_state.json` (hashes, timestamps). Its alerts are
+encrypted until you unlock the app.
+
 ## Other people
 Only your own data. Other people's names are turned into roles in training examples.
 

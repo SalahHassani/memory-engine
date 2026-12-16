@@ -37,6 +37,7 @@ from app.api import (
     twin,
     vault,
 )
+from app.api import guard as guard_api
 from app.config import Config, assert_localhost, load_config
 from app.memory.embeddings import make_embedder
 from app.security.session import AppState
@@ -168,6 +169,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
         tts,
         stt,
         files,
+        guard_api,
     ):
         app.include_router(r.router)
 

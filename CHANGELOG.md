@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 5 step 5)
+- Guard alerts: a banner on Home for new alerts and a "Security guard" section in Settings
+  (status, history). Each alert says what happened and what to do. "This was me" adds the
+  alert to the guard's ignore list so it doesn't come back; "Got it" and "Dismiss" just
+  mark it. API: `GET /api/guard/events`, `POST /api/guard/events/{id}`, `GET /api/guard/status`.
+- PRIVACY and SECURITY docs cover files, document sensitivity and the guard.
+
 ### Added (Phase 5 step 4)
 - Guard process (`python -m app.guard`, `make install-guard`: systemd user service, no
   root, low priority). Every minute it checks for: many files changing at once or text

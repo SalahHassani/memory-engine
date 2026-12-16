@@ -84,6 +84,16 @@ directly.
 - **Two Futures never decides for you:** no recommendation field in the schema, and any
   "you should choose…" sentence is removed before display; tested.
 
+- **Guard process (Phase 5):** runs as you (no root) as a separate systemd user service.
+  It never opens the database and needs no passphrase. Alerts are sealed with the inbox
+  public key (X25519 sealed box), so the guard can write them but can't read them back.
+  It reads only `guard.json` (watched folder paths and the ignore list) and keeps
+  `guard_state.json` (hashes and timestamps, no file names or contents). Desktop
+  notifications are generic. A test checks that guard code imports no DB or key modules.
+  It is an early warning, not an antivirus: malware running as you could stop it.
+- **Documents (Phase 5):** IDs, residence permits, bank and medical documents are marked
+  `secret`: never sent to Claude, never used as chat context; tested.
+
 ## What this does not protect against
 - Malware or another person using your computer **while the app is unlocked** (it can read
   what you can read). Auto-lock (default 15 minutes) narrows this.

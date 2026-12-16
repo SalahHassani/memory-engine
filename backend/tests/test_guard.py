@@ -128,3 +128,16 @@ def test_folder_changes_update_guard_config(unlocked, tmp_path, monkeypatch):
     assert load_config(config.home)["folders"] == [str((home / "Documents").resolve())]
     c.patch(f"/api/files/folders/{fid}", json={"include_guard": False})
     assert load_config(config.home)["folders"] == []
+
+
+def test_alerts_api_this_was_me_teaches_the_ignore_list(unlocked, user_home):
+    c, _, config = unlocked
+    run_once(config.home, user_home, now=1000.0, notify=False)
+    (user_home / ".ssh" / "authorized_keys").write_text("ssh-ed25519 AAAA laptop\n")
+    run_once(config.home, user_home, now=1060.0, notify=False)
+    [ev] = c.get("/api/guard/events").json()["events"]  # drains the sealed inbox on read
+    assert ev["status"] == "new" and c.get("/api/guard/status").json()["new_alerts"] == 1
+    assert c.post(f"/api/guard/events/{ev['id']}", json={"action": "this_was_me"}).status_code == 200
+    assert ev["fingerprint"] in load_config(config.home)["ignore"]
+    assert c.get("/api/guard/events", params={"status": "new"}).json()["events"] == []
+    assert c.post(f"/api/guard/events/{ev['id']}", json={"action": "delete"}).status_code == 422

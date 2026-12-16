@@ -25,6 +25,7 @@ import { DecisionFollowups } from '../components/DecisionFollowups'
 import { DailyRhythm } from '../components/DailyRhythm'
 import { TodayPanel } from '../components/TodayPanel'
 import { ComingUp } from '../components/ComingUp'
+import { GuardAlerts } from '../components/GuardAlerts'
 import { Contradictions } from '../components/Contradictions'
 import { postPartial, useHandsFree } from '../lib/handsFree'
 
@@ -336,6 +337,7 @@ export function Home() {
 
   return (
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
+      <GuardAlerts mode="home" />
       <TodayPanel />
       <ComingUp />
       <Contradictions />
