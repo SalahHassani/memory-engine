@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 Phase 4, "My Own Model" (in progress).
 
+### Added (Phase 4 step 1)
+- Synthetic dataset for tests: `app/dataset/synthetic.py` makes ~1,200 deterministic examples for the made-up "Alex Beispiel" (EN + DE, all topics, ~10% eval, ~15% marked as Claude-generated, some edited and corrections). Stdlib only, so the training environment and CI can run it: `python backend/app/dataset/synthetic.py --out DIR`.
+
 ### Added (Phase 4 step 0)
 - `make doctor`: green/amber/red checks for Python/Node versions, keyring, voice/VAD models (checksums), Piper, Ollama + model, disk space, last backup age, GPU and the autostart units; every red line has a fix.
 - Phase 4 spec saved as `docs/specs/PHASE4_SPEC.md`.
