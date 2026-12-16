@@ -52,7 +52,8 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not perf'"
+markers = ["perf: performance budget on the 10k synthetic profile (make perf)"]
 
 [tool.ruff]
 line-length = 120
