@@ -9,6 +9,10 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 3)
+- Quick-capture window at `/capture` (text, hold-to-talk, photo; Enter saves and closes, Esc closes), works while the app is locked.
+- `make install-hotkey` / `uninstall-hotkey`: global hotkey (default `Ctrl+Alt+Space`) on GNOME and KDE; prints what to bind elsewhere. `scripts/capture-window.sh` opens an app-style browser window and falls back to a plain dialog + inbox when the app isn't running.
+
 ### Added (Phase 4 step 2)
 - Encrypted inbox: quick captures are sealed for an inbox public key, so they can be written while the app is locked and only read after unlock. Waiting captures become entries automatically ("3 new captures processed").
 - `POST /api/capture` (no session, write-only, size- and rate-limited) for notes, voice and photos.
