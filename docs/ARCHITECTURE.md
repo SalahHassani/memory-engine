@@ -13,12 +13,13 @@
    speech/     local faster-whisper
    ai/         the only door to the internet (Anthropic), spending cap, request log
    daily/      "Process today" consolidation, growth report, Style Card
+   workers/    background job queue (transcribe, embed, extract; later import, generate)
         │
         ▼
  ~/.memory-engine/   memory.db (SQLCipher) · keyfile.json (salt only) · vault/*.bin
 ```
 
-Data flow for an entry: save → encrypted DB → (background) embed + extract facts →
+Data flow for an entry: save → encrypted DB → queued jobs (worker thread) embed + extract facts →
 suggested facts you review. Chat: retrieve a few non-secret memories → redact → Claude →
 restore placeholders locally → reply.
 

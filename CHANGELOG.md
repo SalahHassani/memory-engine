@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
   (lint, types, tests with coverage, dependency audits, gitleaks secret scan),
   issue templates, `docs/` with architecture, security, privacy and dataset notes, and the
   Phase 1 and Phase 2 specs under `docs/specs/`.
+- Background worker queue (`app/workers/`, `jobs` table, `/api/jobs`): transcription,
+  embeddings and fact extraction run in a worker thread with progress, cancel and
+  automatic resume after a lock or crash. Saving an entry returns at once; push-to-talk
+  transcription no longer blocks the server.
 - Fact corrections on the Memory screen are saved as `correction` training examples.
 
 ### Changed

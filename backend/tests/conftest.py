@@ -60,6 +60,7 @@ def app_env(tmp_path, fake_ai):
         transcriber_factory=FakeTranscriber,
         ai_transport=fake_ai,
         kdf_overrides=FAST_KDF,
+        job_mode="inline",
     )
     app = create_app(config, state)
     client = TestClient(app, base_url="http://127.0.0.1:8765")

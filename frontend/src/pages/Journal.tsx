@@ -43,7 +43,7 @@ export function Journal() {
         (e) =>
           e.status === 'pending_transcription' || (e.status === 'new' && Date.now() - Date.parse(e.created_at) < 60000),
       )
-      if (pending && n++ < 40) timer = window.setTimeout(tick, 2500)
+      if (pending && n++ < 120) timer = window.setTimeout(tick, 2500)
     }
     tick()
     return () => window.clearTimeout(timer)
