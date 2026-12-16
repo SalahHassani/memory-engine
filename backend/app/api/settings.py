@@ -44,6 +44,7 @@ class SettingsPatch(BaseModel):
     future_years: int | None = Field(default=None, ge=1, le=30)
     healthy_use: bool | None = None
     healthy_use_daily_messages: int | None = Field(default=None, ge=5, le=1000)
+    tts_engine: str | None = Field(default=None, pattern="^(piper|browser)$")
     decision_followup_days: list[int] | None = Field(default=None, min_length=1, max_length=4)
 
 

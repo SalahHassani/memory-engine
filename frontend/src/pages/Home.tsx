@@ -11,7 +11,7 @@ import {
 } from '../lib/api'
 import { useApp } from '../lib/app'
 import { Recorder } from '../lib/recorder'
-import { speak, stopSpeaking, ttsSupported } from '../lib/tts'
+import { speak, stopSpeaking, ttsSupported, type Viseme } from '../lib/tts'
 import { Avatar } from '../components/Avatar/Avatar'
 import { resolveState, type Activity } from '../components/Avatar/avatarState'
 import { HelpCard } from '../components/HelpCard'
@@ -39,7 +39,12 @@ export function Home() {
   const { t, settings, hasApiKey, lang, setSettings } = useApp()
   const [activity, setActivity] = useState<Activity>('idle')
   const [mood, setMood] = useState<Mood | null>(null)
-  const [mouth, setMouth] = useState(0)
+  const [mouth, setMouthOpen] = useState(0)
+  const [viseme, setViseme] = useState<Viseme>('closed')
+  const setMouth = useCallback((v: number, vz?: Viseme) => {
+    setMouthOpen(v)
+    setViseme(vz ?? 'open')
+  }, [])
   const [input, setInput] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
   const [conv, setConv] = useState<number | null>(null)
@@ -89,10 +94,10 @@ export function Home() {
       setHelp(r.help)
       if (voiceOn) {
         setActivity('speaking')
-        speak(r.reply, lang, setMouth, () => setActivity('idle'))
+        speak(r.reply, lang, setMouth, () => setActivity('idle'), settings?.tts_engine)
       } else setActivity('idle')
     },
-    [voiceOn, lang],
+    [voiceOn, lang, setMouth, settings?.tts_engine],
   )
 
   const fail = useCallback(
@@ -262,6 +267,7 @@ export function Home() {
       <Avatar
         state={state}
         mouthOpen={mouth}
+        viseme={viseme}
         color={avatar?.color}
         accent={avatar?.accent}
         shape={avatar?.shape}

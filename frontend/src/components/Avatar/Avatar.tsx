@@ -5,6 +5,8 @@ import { faceFor, levelFor, mixHex, mouthPath, type AvatarState } from './avatar
 type Props = {
   state: AvatarState
   mouthOpen?: number
+  /** Mouth shape from the real audio (Phase 3 lip sync). */
+  viseme?: 'closed' | 'open' | 'wide' | 'round'
   color?: string
   accent?: string
   shape?: 'blob' | 'round' | 'tall'
@@ -37,6 +39,7 @@ const LABELS: Record<AvatarState, string> = {
 export function Avatar({
   state,
   mouthOpen = 0,
+  viseme = 'open',
   color = '#7c9cff',
   accent = '#ffb4a2',
   shape = 'blob',
@@ -90,6 +93,7 @@ export function Avatar({
         role="img"
         aria-label={`${name} is ${LABELS[state]}${isFuture ? `, as your future self ${future} years ahead` : ''}`}
         data-future={isFuture ? future : undefined}
+        data-viseme={viseme}
       >
         <defs>
           <radialGradient id={`${uid}-body`} cx="38%" cy="30%" r="80%">
@@ -240,8 +244,8 @@ export function Avatar({
 
           {/* mouth */}
           <path
-            d={mouthPath(face.mouthCurve, state === 'speaking' ? mouthOpen : 0)}
-            fill={state === 'speaking' && mouthOpen > 0.05 ? '#5a2a3a' : 'none'}
+            d={mouthPath(face.mouthCurve, state === 'speaking' ? mouthOpen : 0, viseme)}
+            fill={state === 'speaking' && mouthOpen > 0.05 && viseme !== 'closed' ? '#5a2a3a' : 'none'}
             stroke="#2b2a33"
             strokeWidth="3"
             strokeLinecap="round"

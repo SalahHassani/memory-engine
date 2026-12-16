@@ -43,10 +43,18 @@ export function levelFor(score: number): number {
   return Math.min(5, 1 + Math.floor(Math.max(0, score) / 20))
 }
 
-export function mouthPath(curve: number, open: number): string {
+export function mouthPath(curve: number, open: number, viseme: 'closed' | 'open' | 'wide' | 'round' = 'open'): string {
   // Mouth centred at (100,128). curve bends the line, open adds a lower lip.
   const c = 128 + curve * 9
-  if (open > 0.05) {
+  if (open > 0.05 && viseme === 'round') {
+    const r = 5 + open * 6 // small "o"
+    return `M${100 - r} 130 Q100 ${130 - r * 1.3} ${100 + r} 130 Q100 ${130 + r * 1.3} ${100 - r} 130 Z`
+  }
+  if (open > 0.05 && viseme === 'wide') {
+    const o = 128 + 2 + open * 7 // wide and flat, like "ee"
+    return `M80 128 Q100 ${c - 1} 120 128 Q100 ${o + curve * 3} 80 128 Z`
+  }
+  if (open > 0.05 && viseme !== 'closed') {
     const o = 128 + 4 + open * 14
     return `M84 128 Q100 ${c} 116 128 Q100 ${o + curve * 4} 84 128 Z`
   }

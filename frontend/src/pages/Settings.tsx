@@ -30,6 +30,45 @@ type Audit = {
   details: string | null
 }
 
+type VoiceStatus = { voices: Record<string, { voice: string; available: boolean }> }
+
+function VoiceEngine({
+  engine,
+  onChange,
+}: {
+  engine: 'piper' | 'browser'
+  onChange: (e: 'piper' | 'browser') => void
+}) {
+  const { t } = useApp()
+  const [st, setSt] = useState<VoiceStatus | null>(null)
+  useEffect(() => {
+    api
+      .get<VoiceStatus>('/api/tts/status')
+      .then(setSt)
+      .catch(() => {})
+  }, [])
+  return (
+    <fieldset className="col-span-full space-y-1 text-sm">
+      <legend>{t('settings.voiceEngine')}</legend>
+      {(['piper', 'browser'] as const).map((e) => (
+        <label key={e} className="flex items-center gap-2">
+          <input type="radio" name="tts-engine" checked={engine === e} onChange={() => onChange(e)} />
+          {t(e === 'piper' ? 'settings.voicePiper' : 'settings.voiceBrowser')}
+        </label>
+      ))}
+      {engine === 'piper' && st?.voices && (
+        <ul className="muted">
+          {Object.entries(st.voices).map(([lang, v]) => (
+            <li key={lang}>
+              {lang}: {v.voice} {v.available ? '✓' : `– ${t('settings.voiceMissing')}`}
+            </li>
+          ))}
+        </ul>
+      )}
+    </fieldset>
+  )
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="card space-y-3">
@@ -317,6 +356,9 @@ export function SettingsPage() {
             />{' '}
             {t('settings.voice')}
           </label>
+          {s.voice_replies && (
+            <VoiceEngine engine={s.tts_engine ?? 'piper'} onChange={(e) => patch({ tts_engine: e })} />
+          )}
           {s.voice_replies && <LocalVoiceNote lang={s.language as Lang} />}
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={s.large_text} onChange={(e) => patch({ large_text: e.target.checked })} />{' '}
