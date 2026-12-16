@@ -66,7 +66,7 @@ def extract(s, payload: dict, ctx) -> dict:
     if not payload.get("force") and not s.store.get_settings().get("extract_on_save", True):
         return {"skipped": "learn on save is off"}
     try:
-        return extract_entry(s.store, s.ai, s.retriever, s.config, e)
+        return extract_entry(s.store, s.router or s.ai, s.retriever, s.config, e)
     except AIError as exc:
         log.info("extraction deferred for entry %s: %s", e["id"], exc)
         return {"deferred": str(exc)}

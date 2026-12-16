@@ -8,6 +8,8 @@ import io
 import logging
 import threading
 
+from app.resources import IdleModel
+
 log = logging.getLogger(__name__)
 
 
@@ -15,7 +17,7 @@ class TranscriptionUnavailable(RuntimeError):
     pass
 
 
-class WhisperTranscriber:
+class WhisperTranscriber(IdleModel):
     def __init__(self, model_size: str = "small"):
         self.model_size = model_size
         self._model = None
@@ -30,7 +32,14 @@ class WhisperTranscriber:
         except ImportError:
             return False
 
+    def loaded(self) -> bool:
+        return self._model is not None
+
+    def _drop(self) -> None:
+        self._model = None
+
     def _load(self):
+        self._touch()
         with self._lock:
             if self._model is None:
                 try:

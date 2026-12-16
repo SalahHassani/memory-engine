@@ -254,6 +254,42 @@ export function SettingsPage() {
         </label>
       </Section>
 
+      <Section title={t('routing.title')}>
+        <p className="text-sm opacity-80 mb-2">{t('routing.text')}</p>
+        {(['chat', 'extract_facts', 'documents'] as const).map((task) => (
+          <label key={task} className="flex items-center justify-between gap-2 text-sm py-1">
+            <span>{t(`routing.task.${task}`)}</span>
+            <select
+              aria-label={t(`routing.task.${task}`)}
+              value={s.model_routing?.[task] ?? 'auto'}
+              onChange={(e) =>
+                patch({
+                  model_routing: { [task]: e.target.value } as SettingsView['model_routing'],
+                })
+              }
+            >
+              {(['claude', 'local', 'auto'] as const).map((c) => (
+                <option key={c} value={c}>
+                  {t(`routing.choice.${c}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label className="flex items-center justify-between gap-2 text-sm py-1">
+          <span>{t('routing.idle')}</span>
+          <input
+            type="number"
+            min={0}
+            max={1440}
+            className="w-20"
+            aria-label={t('routing.idle')}
+            value={s.model_idle_minutes ?? 5}
+            onChange={(e) => patch({ model_idle_minutes: Math.max(0, Number(e.target.value) || 0) })}
+          />
+        </label>
+      </Section>
+
       <Section title={t('photo.add')}>
         <label className="flex gap-2 items-start text-sm">
           <input

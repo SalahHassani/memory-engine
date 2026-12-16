@@ -7,6 +7,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from app.resources import IdleModel
 from app.speech.models import models_dir
 
 FRAME = 512  # samples at 16 kHz = 32 ms
@@ -27,11 +28,17 @@ def speech_ended(probs: list[float], silence_ms: int = END_SILENCE_MS) -> bool:
     return all(p < QUIET for p in probs[-n:])
 
 
-class SileroVAD:
+class SileroVAD(IdleModel):
     def __init__(self, home: Path | None = None):
         self.path = models_dir(home) / "vad" / "silero_vad.onnx"
         self._session: Any = None
         self._lock = threading.Lock()
+
+    def loaded(self) -> bool:
+        return self._session is not None
+
+    def _drop(self) -> None:
+        self._session = None
 
     def available(self) -> bool:
         try:
@@ -47,6 +54,7 @@ class SileroVAD:
         import numpy as np
         import onnxruntime as ort
 
+        self._touch()
         with self._lock:
             if self._session is None:
                 self._session = ort.InferenceSession(str(self.path), providers=["CPUExecutionProvider"])

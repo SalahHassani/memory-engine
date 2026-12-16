@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 5 step 0)
+- Model routing (`ai/routing.py`): one table decides which model does which job (chat,
+  learning facts, understanding documents): Claude, the local model, or Auto (local when
+  Ollama is ready, else Claude). Fact extraction now defaults to Auto, so it's free and
+  private when Ollama runs. Editable in Settings ("Which model does what").
+- Idle unloading: Whisper, embeddings, Piper and Silero VAD free their RAM after
+  `model_idle_minutes` (default 5, 0 = never); Ollama's `keep_alive` follows the same value.
+
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 

@@ -528,6 +528,16 @@ const en = {
   'settings.changePassphrase': 'Change passphrase',
   'settings.passChanged': 'Passphrase changed. Use the new one from now on.',
   'settings.passChangedRecovery': 'Passphrase changed. Use the new one from now on. Your recovery code still works.',
+  'routing.title': 'Which model does what',
+  'routing.text':
+    'Claude is best but costs money. The local model (Ollama) is free and private. “Auto” uses the local model when it is ready, otherwise Claude.',
+  'routing.task.chat': 'Chat with your twin',
+  'routing.task.extract_facts': 'Learning facts from entries',
+  'routing.task.documents': 'Understanding your documents',
+  'routing.choice.claude': 'Claude',
+  'routing.choice.local': 'Local model',
+  'routing.choice.auto': 'Auto',
+  'routing.idle': 'Free memory after idle minutes (0 = never)',
   'settings.offline': 'Offline mode',
   'settings.offlineText':
     'If Claude can’t be reached (no internet or no API key), let the local model (Ollama) answer in chat. Replies are lower quality and marked “offline”.',
@@ -1546,6 +1556,16 @@ const de: Partial<Dict> = {
   'settings.passChanged': 'Passphrase geändert. Nutze ab jetzt die neue.',
   'settings.passChangedRecovery':
     'Passphrase geändert. Nutze ab jetzt die neue. Dein Wiederherstellungscode gilt weiter.',
+  'routing.title': 'Welches Modell macht was',
+  'routing.text':
+    'Claude ist am besten, kostet aber Geld. Das lokale Modell (Ollama) ist kostenlos und privat. „Auto“ nutzt das lokale Modell, wenn es bereit ist, sonst Claude.',
+  'routing.task.chat': 'Chat mit deinem Zwilling',
+  'routing.task.extract_facts': 'Fakten aus Einträgen lernen',
+  'routing.task.documents': 'Deine Dokumente verstehen',
+  'routing.choice.claude': 'Claude',
+  'routing.choice.local': 'Lokales Modell',
+  'routing.choice.auto': 'Auto',
+  'routing.idle': 'Speicher freigeben nach Leerlauf-Minuten (0 = nie)',
   'settings.offline': 'Offline-Modus',
   'settings.offlineText':
     'Wenn Claude nicht erreichbar ist (kein Internet oder kein API-Schlüssel), antwortet im Chat das lokale Modell (Ollama). Die Antworten sind schwächer und als „offline“ markiert.',

@@ -73,6 +73,8 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
                 try:
                     if state.autolock_if_idle():
                         log.info("auto-locked after inactivity")
+                    if unloaded := state.unload_idle_models():
+                        log.info("unloaded idle models: %s", ", ".join(unloaded))
                 except Exception:
                     log.exception("autolock check failed")
 
