@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import type { TwinSummary } from '../lib/twin'
+import { TwinChart } from './TwinTest'
 import { api, type Report } from '../lib/api'
 import { useApp } from '../lib/app'
 
@@ -39,7 +41,10 @@ export function ReportCard({ r, onChange }: { r: Report; onChange?: () => void }
         </ul>
       )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-        <Stat label={t('growth.maturity')} value={`${r.maturity.score}/100`} />
+        <Stat
+          label={r.twin_score ? t('twin.score') : t('growth.maturity')}
+          value={`${r.twin_score ? (r.twin_score.score ?? '–') : (r.maturity?.score ?? '–')}/100`}
+        />
         <Stat label={t('growth.streak')} value={`${r.streak_days} ${t('growth.days')}`} />
         <Stat label={t('growth.examples')} value={`+${ex.today} · ${ex.total}`} />
         <Stat label="Entries" value={String(r.entries_today)} />
@@ -77,37 +82,17 @@ function Stat({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Chart({ reports }: { reports: Report[] }) {
-  const pts = [...reports].reverse()
-  if (pts.length < 2) return null
-  const w = 600,
-    h = 120
-  const x = (i: number) => (i / (pts.length - 1)) * (w - 20) + 10
-  const y = (v: number) => h - 10 - (v / 100) * (h - 20)
-  const d = pts.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r.maturity.score)}`).join(' ')
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label="maturity chart">
-      <path d={d} fill="none" stroke="#5b6ee1" strokeWidth="2.5" />
-      {pts.map((r, i) => (
-        <circle key={r.day} cx={x(i)} cy={y(r.maturity.score)} r="3" fill="#5b6ee1">
-          <title>
-            {r.day}: {r.maturity.score}
-          </title>
-        </circle>
-      ))}
-    </svg>
-  )
-}
-
 export function Growth() {
   const { t } = useApp()
   const [reports, setReports] = useState<Report[]>([])
   const [busy, setBusy] = useState(false)
   const [last, setLast] = useState<Process | null>(null)
   const [error, setError] = useState('')
+  const [twin, setTwin] = useState<TwinSummary | null>(null)
   const load = () => api.get<Report[]>('/api/daily/reports').then(setReports)
   useEffect(() => {
     load()
+    api.get<TwinSummary>('/api/twin/summary').then(setTwin)
   }, [])
 
   async function process() {
@@ -159,10 +144,21 @@ export function Growth() {
       ) : (
         <ReportCard r={reports[0]} onChange={load} />
       )}
-      {reports.length > 1 && (
-        <section className="card">
-          <h2 className="font-semibold mb-2">{t('growth.chart')}</h2>
-          <Chart reports={reports} />
+      {twin && (
+        <section className="card space-y-2" aria-labelledby="twin-h">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 id="twin-h" className="font-semibold mr-auto">
+              {t('twin.score')}: <span className="tabular-nums">{twin.score ?? '–'}</span>/100
+            </h2>
+            <a href="#/twin" className="btn text-sm">
+              {twin.due ? t('twin.takeNow') : t('twin.open')}
+            </a>
+          </div>
+          {twin.history.length > 0 ? (
+            <TwinChart points={twin.history} />
+          ) : (
+            <p className="text-sm muted">{t('twin.first')}</p>
+          )}
         </section>
       )}
       {reports.length > 1 && (

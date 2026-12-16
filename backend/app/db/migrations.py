@@ -231,6 +231,43 @@ MIGRATIONS: list[str] = [
     ALTER TABLE entries ADD COLUMN context TEXT;
     CREATE INDEX idx_entries_import ON entries(import_id);
     """,
+    # 7: Phase 2 step 7 - Twin Test.
+    """
+    CREATE TABLE twin_test_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'preparing' CHECK (status IN ('preparing','ready','done','failed','cancelled')),
+        job_id INTEGER,
+        model TEXT,
+        n_items INTEGER NOT NULL DEFAULT 0,
+        answered INTEGER NOT NULL DEFAULT 0,
+        fooled INTEGER NOT NULL DEFAULT 0,
+        fooled_rate REAL,
+        auto_meaning REAL,
+        auto_style REAL,
+        auto_facts REAL,
+        auto_score REAL,
+        twin_score INTEGER,
+        error TEXT,
+        finished_at TEXT
+    );
+    CREATE TABLE twin_test_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id INTEGER NOT NULL REFERENCES twin_test_runs(id) ON DELETE CASCADE,
+        example_id INTEGER REFERENCES training_examples(id) ON DELETE SET NULL,
+        question TEXT NOT NULL,
+        twin_answer TEXT,
+        real_index INTEGER NOT NULL CHECK (real_index IN (0,1)),
+        choice INTEGER CHECK (choice IN (0,1)),
+        fooled INTEGER,
+        meaning REAL,
+        style REAL,
+        facts REAL,
+        auto REAL,
+        answered_at TEXT
+    );
+    CREATE INDEX idx_twin_items_run ON twin_test_items(run_id);
+    """,
 ]
 
 

@@ -8,6 +8,7 @@ class FakeMessages:
     def __init__(self):
         self.calls = []
         self.generation = {"examples": []}
+        self.twin = {"answer": "Honestly, night shifts are tough, but I like the calm."}
         self.extraction = {
             "facts": [
                 {
@@ -39,6 +40,8 @@ class FakeMessages:
             body = self.extraction
         elif "turn one journal entry" in kw["system"]:
             body = self.generation
+        elif "Someone asks you the question below" in kw["system"]:
+            body = self.twin
         elif "check training examples" in kw["system"]:
             n = len(self.generation.get("examples", []))
             body = {"results": [{"index": i, "supported": True} for i in range(n)]}

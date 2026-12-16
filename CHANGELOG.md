@@ -52,7 +52,14 @@ All notable changes to this project are documented here. The format follows
   entries; other people's messages are kept only as anonymized context. Parsing runs in an
   isolated, resource-limited process.
 
+- Twin Test (`app/eval/`, Twin Test screen, `/api/twin`): 10% of approved examples are held
+  out (`split = eval`, never back to train); weekly blind test (pick your real answer
+  out of two), automatic score (meaning, style, facts), Twin Score 0-100 with a chart over
+  time on the Growth and Twin Test screens.
+
 ### Changed
+- The Twin Score replaces the Phase 1 maturity score on the avatar ring, the Growth screen
+  and in the daily report.
 - The growth report and maturity score count approved examples (not all generated ones).
 - `training_examples` rebuilt with the Phase 2 fields (`uid`, `topic`, `language`,
   `generator`, `status`, `edited`, `split`, quality details); Phase 1 rows are migrated.

@@ -74,7 +74,15 @@ def import_writing(s, payload: dict, ctx) -> dict:
     return run_job(s, payload, ctx)
 
 
+def twin_test(s, payload: dict, ctx) -> dict:
+    """Write the twin's answers for a Twin Test run and score them."""
+    from app.eval.twin_test import run_job
+
+    return run_job(s, payload, ctx)
+
+
 def register_all(queue) -> None:
+    queue.register("twin_test", twin_test)
     queue.register("import", import_writing)
     queue.register("generate", generate)
     queue.register("transcribe", transcribe)

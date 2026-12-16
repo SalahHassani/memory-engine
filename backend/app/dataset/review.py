@@ -33,6 +33,10 @@ def _set(store, tid: int, status: str, reason: str | None = None) -> dict:
         (status, reason, now_iso(), tid),
     )
     store.audit(f"example.{status}", f"example:{tid}")
+    if status == "approved":
+        from app.eval.split import assign_on_approve
+
+        assign_on_approve(store, tid)
     return _get(store, tid)
 
 
