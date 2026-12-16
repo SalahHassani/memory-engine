@@ -90,6 +90,10 @@ export function Shortcuts() {
           </dt>
           <dd>{t('shortcuts.talk')}</dd>
           <dt>
+            <kbd className="chip font-mono">1</kbd>–<kbd className="chip font-mono">4</kbd>
+          </dt>
+          <dd>{t('shortcuts.modes')}</dd>
+          <dt>
             <kbd className="chip font-mono">?</kbd>
           </dt>
           <dd>{t('shortcuts.help')}</dd>

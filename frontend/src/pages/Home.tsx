@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { api, ApiError, type ChatReply, type MemoryRef, type Mood, type Report, type Settings } from '../lib/api'
+import {
+  api,
+  ApiError,
+  type ChatMode,
+  type ChatReply,
+  type MemoryRef,
+  type Mood,
+  type Report,
+  type Settings,
+} from '../lib/api'
 import { useApp } from '../lib/app'
 import { Recorder } from '../lib/recorder'
 import { speak, stopSpeaking, ttsSupported } from '../lib/tts'
@@ -7,8 +16,19 @@ import { Avatar } from '../components/Avatar/Avatar'
 import { resolveState, type Activity } from '../components/Avatar/avatarState'
 import { HelpCard } from '../components/HelpCard'
 import { BackupReminder } from './SettingsSecurity'
+import { ModeChips } from '../components/ModeChips'
+import { AVAILABLE_MODES } from '../lib/modes'
+import { MeNowDraft } from '../components/MeNowDraft'
 
-type Turn = { role: 'user' | 'assistant'; text: string; memories?: MemoryRef[]; offline?: boolean }
+type Turn = {
+  role: 'user' | 'assistant'
+  text: string
+  memories?: MemoryRef[]
+  offline?: boolean
+  messageId?: number
+  mode?: ChatMode
+  sounds?: number | null
+}
 type Correction = NonNullable<ChatReply['correction']>
 const KIND_ICON: Record<string, string> = { fact: '💡', entry: '📓', episode: '🗓️' }
 
@@ -26,6 +46,10 @@ export function Home() {
   const [source, setSource] = useState<MemoryRef | null>(null)
   const [correction, setCorrection] = useState<Correction | null>(null)
   const [corrected, setCorrected] = useState('')
+  const [mode, setModeState] = useState<ChatMode>(() => {
+    const saved = localStorage.getItem('me.mode') as ChatMode | null // UI preference only
+    return saved && AVAILABLE_MODES.has(saved) ? saved : 'companion'
+  })
   const recorder = useRef(new Recorder())
   const holding = useRef(false)
   const avatar = settings?.avatar
@@ -45,7 +69,15 @@ export function Home() {
       setTurns((ts) => [
         ...ts,
         ...(r.transcript ? [{ role: 'user' as const, text: r.transcript }] : []),
-        { role: 'assistant', text: r.reply, memories: r.used_memories, offline: r.offline },
+        {
+          role: 'assistant',
+          text: r.reply,
+          memories: r.used_memories,
+          offline: r.offline,
+          messageId: r.message_id,
+          mode: r.mode,
+          sounds: r.sounds_like_you,
+        },
       ])
       setCorrection(r.correction ?? null)
       setCorrected('')
@@ -78,7 +110,7 @@ export function Home() {
     setTurns((ts) => [...ts, { role: 'user', text: msg }])
     setActivity('thinking')
     try {
-      handleReply(await api.post<ChatReply>('/api/chat', { message: msg, conversation_id: conv }))
+      handleReply(await api.post<ChatReply>('/api/chat', { message: msg, conversation_id: conv, mode }))
     } catch (err) {
       fail(err)
     }
@@ -107,11 +139,29 @@ export function Home() {
     const fd = new FormData()
     fd.append('audio', blob, 'talk.webm')
     try {
-      handleReply(await api.post<ChatReply>(`/api/chat/voice${conv ? `?conversation_id=${conv}` : ''}`, fd))
+      const q = new URLSearchParams({ mode })
+      if (conv) q.set('conversation_id', String(conv))
+      handleReply(await api.post<ChatReply>(`/api/chat/voice?${q}`, fd))
     } catch (err) {
       fail(err)
     }
-  }, [conv, handleReply, fail])
+  }, [conv, mode, handleReply, fail])
+
+  // A new mode starts a fresh conversation (the server does the same).
+  const setMode = useCallback(
+    (m: ChatMode) => {
+      if (m === mode) return
+      stopSpeaking()
+      setTurns([])
+      setConv(null)
+      setCorrection(null)
+      setHelp(null)
+      setMood(null)
+      setModeState(m)
+      localStorage.setItem('me.mode', m)
+    },
+    [mode],
+  )
 
   // Space bar push-to-talk when not typing in a field.
   useEffect(() => {
@@ -160,14 +210,8 @@ export function Home() {
   return (
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
       <BackupReminder />
-      <div className="flex items-center gap-3 text-sm">
-        <label className="flex items-center gap-2">
-          <span className="muted">{t('home.mode')}</span>
-          <select className="input !w-auto !py-1" value="companion" onChange={() => {}}>
-            <option value="companion">{t('home.companion')}</option>
-            <option disabled>{t('home.futureSoon')}</option>
-          </select>
-        </label>
+      <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
+        <ModeChips mode={mode} onChange={setMode} />
         <span className="chip" title={t('home.growth')}>
           🌱 {t('home.growth')} {maturity}/100
         </span>
@@ -194,8 +238,17 @@ export function Home() {
         {activity === 'thinking' && <p className="muted">{t('home.thinking')}</p>}
         {activity !== 'listening' && activity !== 'thinking' && (
           <p className="text-lg leading-relaxed">
-            {last ? last.text : !hasApiKey ? t('home.noKey') : t('home.greeting')}
+            {last
+              ? last.text
+              : !hasApiKey
+                ? t('home.noKey')
+                : mode === 'me_now'
+                  ? t('meNow.greeting')
+                  : t('home.greeting')}
           </p>
+        )}
+        {last?.mode === 'me_now' && last.messageId && activity === 'idle' && (
+          <MeNowDraft key={last.messageId} messageId={last.messageId} draft={last.text} sounds={last.sounds} />
         )}
         {last?.offline && activity === 'idle' && (
           <p className="mt-1">
@@ -271,14 +324,14 @@ export function Home() {
 
       <form onSubmit={send} className="w-full max-w-xl flex gap-2">
         <label className="sr-only" htmlFor="chat-input">
-          {t('home.placeholder')}
+          {mode === 'me_now' ? t('meNow.placeholder') : t('home.placeholder')}
         </label>
         <input
           id="chat-input"
           className="input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={t('home.placeholder')}
+          placeholder={mode === 'me_now' ? t('meNow.placeholder') : t('home.placeholder')}
           autoComplete="off"
           maxLength={20000}
         />

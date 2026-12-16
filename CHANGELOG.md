@@ -27,6 +27,13 @@ All notable changes to this project are documented here. The format follows
   are priced at 0.1x and cache writes at 1.25x the input price in the cost dashboard.
 
 ### Added
+- Chat modes (Phase 3 step 1): one system prompt per mode in `ai/prompts.py`, all sharing
+  the injection guard and the same rules. Four mode chips on Home with keys 1–4 (Future Me
+  and Two Futures arrive in later steps). Switching mode starts a new conversation.
+- **Me Now** mode: drafts answers as you, in your style, using only your facts. Shows
+  "Sounds like you: N%" (Style Card confidence, averaged with the Twin Score once there is
+  one), a Copy button, and "Yes, that's me" / "Not like me". Your own fixed version becomes a
+  `correction` training example (pending review). Nothing is ever sent anywhere.
 - `docs/specs/PHASE3_SPEC.md` (Phase 3 "Future Me" spec).
 
 ## [0.2.0] - 2026-12-15

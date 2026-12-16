@@ -124,8 +124,14 @@ export type Fact = {
 
 export type MemoryRef = { id: string; kind: string; text: string; date: string | null; source_entry_id: number | null }
 
+export type ChatMode = 'companion' | 'me_now' | 'future_me' | 'two_futures'
+
 export type ChatReply = {
   conversation_id: number
+  message_id?: number
+  mode?: ChatMode
+  /** Me Now only: Style Card confidence, averaged with the Twin Score (0-100). */
+  sounds_like_you?: number | null
   reply: string
   mood: Mood
   used_memories: MemoryRef[]

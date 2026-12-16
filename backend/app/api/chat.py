@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app.ai.chat import chat_turn
+from app.ai.chat import chat_turn, record_feedback
 from app.ai.client import AIError, NoApiKey, SpendingCapReached
+from app.ai.prompts import CHAT_MODES
 from app.api.deps import require_session
 
 router = APIRouter(prefix="/api", tags=["chat"])
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/api", tags=["chat"])
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=20_000)
     conversation_id: int | None = None
-    mode: str = Field(default="companion", pattern="^companion$")  # other modes arrive in Phase 3
+    mode: str = Field(default="companion", pattern=f"^({'|'.join(CHAT_MODES)})$")
 
 
 @router.post("/chat")
@@ -31,6 +32,20 @@ def chat(body: ChatIn, s=Depends(require_session)):
         raise HTTPException(503, str(exc)) from exc
 
 
+class FeedbackIn(BaseModel):
+    verdict: str = Field(pattern="^(me|not_me)$")
+    fixed: str | None = Field(default=None, max_length=20_000)
+
+
+@router.post("/messages/{mid}/feedback")
+def feedback(mid: int, body: FeedbackIn, s=Depends(require_session)):
+    """Me Now: "Yes, that's me" / "Not like me" (+ the user's own fixed version)."""
+    try:
+        return record_feedback(s.store, mid, body.verdict, body.fixed)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @router.get("/conversations/{cid}")
 def conversation(cid: int, s=Depends(require_session)):
     return s.store.conversation_messages(cid, limit=200)
@@ -42,7 +57,12 @@ def conversations(s=Depends(require_session)):
 
 
 @router.post("/chat/voice")
-async def chat_voice(audio: UploadFile = File(...), conversation_id: int | None = None, s=Depends(require_session)):
+async def chat_voice(
+    audio: UploadFile = File(...),
+    conversation_id: int | None = None,
+    mode: str = "companion",
+    s=Depends(require_session),
+):
     """Push-to-talk: transcribe locally, then chat. The audio is not stored."""
     from app.speech.transcribe import TranscriptionUnavailable
 
@@ -59,5 +79,7 @@ async def chat_voice(audio: UploadFile = File(...), conversation_id: int | None 
         raise HTTPException(
             422, "I couldn't hear anything. Try again?" if lang != "de" else "Ich habe nichts verstanden."
         )
-    res = await run_in_threadpool(chat, ChatIn(message=text, conversation_id=conversation_id), s)
+    if mode not in CHAT_MODES:
+        raise HTTPException(422, "unknown mode")
+    res = await run_in_threadpool(chat, ChatIn(message=text, conversation_id=conversation_id, mode=mode), s)
     return {"transcript": text, **res}
