@@ -24,6 +24,7 @@ from app.api import (
     interview,
     jobs,
     memory,
+    reminders,
     settings,
     twin,
     vault,
@@ -110,6 +111,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
         twin,
         goals,
         decisions,
+        reminders,
     ):
         app.include_router(r.router)
 
