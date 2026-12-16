@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 5 step 4)
+- Guard process (`python -m app.guard`, `make install-guard`: systemd user service, no
+  root, low priority). Every minute it checks for: many files changing at once or text
+  files turning into random-looking data or ransomware-like names in watched folders
+  (high alert); new autostart entries, systemd user units, crontab or changed shell
+  start-up files; a changed `~/.ssh/authorized_keys` (high); risky downloads (double
+  extensions like `rechnung.pdf.exe`, macro Office files, programs/scripts). The first run
+  only records a baseline.
+- Alerts are sealed into the Phase 4 inbox (works while the app is locked; the guard never
+  opens the database) and land in `guard_events` after unlock (migration 27). The desktop
+  notification is generic. The guard reads two plain files: `guard.json` (watched folder
+  paths, ignore list, kept in sync by the app) and `guard_state.json` (hashes only).
+
 ### Added (Phase 5 step 3)
 - Document understanding (`files/understand.py`): document type from keywords tuned for
   life in Germany (contract, payslip, tax, invoice, insurance, ID/residence permit, bank,

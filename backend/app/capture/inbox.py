@@ -177,6 +177,38 @@ def write(home: Path, c: Capture) -> str:
     return item_id
 
 
+def write_guard_alert(home: Path, alert: dict) -> str:
+    """Seal one guard alert (Phase 5). Same write-only path as captures; small by design."""
+    body = json.dumps(alert, ensure_ascii=False)[:8000]
+    pub = load_public_key(home)
+    d = queue_dir(home)
+    d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if len([p for p in d.iterdir() if p.suffix == ".sealed"]) >= MAX_QUEUE_FILES:
+        raise InboxError("The inbox is full.", 507)
+    item_id = f"{int(time.time() * 1000):013d}-{secrets.token_hex(6)}"
+    header = {"v": 1, "id": item_id, "kind": "guard_alert", "source": "guard", "text": body, "mime": None,
+              "received_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
+    tmp = d / f"{item_id}.part"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(seal(pub, pack(header)))
+    os.replace(tmp, d / f"{item_id}.sealed")
+    return item_id
+
+
+def _store_guard_alert(s, header: dict) -> None:
+    a = json.loads(header["text"])
+    if a.get("severity") not in ("info", "warning", "high"):
+        raise ValueError("bad guard alert")
+    s.store.x(
+        "INSERT OR IGNORE INTO guard_events (alert_id, detected_at, severity, check_name, title, detail, path, "
+        "fingerprint) VALUES (?,?,?,?,?,?,?,?)",
+        (header["id"], header["received_at"], a["severity"], str(a.get("check", ""))[:40], str(a.get("title", ""))[:300],
+         str(a.get("detail", ""))[:1000], (str(a["path"])[:2000] if a.get("path") else None),
+         str(a.get("fingerprint", ""))[:64]),
+    )  # fmt: skip
+
+
 def pending_files(home: Path) -> list[Path]:
     d = queue_dir(home)
     if not d.is_dir():
@@ -206,6 +238,14 @@ def drain(s) -> dict:
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             log.warning("inbox item %s can't be opened: %s", item_id, type(exc).__name__)
             _quarantine(p)
+            continue
+        if header.get("kind") == "guard_alert":  # Phase 5 guard: straight into guard_events
+            try:
+                _store_guard_alert(s, header)
+            except (ValueError, KeyError) as exc:
+                log.warning("guard alert %s ignored: %s", item_id, type(exc).__name__)
+            p.unlink(missing_ok=True)
+            moved += 1
             continue
         if not s.store.one("SELECT id FROM inbox WHERE id=?", (item_id,)):
             s.store.x(

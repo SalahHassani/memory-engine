@@ -40,15 +40,18 @@ def add(body: FolderIn, s=Depends(require_session)):
     except FolderError as exc:
         raise HTTPException(400, str(exc)) from None
     s.jobs.enqueue("index_files", dedupe=True)
+    service.sync_guard(s.store, s.config.home)
     return row
 
 
 @router.patch("/folders/{fid}")
 def update(fid: int, body: FolderPatch, s=Depends(require_session)):
     try:
-        return service.update_folder(s.store, fid, body.index_content, body.include_guard)
+        row = service.update_folder(s.store, fid, body.index_content, body.include_guard)
     except FolderError as exc:
         raise HTTPException(404, str(exc)) from None
+    service.sync_guard(s.store, s.config.home)
+    return row
 
 
 @router.delete("/folders/{fid}")
@@ -57,6 +60,7 @@ def remove(fid: int, s=Depends(require_session)):
         service.remove_folder(s.store, fid)
     except FolderError as exc:
         raise HTTPException(404, str(exc)) from None
+    service.sync_guard(s.store, s.config.home)
     return {"removed": fid}
 
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Wrapper used by the systemd user units (make install-autostart). It finds `uv` at
 # run time instead of hard-coding the path found at install time, so updating or
-# moving uv does not break autostart. Usage: autostart.sh main | reminders
+# moving uv does not break autostart. Usage: autostart.sh main | reminders | guard
 set -eu
 cd "$(dirname "$0")/../backend"
 # systemd user services get a minimal PATH; add the usual per-user install places.
@@ -15,5 +15,6 @@ fi
 case "${1:-main}" in
   main) exec "$UV" run python -m app.main ;;
   reminders) exec "$UV" run python -m app.reminders notify ;;
-  *) echo "usage: $0 main|reminders" >&2; exit 2 ;;
+  guard) exec "$UV" run python -m app.guard ;;
+  *) echo "usage: $0 main|reminders|guard" >&2; exit 2 ;;
 esac
