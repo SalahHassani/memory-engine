@@ -26,6 +26,8 @@ data/*
 models/
 *.gguf
 *.safetensors
+# Capture inbox (Phase 4): sealed quick captures and phone sync folder
+inbox/
 # Tooling
 node_modules/
 .venv/

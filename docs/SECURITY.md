@@ -52,6 +52,10 @@ directly.
 - **Autostart helper (Phase 3):** `make install-autostart` installs systemd *user* units (no
   root). The backend starts **locked**: nothing is readable until you unlock in the browser.
   The reminder timer reads only the plain schedule file and shows generic texts.
+  The units call `scripts/autostart.sh`, which finds `uv` at run time (no fixed path);
+  `make doctor` checks that the units still point at valid paths.
+- **`make doctor` (Phase 4):** runs without unlocking and never opens the database. Backup
+  age comes from `~/.memory-engine/last_backup`, which holds only a timestamp.
 - **Two Futures never decides for you:** no recommendation field in the schema, and any
   "you should choose…" sentence is removed before display; tested.
 

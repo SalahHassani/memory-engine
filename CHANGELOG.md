@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
+Phase 6, when the dataset is big enough.
+
+### Added (Phase 4 step 0)
+- `make doctor`: green/amber/red checks for Python/Node versions, keyring, voice/VAD models (checksums), Piper, Ollama + model, disk space, last backup age and the autostart units; every red line has a fix.
+- Phase 4 spec saved as `docs/specs/PHASE4_SPEC.md`; new roadmap (4 Capture Everything, 5 Files & Guard, 6 My Own Model, 7 Voice & Face) in README and `docs/ARCHITECTURE.md`.
+
+### Changed
+- Autostart units call `scripts/autostart.sh`, which finds `uv` at run time, and use `%h` for paths in your home folder. Re-run `make install-autostart` once to switch.
+- `.gitignore` also blocks `inbox/`.
+- Docs no longer suggest that training is available now; it is marked "later (Phase 6)".
+
 ## [0.3.0] - 2026-12-16
 
 Phase 3, "Future Me": four modes (Companion, Me Now, Future Me, Two Futures), goals, a

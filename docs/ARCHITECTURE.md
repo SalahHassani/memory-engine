@@ -66,3 +66,12 @@ Phase 2 adds `dataset/`, `eval/`, `interview/`, `workers/` and a local Ollama cl
   "fired today" file, so the helper works while the database stays locked.
 - **Quality.** `eval/persona.py` runs 30 fixed prompts per mode through the real code paths with
   rule-based checks (mocked model in CI; a real-model script on a throwaway profile).
+
+## Roadmap
+
+Phase 4 "Capture Everything" (`docs/specs/PHASE4_SPEC.md`) adds `capture/` (sealed-box inbox
+that accepts writes while locked, hotkey endpoint, Syncthing watcher, photo, talk walk, .ics),
+`collect/` (Life Story, Opinion Cards, Writing Practice, Daily Question, follow-ups,
+contradictions), `quality/` and `health/`, plus a small `cli/me`. Later phases:
+5 Files & Guard, 6 My Own Model (training, once about 1,000 examples are approved; no
+training code exists yet), 7 Voice & Face.
