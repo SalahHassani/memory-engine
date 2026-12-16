@@ -326,6 +326,36 @@ MIGRATIONS: list[str] = [
     ALTER TABLE messages ADD COLUMN feedback TEXT CHECK (feedback IN ('me','not_me'));
     ALTER TABLE messages ADD COLUMN feedback_example_id INTEGER;
     """,
+    # 11: Phase 3 step 2 - goals, links from entries to goals (suggested by the twin,
+    # confirmed or unlinked by the user), and decisions on goal suggestions.
+    """
+    CREATE TABLE goals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        why TEXT NOT NULL DEFAULT '',
+        area TEXT NOT NULL DEFAULT 'other',
+        target_date TEXT,
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','done','dropped')),
+        next_step TEXT NOT NULL DEFAULT '',
+        source_fact_id INTEGER REFERENCES facts(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE TABLE goal_links (
+        goal_id INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+        entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+        status TEXT NOT NULL DEFAULT 'suggested' CHECK (status IN ('suggested','confirmed','unlinked')),
+        score REAL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (goal_id, entry_id)
+    );
+    CREATE INDEX goal_links_entry ON goal_links(entry_id);
+    CREATE TABLE goal_suggestion_decisions (
+        fact_id INTEGER PRIMARY KEY REFERENCES facts(id) ON DELETE CASCADE,
+        decision TEXT NOT NULL CHECK (decision IN ('accepted','dismissed')),
+        decided_at TEXT NOT NULL
+    );
+    """,
 ]
 
 

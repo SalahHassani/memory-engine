@@ -36,6 +36,9 @@ def embed(s, payload: dict, ctx) -> dict:
         e = s.store.get_entry(int(payload["entry_id"]))
         if e:
             s.retriever.index_entry(e)
+            from app.goals.service import link_entry
+
+            link_entry(s.store, s.retriever.embedder, e, s.config.goal_link_similarity)
         return {"indexed": 1 if e else 0}
     return {"indexed": s.retriever.reindex_missing()}
 

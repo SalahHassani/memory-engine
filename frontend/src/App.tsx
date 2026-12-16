@@ -5,6 +5,7 @@ import { Unlock } from './pages/Unlock'
 import { Home } from './pages/Home'
 import { Journal } from './pages/Journal'
 import { Memory } from './pages/Memory'
+import { Goals } from './pages/Goals'
 import { Growth } from './pages/Growth'
 import { Dataset } from './pages/Dataset'
 import { Interview } from './pages/Interview'
@@ -18,6 +19,7 @@ const PAGES = [
   'home',
   'journal',
   'memory',
+  'goals',
   'dataset',
   'interview',
   'import',
@@ -87,6 +89,7 @@ export default function App() {
         {page === 'home' && <Home />}
         {page === 'journal' && <Journal />}
         {page === 'memory' && <Memory />}
+        {page === 'goals' && <Goals />}
         {page === 'dataset' && <Dataset />}
         {page === 'interview' && <Interview />}
         {page === 'import' && <ImportPage />}

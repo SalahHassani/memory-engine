@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, chat, daily, dataset, entries, imports, interview, jobs, memory, settings, twin, vault
+from app.api import auth, chat, daily, dataset, entries, goals, imports, interview, jobs, memory, settings, twin, vault
 from app.config import Config, assert_localhost, load_config
 from app.memory.embeddings import make_embedder
 from app.security.session import AppState
@@ -80,7 +80,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
             response.headers["Cache-Control"] = "no-store"
         return response
 
-    for r in (auth, entries, memory, chat, daily, settings, vault, jobs, dataset, interview, imports, twin):
+    for r in (auth, entries, memory, chat, daily, settings, vault, jobs, dataset, interview, imports, twin, goals):
         app.include_router(r.router)
 
     if FRONTEND_DIST.exists():

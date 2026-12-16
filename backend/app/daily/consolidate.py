@@ -54,6 +54,13 @@ def process_today(ctx) -> dict:
     ctx.retriever.index.prune_orphans()
     steps["memory"] = {"reindexed": ctx.retriever.reindex_missing()}
 
+    # 3b. Goals: suggest links from today's entries to active goals (local, idempotent).
+    from app.goals.service import link_entry
+
+    todays = store.q("SELECT * FROM entries WHERE date(created_at,'localtime') = ? AND text != ''", (today,))
+    links = sum(len(link_entry(store, ctx.retriever.embedder, e, ctx.config.goal_link_similarity)) for e in todays)
+    steps["goals"] = {"link_suggestions": links}
+
     # 4. Update the Style Card from the user's own words (local statistics only).
     texts = [r["text"] for r in store.q("SELECT text FROM entries WHERE text != '' ORDER BY id DESC LIMIT 2000")]
     texts += [
