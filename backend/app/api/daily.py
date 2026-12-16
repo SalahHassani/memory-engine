@@ -84,3 +84,10 @@ def weekly_save(body: WeeklyIn, s=Depends(require_session)):
 @router.get("/weekly/reports")
 def weekly_reports(s=Depends(require_session)):
     return rhythm.list_weekly(s.store)
+
+
+@router.get("/today-panel")
+def today_panel(s=Depends(require_session)):
+    from app.daily.today import today
+
+    return today(s)

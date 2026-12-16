@@ -9,6 +9,7 @@ import { Memory } from './pages/Memory'
 import { Goals } from './pages/Goals'
 import { Growth } from './pages/Growth'
 import { DataHealth } from './pages/DataHealth'
+import { Onboarding } from './pages/Onboarding'
 import { Dataset } from './pages/Dataset'
 import { Interview } from './pages/Interview'
 import { Opinions } from './pages/Opinions'
@@ -20,6 +21,7 @@ import { TwinTest } from './pages/TwinTest'
 import { Vault } from './pages/Vault'
 import { SettingsPage } from './pages/Settings'
 import { Shortcuts } from './components/Shortcuts'
+import { SearchPalette } from './components/SearchPalette'
 import { CaptureNote } from './components/CaptureNote'
 
 const PAGES = [
@@ -48,7 +50,8 @@ function pageFromHash(): Page {
 }
 
 export default function App() {
-  const { status, t, lock } = useApp()
+  const { status, t, lock, settings } = useApp()
+  const [tourDone, setTourDone] = useState(false)
   const [page, setPage] = useState<Page>(pageFromHash)
   useReminders(!!status?.unlocked)
 
@@ -60,6 +63,8 @@ export default function App() {
 
   if (!status) return <p className="p-8 muted">{t('common.loading')}</p>
   if (!status.unlocked) return <Unlock />
+  if (settings && settings.onboarding_done === false && !tourDone)
+    return <Onboarding onDone={() => setTourDone(true)} />
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -70,6 +75,7 @@ export default function App() {
         {t('a11y.skip')}
       </a>
       <Shortcuts />
+      <SearchPalette />
       <header className="border-b border-[var(--color-line)] bg-[var(--color-card)]">
         <nav className="max-w-5xl mx-auto flex flex-wrap items-center gap-1 px-4 py-2" aria-label={t('a11y.mainNav')}>
           <span className="font-semibold mr-3">{t('appName')}</span>

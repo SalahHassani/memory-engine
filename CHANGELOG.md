@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 13)
+- Onboarding: a 3-minute first session after setup (name, avatar look, language, first voice note or typed note, 5 opinion cards, first Daily Question), every step skippable, ending with "Your twin learned N things about you." (N is what was actually saved). Existing installs with entries skip it (`onboarding_done` setting).
+- Home "Today" panel (`/api/daily/today-panel`): today's capture count, streak, one suggested 2-minute activity (practice, review, opinion cards or a Life Story question), with the Daily Question below.
+- Global search (`Ctrl+K`, `/api/search/all`): entries and memories by meaning and word (hybrid retriever), examples by meaning (stored vectors) and word, goals and decisions by word. Arrow keys, Enter opens the page, listed in the `?` overlay. Perf budget covers both new endpoints.
+
 ### Added (Phase 4 step 12)
 - Data Health screen (`/api/data-health`): totals (entries, minutes of voice, photos, approved examples, own-words ratio against the 60% goal), weekly growth for the last 12 weeks by source (journal, voice, photos, life story, opinions, practice, imports, chat) with a table view, coverage by life area, people map summary (roles only), language balance.
 - "Ready to train later" meter: progress to 300 (trial) and 1,000 (recommended) approved examples with an estimate from the last 4 weeks' pace; no estimate when there is no pace yet.

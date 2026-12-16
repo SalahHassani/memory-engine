@@ -48,6 +48,7 @@ class SettingsPatch(BaseModel):
     vision_model: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[\w.:/-]+$")
     photo_keep_location: bool | None = None
     decision_followup_days: list[int] | None = Field(default=None, min_length=1, max_length=4)
+    onboarding_done: bool | None = None
 
 
 class ApiKeyIn(BaseModel):

@@ -4,7 +4,7 @@ import { useApp } from '../lib/app'
 import type { DailyQuestion as DQ } from '../lib/collect'
 
 /** One deep, easy question a day on Home (Phase 4 spec 3.4). Never repeats. */
-export function DailyQuestion() {
+export function DailyQuestion({ onAnswered }: { onAnswered?: () => void } = {}) {
   const { t } = useApp()
   const [q, setQ] = useState<DQ | null>(null)
   const [text, setText] = useState('')
@@ -32,6 +32,7 @@ export function DailyQuestion() {
       const r = await api.post<{ follow_up?: string | null }>(`/api/daily-question/${q.id}/answer`, { text })
       setFollow(r?.follow_up ?? null)
       setSaved(true)
+      onAnswered?.()
       setText('')
     } catch (err) {
       setError((err as Error).message)
