@@ -157,6 +157,43 @@ MIGRATIONS: list[str] = [
     """
     UPDATE settings SET value = '"local"' WHERE key = 'example_generator' AND value = '"off"';
     """,
+    # 4: Phase 2 step 3: training examples get the Phase 2 fields (spec 2 + 11). The table
+    # is rebuilt because the type CHECK gains 'story' and 'knowledge'.
+    """
+    CREATE TABLE training_examples_v2 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid TEXT NOT NULL UNIQUE,
+        created_at TEXT NOT NULL,
+        messages_json TEXT NOT NULL,
+        type TEXT NOT NULL CHECK (type IN ('opinion','decision','habit','value','style','story','correction','knowledge')),
+        topic TEXT NOT NULL DEFAULT 'other',
+        language TEXT NOT NULL DEFAULT 'en',
+        source_entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL,
+        source_kind TEXT NOT NULL DEFAULT 'entry' CHECK (source_kind IN ('entry','chat','correction','import','interview')),
+        generator TEXT NOT NULL DEFAULT 'local' CHECK (generator IN ('local','claude')),
+        quality REAL NOT NULL DEFAULT 0.5,
+        quality_detail TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+        reject_reason TEXT,
+        edited INTEGER NOT NULL DEFAULT 0,
+        split TEXT NOT NULL DEFAULT 'train' CHECK (split IN ('train','eval')),
+        vector BLOB,
+        reviewed_at TEXT
+    );
+    INSERT INTO training_examples_v2 (id, uid, created_at, messages_json, type, source_entry_id, source_kind,
+        quality, status, reviewed_at)
+        SELECT id, 'ex_' || lower(hex(randomblob(8))), created_at, messages_json, type, source_entry_id,
+            CASE WHEN type = 'correction' THEN 'correction' ELSE 'entry' END, quality,
+            CASE WHEN approved = 1 THEN 'approved' WHEN reviewed = 1 THEN 'rejected' ELSE 'pending' END,
+            CASE WHEN reviewed = 1 THEN created_at END
+        FROM training_examples;
+    DROP TABLE training_examples;
+    ALTER TABLE training_examples_v2 RENAME TO training_examples;
+    CREATE INDEX idx_examples_status ON training_examples(status, quality);
+    CREATE INDEX idx_examples_source ON training_examples(source_entry_id);
+    ALTER TABLE entries ADD COLUMN examples_generated_at TEXT;
+    ALTER TABLE messages ADD COLUMN examples_generated_at TEXT;
+    """,
 ]
 
 

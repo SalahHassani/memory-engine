@@ -57,7 +57,18 @@ def extract(s, payload: dict, ctx) -> dict:
         return {"deferred": str(exc)}
 
 
+def generate(s, payload: dict, ctx) -> dict:
+    """Turn new entries and chat messages into training examples (Phase 2 step 3)."""
+    from app.dataset.generator import GeneratorOff, generate_pending
+
+    try:
+        return generate_pending(s, ctx, limit=int(payload.get("limit", 50)))
+    except GeneratorOff as exc:
+        return {"skipped": str(exc)}
+
+
 def register_all(queue) -> None:
+    queue.register("generate", generate)
     queue.register("transcribe", transcribe)
     queue.register("embed", embed)
     queue.register("extract", extract)

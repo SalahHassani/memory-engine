@@ -35,6 +35,15 @@ def today_local() -> str:
     return datetime.now().astimezone().date().isoformat()
 
 
+def example_view(r: dict) -> dict:
+    """Row -> the spec's example shape (messages + meta), plus review fields."""
+    out = {k: v for k, v in r.items() if k not in ("vector", "messages_json", "quality_detail")}
+    out["messages"] = json.loads(r["messages_json"])
+    out["quality_detail"] = json.loads(r.get("quality_detail") or "{}")
+    out["edited"] = bool(r.get("edited"))
+    return out
+
+
 def _row(r) -> dict | None:
     return dict(r) if r is not None else None
 
@@ -305,14 +314,46 @@ class Store:
         source_entry_id: int | None = None,
         quality: float = 0.5,
         actor: str = "system",
+        *,
+        topic: str = "other",
+        language: str = "en",
+        source_kind: str = "entry",
+        generator: str = "local",
+        status: str = "pending",
+        quality_detail: dict | None = None,
+        reject_reason: str | None = None,
+        vector: bytes | None = None,
     ) -> int:
+        import secrets as _secrets
+
+        uid = "ex_" + _secrets.token_hex(8)
         tid = self.x(
-            "INSERT INTO training_examples (created_at, messages_json, type, source_entry_id, quality) "
-            "VALUES (?,?,?,?,?)",
-            (now_iso(), json.dumps(messages, ensure_ascii=False), type_, source_entry_id, quality),
+            "INSERT INTO training_examples (uid, created_at, messages_json, type, topic, language, source_entry_id, "
+            "source_kind, generator, quality, quality_detail, status, reject_reason, vector) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                uid,
+                now_iso(),
+                json.dumps(messages, ensure_ascii=False),
+                type_,
+                topic,
+                language,
+                source_entry_id,
+                source_kind,
+                generator,
+                round(float(quality), 3),
+                json.dumps(quality_detail or {}, ensure_ascii=False),
+                status,
+                reject_reason,
+                vector,
+            ),
         )
-        self.audit("example.add", f"example:{tid}", {"type": type_}, actor=actor)
+        self.audit("example.add", f"example:{tid}", {"type": type_, "status": status}, actor=actor)
         return tid
+
+    def get_example(self, tid: int) -> dict | None:
+        r = self.one("SELECT * FROM training_examples WHERE id=?", (tid,))
+        return example_view(r) if r else None
 
     # ---- AI log -------------------------------------------------------------
     def log_ai_request(self, **row) -> int:

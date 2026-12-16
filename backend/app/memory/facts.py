@@ -228,9 +228,22 @@ def correction_example(store, old: dict, new: dict, language: str = "en") -> int
         return None
     if all(_norm(old[k]) == _norm(new[k]) for k in ("subject", "relation", "object")):
         return None
+    from app.dataset.schema import FACT_TOPIC_TO_AREA, system_message
+
     q, a = CORRECTION_TEXT.get(language, CORRECTION_TEXT["en"])
     messages = [
+        system_message(store.get_settings().get("user_name")),
         {"role": "user", "content": q.format(old=_readable(old))},
         {"role": "assistant", "content": a.format(new=_readable(new))},
     ]
-    return store.add_training_example(messages, "correction", new.get("source_entry_id"), quality=0.9, actor="user")
+    return store.add_training_example(
+        messages,
+        "correction",
+        new.get("source_entry_id"),
+        quality=0.9,
+        actor="user",
+        topic=FACT_TOPIC_TO_AREA.get(new.get("topic") or "other", "other"),
+        language=language if language in ("de", "en") else "en",
+        source_kind="correction",
+        generator="local",
+    )
