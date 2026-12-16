@@ -22,6 +22,7 @@ from app.api import (
     dataset,
     decisions,
     entries,
+    files,
     goals,
     imports,
     interview,
@@ -150,6 +151,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
         reminders,
         tts,
         stt,
+        files,
     ):
         app.include_router(r.router)
 

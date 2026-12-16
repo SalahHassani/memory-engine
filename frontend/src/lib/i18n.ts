@@ -528,6 +528,19 @@ const en = {
   'settings.changePassphrase': 'Change passphrase',
   'settings.passChanged': 'Passphrase changed. Use the new one from now on.',
   'settings.passChangedRecovery': 'Passphrase changed. Use the new one from now on. Your recovery code still works.',
+  'folders.title': 'Folders your twin may read',
+  'folders.text':
+    'Pick folders with your documents. The twin reads them on this computer only, to find files and remember deadlines. Nothing is changed or sent.',
+  'folders.empty': 'No folders yet.',
+  'folders.add': 'Add folder',
+  'folders.remove': 'Remove',
+  'folders.removeConfirm': 'Forget this folder? Its index is deleted. Your files are not touched.',
+  'folders.count': '{n} readable files',
+  'folders.index': 'Read contents',
+  'folders.guard': 'Watch for danger',
+  'folders.never':
+    'Never read, whatever you choose: SSH and GPG keys, password managers, browser profiles, .env files and this app’s own data.',
+  'folders.noOcr': 'Scans and photos of documents need Tesseract: sudo apt install tesseract-ocr tesseract-ocr-deu',
   'routing.title': 'Which model does what',
   'routing.text':
     'Claude is best but costs money. The local model (Ollama) is free and private. “Auto” uses the local model when it is ready, otherwise Claude.',
@@ -1556,6 +1569,20 @@ const de: Partial<Dict> = {
   'settings.passChanged': 'Passphrase geändert. Nutze ab jetzt die neue.',
   'settings.passChangedRecovery':
     'Passphrase geändert. Nutze ab jetzt die neue. Dein Wiederherstellungscode gilt weiter.',
+  'folders.title': 'Ordner, die dein Zwilling lesen darf',
+  'folders.text':
+    'Wähle Ordner mit deinen Dokumenten. Der Zwilling liest sie nur auf diesem Computer, um Dateien zu finden und Fristen zu merken. Nichts wird verändert oder gesendet.',
+  'folders.empty': 'Noch keine Ordner.',
+  'folders.add': 'Ordner hinzufügen',
+  'folders.remove': 'Entfernen',
+  'folders.removeConfirm': 'Diesen Ordner vergessen? Sein Index wird gelöscht. Deine Dateien bleiben unberührt.',
+  'folders.count': '{n} lesbare Dateien',
+  'folders.index': 'Inhalte lesen',
+  'folders.guard': 'Auf Gefahren achten',
+  'folders.never':
+    'Nie gelesen, egal was du wählst: SSH- und GPG-Schlüssel, Passwortmanager, Browserprofile, .env-Dateien und die Daten dieser App.',
+  'folders.noOcr':
+    'Für Scans und Fotos von Dokumenten wird Tesseract gebraucht: sudo apt install tesseract-ocr tesseract-ocr-deu',
   'routing.title': 'Welches Modell macht was',
   'routing.text':
     'Claude ist am besten, kostet aber Geld. Das lokale Modell (Ollama) ist kostenlos und privat. „Auto“ nutzt das lokale Modell, wenn es bereit ist, sonst Claude.',
