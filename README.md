@@ -109,6 +109,28 @@ Keep it away from the computer. You can change your passphrase any time in Setti
   Polish, Spanish; no AI involved) and a `distress` flag from the chat model, which works
   in any language.
 
+## Future Me (Phase 3)
+
+* **Four modes** on Home (chips or keys 1–4): Companion; **Me Now** writes as you ("how would
+  I reply to…"), with "Yes, that's me" / "Not like me" (your fixed version becomes a training
+  example); **Future Me** is you in 1–30 years, grounded only in your confirmed facts and active
+  goals ("a reflection tool, not a prediction"); **Two Futures** shows one future self per
+  option, a summary of values, risks and what to find out first, never a recommendation, and
+  saves the decision to your **decision journal**. The twin checks back after 30 days and 6
+  months; patterns appear after 5 check-backs.
+* **Goals** screen (`g o`): your goals, suggestions from what you keep mentioning (saved only
+  when you confirm) and entries linked as suggestions.
+* **Daily rhythm:** a 1-minute morning check-in, a short evening reflection that ends with
+  "Process today", and a weekly review on the Growth screen. Optional local **reminders**
+  (Settings), at most 2 a day, with generic texts.
+* **Fully local voice:** Piper voices (natural, CPU) with lip sync from the real audio, live
+  captions while you talk, and a **hands-free** mode (Silero VAD) that answers when you pause;
+  say "stop" or "halt" to interrupt. Run `make models` once to download the voices.
+* `make install-autostart` (optional): starts the backend locked at login and shows reminders
+  when the app is closed (systemd user services; `make uninstall-autostart` removes it).
+* Not therapy, not a prediction: distress help in many languages, healthy-use nudges, no
+  medical, legal or financial certainty.
+
 ## The dataset (Phase 2)
 
 Details in [`docs/DATASET.md`](docs/DATASET.md).
@@ -200,6 +222,5 @@ Models are set in `backend/app/config.py` (`claude-sonnet-5-5` for chat,
 
 ## Not yet
 
-Fine-tuning your own model on a frozen snapshot (Phase 4), Future Me / Two Futures, file
-indexing, the activity watchdog, voice clone and video avatar. See the project brief for
-Phases 3–6.
+Fine-tuning your own model on a frozen snapshot (Phase 4), file indexing, the activity
+watchdog, voice clone and video avatar. See the project brief for Phases 4–6.

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+Phase 3, "Future Me": four modes (Companion, Me Now, Future Me, Two Futures), goals, a
+decision journal that checks back, a daily and weekly rhythm with local reminders, and a
+fully local voice conversation (Piper, live captions, hands-free with Silero VAD). Review
+fixes from the Phase 2 review come first (0a-0c). Steps are listed newest first.
+
+### Documentation (Phase 3 step 11)
+- ARCHITECTURE, PRIVACY, SECURITY and README updated for Phase 3; version 0.3.0.
+
 ### Added (Phase 3 step 10)
 - Persona eval set: 30 fixed prompts per mode (Companion, Me Now, Future Me, Two Futures) with simple checks: no "As an AI"/"Great question", first person for Me Now and Future Me, length limits, no invented numbers, help shown for distress prompts, no certainty about the future, Two Futures never picks. It runs in CI with the mocked model. `python -m app.eval.persona --yes` runs it against the real models on a throwaway synthetic profile.
 - Twin Test with Me Now: the blind test can compare your real answer with a Me Now draft. That gives its own "sounds like you" score, and the Twin Score stays the twin's own number.

@@ -45,6 +45,16 @@ directly.
   and in CI. Test fixtures under `backend/tests/` are allowlisted in `.gitleaks.toml`
   because they hold deliberately fake secrets (for the PII scanner tests).
 
+- **Model downloads (Phase 3):** Piper voices and the Silero VAD model are downloaded by
+  `make models` from pinned revisions over HTTPS and checked against pinned hashes (SHA-256
+  for the models, the git blob hash for the small JSON configs); a mismatch deletes the file.
+  They live in `~/.memory-engine/models/`, never in the repo (`*.onnx` is git-ignored).
+- **Autostart helper (Phase 3):** `make install-autostart` installs systemd *user* units (no
+  root). The backend starts **locked**: nothing is readable until you unlock in the browser.
+  The reminder timer reads only the plain schedule file and shows generic texts.
+- **Two Futures never decides for you:** no recommendation field in the schema, and any
+  "you should choose…" sentence is removed before display; tested.
+
 ## What this does not protect against
 - Malware or another person using your computer **while the app is unlocked** (it can read
   what you can read). Auto-lock (default 15 minutes) narrows this.
