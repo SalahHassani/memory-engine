@@ -17,7 +17,7 @@ from app.ai.client import AIError, AIUnreachable, NoApiKey
 from app.ai.prompts import CHAT_SCHEMA, HEALTHY_USE_NOTE, build_chat_system_parts
 from app.memory.retrieval import fact_text
 
-VALID_MOODS = {"neutral", "happy", "curious", "concerned"}
+VALID_MOODS = {"neutral", "happy", "curious", "concerned", "proud", "thoughtful", "surprised"}
 
 # The user's own words must signal a correction; the model alone can't trigger one, so
 # text inside memories (or a prompt injection) can't propose changes on its own.

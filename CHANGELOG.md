@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 3 step 9)
+- Avatar expressions: proud, thoughtful, surprised (the chat model can choose them) and sleepy (idle between 23:00 and 05:00).
+- Idle life: the eyes follow the mouse pointer, the twin looks curious while you type, and the greeting uses your name.
+- Twin Score milestones (25/50/75/100) get a one-time ring pulse and a note. Reduced motion is respected throughout.
+
 ### Added (Phase 3 step 8)
 - Live captions: while you talk, the recording so far is transcribed locally about once a second (`POST /api/stt/partial`, fast Whisper pass), so your words appear as you speak.
 - Hands-free mode (Home chip): Silero VAD (local ONNX, downloaded by `make models` with SHA-256 check) detects when you stop talking, the twin answers, then listens again. Saying "stop"/"stopp"/"halt" interrupts it while it speaks. It turns off after 60 s of silence. No audio is stored or leaves the computer.

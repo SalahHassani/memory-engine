@@ -152,7 +152,7 @@ export type ChatReply = {
   offline?: boolean
 }
 
-export type Mood = 'neutral' | 'happy' | 'curious' | 'concerned'
+export type Mood = 'neutral' | 'happy' | 'curious' | 'concerned' | 'proud' | 'thoughtful' | 'surprised'
 
 export type Report = {
   day: string

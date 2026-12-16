@@ -1,5 +1,5 @@
 import { motion, useReducedMotion, type TargetAndTransition } from 'framer-motion'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { faceFor, levelFor, mixHex, mouthPath, type AvatarState } from './avatarState'
 
 type Props = {
@@ -16,6 +16,10 @@ type Props = {
   /** Future Me: years ahead (0 = today). Same character, older and calmer: silver accent,
    * slower motion, a soft different glow; the change grows a little with the years. */
   future?: number
+  /** Eyes follow the mouse pointer (idle life). Off with reduced motion. */
+  followCursor?: boolean
+  /** A Twin Score milestone just reached (25/50/75/100): a short celebration. */
+  milestone?: number | null
 }
 
 const SILVER = '#c3c7d1'
@@ -34,6 +38,10 @@ const LABELS: Record<AvatarState, string> = {
   happy: 'happy',
   curious: 'curious',
   concerned: 'concerned',
+  proud: 'proud',
+  thoughtful: 'thoughtful',
+  surprised: 'surprised',
+  sleepy: 'sleepy',
 }
 
 export function Avatar({
@@ -47,6 +55,8 @@ export function Avatar({
   name = 'Doppel',
   size = 260,
   future = 0,
+  followCursor = true,
+  milestone = null,
 }: Props) {
   const uid = 'me' + useId().replace(/[^a-zA-Z0-9_-]/g, '') // unique ids: several avatars can share a page
   const reduce = useReducedMotion()
@@ -61,6 +71,30 @@ export function Avatar({
   const face = faceFor(state)
   const level = levelFor(maturity)
   const [blink, setBlink] = useState(false)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [gaze, setGaze] = useState({ x: 0, y: 0 })
+
+  // Idle life: the eyes follow the pointer a little (max 3 px).
+  useEffect(() => {
+    if (reduce || !followCursor) return
+    let frame = 0
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const r = svgRef.current?.getBoundingClientRect()
+        if (!r || !r.width) return
+        const dx = (e.clientX - (r.left + r.width / 2)) / r.width
+        const dy = (e.clientY - (r.top + r.height / 2)) / r.height
+        const clamp = (v: number) => Math.max(-3, Math.min(3, v * 6))
+        setGaze({ x: clamp(dx), y: clamp(dy) })
+      })
+    }
+    window.addEventListener('pointermove', onMove)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [reduce, followCursor])
 
   useEffect(() => {
     if (reduce) return
@@ -90,10 +124,12 @@ export function Avatar({
         viewBox="0 0 200 200"
         width={size}
         height={size}
+        ref={svgRef}
         role="img"
         aria-label={`${name} is ${LABELS[state]}${isFuture ? `, as your future self ${future} years ahead` : ''}`}
         data-future={isFuture ? future : undefined}
         data-viseme={viseme}
+        data-state={state}
       >
         <defs>
           <radialGradient id={`${uid}-body`} cx="38%" cy="30%" r="80%">
@@ -202,30 +238,42 @@ export function Avatar({
               x2="136"
               y1="72"
               y2="72"
-              animate={{ rotate: -face.browTilt }}
+              animate={{ rotate: -face.browTilt, y: face.mouthO ? -face.browLift : 0 }}
               style={{ originX: '126px', originY: '72px' }}
             />
           </g>
 
           {/* eyes */}
           <motion.ellipse
-            cx="74"
-            cy="96"
+            cx={74 + gaze.x}
+            cy={96 + (face.gazeY ?? 0) + gaze.y}
             rx="9"
             fill="#2b2a33"
             animate={{ ry: eyeRy }}
             transition={{ duration: 0.08 }}
           />
           <motion.ellipse
-            cx="126"
-            cy="96"
+            cx={126 + gaze.x}
+            cy={96 + (face.gazeY ?? 0) + gaze.y}
             rx="9"
             fill="#2b2a33"
             animate={{ ry: eyeRy }}
             transition={{ duration: 0.08 }}
           />
-          <circle cx="77" cy="91" r="2.6" fill="#fff" opacity={blink ? 0 : 0.9} />
-          <circle cx="129" cy="91" r="2.6" fill="#fff" opacity={blink ? 0 : 0.9} />
+          <circle
+            cx={77 + gaze.x}
+            cy={91 + (face.gazeY ?? 0) + gaze.y}
+            r="2.6"
+            fill="#fff"
+            opacity={blink || state === 'sleepy' ? 0 : 0.9}
+          />
+          <circle
+            cx={129 + gaze.x}
+            cy={91 + (face.gazeY ?? 0) + gaze.y}
+            r="2.6"
+            fill="#fff"
+            opacity={blink || state === 'sleepy' ? 0 : 0.9}
+          />
 
           {/* Future Me: faint smile lines that deepen a little with the years */}
           {isFuture && f > 0.2 && (
@@ -244,14 +292,49 @@ export function Avatar({
 
           {/* mouth */}
           <path
-            d={mouthPath(face.mouthCurve, state === 'speaking' ? mouthOpen : 0, viseme)}
-            fill={state === 'speaking' && mouthOpen > 0.05 && viseme !== 'closed' ? '#5a2a3a' : 'none'}
+            d={
+              state === 'speaking'
+                ? mouthPath(face.mouthCurve, mouthOpen, viseme)
+                : mouthPath(face.mouthCurve, face.mouthO ? 0.45 : 0, 'round')
+            }
+            fill={(state === 'speaking' && mouthOpen > 0.05 && viseme !== 'closed') || face.mouthO ? '#5a2a3a' : 'none'}
             stroke="#2b2a33"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </motion.g>
+
+        {/* sleepy: a slow little "z" */}
+        {state === 'sleepy' && (
+          <motion.text
+            x="150"
+            y="40"
+            fontSize="18"
+            fill={color}
+            animate={anim({ y: [40, 28, 40], opacity: [0.2, 0.8, 0.2] })}
+            transition={{ duration: 3, repeat: Infinity }}
+          >
+            z
+          </motion.text>
+        )}
+
+        {/* milestone: the ring pulses outward once */}
+        {milestone !== null && (
+          <motion.circle
+            cx="100"
+            cy="100"
+            r="96"
+            fill="none"
+            stroke={accent}
+            strokeWidth="4"
+            initial={{ opacity: 0.9, scale: 1 }}
+            animate={anim({ opacity: [0.9, 0], scale: [1, 1.08] })}
+            transition={{ duration: 1.6, repeat: 2 }}
+            style={{ originX: '100px', originY: '100px' }}
+            data-testid="milestone"
+          />
+        )}
 
         {/* thinking dots */}
         {state === 'thinking' && (
