@@ -36,6 +36,13 @@ One JSON object per line (chat format used by Unsloth, Axolotl, LLaMA-Factory):
    Below 0.5 → `rejected` with the reason, still visible. Otherwise `pending` for review.
 5. Every model call (generation and support check) is in Settings → "What was sent".
 
+## Review (Dataset screen)
+- One card at a time: `→` approve, `←` reject, `E` edit, `S` skip; buttons and swipe too; undo.
+- Approving runs the PII scanner first; an example with a secret can't be approved until edited.
+- Editing marks an example `edited` (gold; weighted higher at export).
+- Batch: approve all pending examples from one source entry with quality ≥ 0.85.
+- Daily target: review 10 a day; a day where you meet it counts in the streak.
+
 ## Rules
 - The assistant side is your own words, traceable to a source entry; nothing invented.
 - Third parties become roles ("my sister", "a colleague"); secrets never appear.

@@ -29,9 +29,16 @@ All notable changes to this project are documented here. The format follows
   below 0.5 an example is auto-rejected but stays visible.
 - PII scanner (`app/dataset/pii.py`): IBAN, card numbers, German tax ID / Steuernummer /
   USt-IdNr., ID-card numbers, passwords, API keys and leftover placeholders.
+- Dataset screen: one card at a time (→ approve, ← reject, E edit, S skip, swipe on touch,
+  undo), source entry on tap, quality and type/topic chips, batch-approve ≥ 0.85 per source
+  entry, "Review 10 today" target (counts in the streak), filters (status, type, topic,
+  language, generator, quality, date), rejected list, stats bar with progress to 1,000 and
+  topic balance. The PII scanner blocks approving an example with a secret; edited examples
+  are marked `edited`.
 - Fact corrections on the Memory screen are saved as `correction` training examples.
 
 ### Changed
+- The growth report and maturity score count approved examples (not all generated ones).
 - `training_examples` rebuilt with the Phase 2 fields (`uid`, `topic`, `language`,
   `generator`, `status`, `edited`, `split`, quality details); Phase 1 rows are migrated.
 - `example_generator` now defaults to `local`; existing installs that still had `off`
