@@ -69,7 +69,6 @@ def chat_turn(
     lang = settings.get("language", "en")
     if conversation_id is None or not store.one("SELECT id FROM conversations WHERE id=?", (conversation_id,)):
         conversation_id = store.new_conversation(mode)
-    help_info = distress.check(message, lang)
     memories = [m.as_dict() for m in retriever.context_for_chat(message, config.context_token_budget)]
     system = build_chat_system(
         settings["avatar"].get("name", "Doppel"), mode, store.latest_style(), memories, settings.get("user_name", "")
@@ -98,6 +97,8 @@ def chat_turn(
     store.add_message(conversation_id, "user", message, mode)
 
     data = res.data if isinstance(res.data, dict) else {}
+    # Help card if EITHER the local keyword check or the model's flag fires (review fix 0.4).
+    help_info = distress.check(message, lang, model_flag=data.get("distress") is True)
     reply = (data.get("reply") or res.text or "").strip() or "…"
     mood = data.get("mood") if data.get("mood") in VALID_MOODS else "neutral"
     if help_info:

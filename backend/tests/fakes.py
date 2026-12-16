@@ -55,6 +55,7 @@ class FakeMessages:
                 "reply": "Sounds like a big week. Your email is [EMAIL_1], right?",
                 "mood": "curious",
                 "used_memory_ids": mem_ids[:1] + ["fact:99999"],
+                "distress": False,
                 "correction": {"memory_id": "", "new_value": ""},
                 **self.chat_extra,
             }
