@@ -122,6 +122,10 @@ open it). After you unlock, they become entries and the app says "3 new captures
   type and press Enter, hold the mic button to talk, or attach a photo. Esc closes. If the
   app isn't running, a plain dialog takes the note and seals it into the inbox. On X11 the
   window stays on top when `wmctrl` is installed.
+* **Phone:** share `~/.memory-engine/inbox/phone/` with your phone through Syncthing
+  (Settings → Capture from your phone has the steps). Voice memos, `.txt` notes and photos
+  are sealed into the inbox within seconds, also while locked, and the originals are
+  deleted (so they leave the phone too). No cloud involved.
 * **Terminal:** `ln -s "$PWD/cli/me" ~/.local/bin/me` once, then `me note "text"`,
   `me voice` (records until Enter, needs `pw-record`, `parecord` or `arecord`), or
   `me photo <file> [caption]`. Works even when the app isn't running: the note waits in

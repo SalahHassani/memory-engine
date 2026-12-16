@@ -58,6 +58,11 @@ directly.
   2 GB. After unlock, items move into the encrypted database and the sealed files are
   deleted; the sealed copy in the database is dropped once the item became an entry.
   Unreadable files are renamed to `.bad`, never processed.
+- **Phone inbox (Phase 4):** Memory Engine never opens a network port for the phone;
+  Syncthing does the transfer (encrypted between devices). Files in the phone folder are
+  plain until the app seals them (every 5 s, also while locked, needing only the public
+  key) and then overwritten and deleted. Files it can't take stay, and the app warns after
+  24 h. Nothing is deleted before the sealed copy is on disk.
 - **Hotkey window (Phase 4):** opens `http://127.0.0.1:<port>/capture` only; the page uses
   the write-only capture endpoint and can't read anything. Photo file names are replaced
   by "photo" before upload.

@@ -73,12 +73,19 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
                     log.exception("autolock check failed")
 
         async def inbox_loop():
-            # Captures written straight into the inbox folder (CLI while the server was down,
-            # phone sync) are picked up within a few seconds while the app is unlocked.
+            # Phone files (Syncthing) are sealed into the inbox every few seconds, also while
+            # locked. Sealed captures (CLI while the server was down, phone) are opened within
+            # a few seconds while the app is unlocked.
+            from app.capture import phone
             from app.capture.inbox import pending_files
 
             while True:
                 await asyncio.sleep(5)
+                try:
+                    if state.initialized:
+                        await asyncio.to_thread(phone.scan, config.home)
+                except Exception:
+                    log.exception("phone inbox scan failed")
                 try:
                     s = state.session
                     if s and pending_files(config.home):

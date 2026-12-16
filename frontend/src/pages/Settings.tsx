@@ -6,6 +6,7 @@ import { Avatar } from '../components/Avatar/Avatar'
 import { CostDashboard } from '../components/CostDashboard'
 import { BackupLine, ChangePassphrase, RecoverySettings } from './SettingsSecurity'
 import { ReminderSettings } from '../components/ReminderSettings'
+import { PhoneSync } from '../components/PhoneSync'
 import { useHasLocalVoice } from '../lib/tts'
 
 type LogRow = {
@@ -289,6 +290,10 @@ export function SettingsPage() {
             </label>
           )}
         </div>
+      </Section>
+
+      <Section title={t('phone.title')}>
+        <PhoneSync />
       </Section>
 
       <Section title={t('reminders.title')}>
