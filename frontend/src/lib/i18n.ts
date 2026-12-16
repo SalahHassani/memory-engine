@@ -724,6 +724,31 @@ const en = {
   'pr.send': 'Save reply',
   'pr.skip': 'Skip',
   'pr.skipped': 'Skipped.',
+  'nav.lifestory': 'Life Story',
+  'ls.title': 'Life Story',
+  'ls.intro':
+    'Your autobiography, one chapter at a time. Answer by typing or talking, in any language. Stop whenever you like; the chapter waits for you.',
+  'ls.progressOf': '{title}: {p}%',
+  'ls.status.not_started': 'Not started',
+  'ls.status.in_progress': 'In progress',
+  'ls.status.summary': 'Ready for your summary',
+  'ls.status.done': 'Done',
+  'ls.back': 'All chapters',
+  'ls.question': 'Question {n} of {total}',
+  'ls.placeholder': 'Take your time. Small details are welcome.',
+  'ls.save': 'Save and next',
+  'ls.skip': 'Skip this one',
+  'ls.dictate': 'Talk',
+  'ls.stopDictate': 'Stop and write it down',
+  'ls.pauseHint': 'You can leave any time. Your answers are saved one by one.',
+  'ls.summaryTitle': 'Chapter summary',
+  'ls.summaryIntro':
+    'A few sentences in your words: what this chapter of your life was about. The local model can draft it from your answers; change anything.',
+  'ls.saveSummary': 'Save summary',
+  'ls.draft': 'Draft from my answers (local)',
+  'ls.yourSummary': 'Your summary',
+  'ls.answers': 'Your answers ({n})',
+  'ls.skipped': '(skipped)',
 }
 
 type Dict = Record<keyof typeof en, string>
@@ -1462,6 +1487,31 @@ const de: Partial<Dict> = {
   'pr.send': 'Antwort speichern',
   'pr.skip': 'Überspringen',
   'pr.skipped': 'Übersprungen.',
+  'nav.lifestory': 'Lebensgeschichte',
+  'ls.title': 'Lebensgeschichte',
+  'ls.intro':
+    'Deine Autobiografie, Kapitel für Kapitel. Antworte schreibend oder sprechend, in jeder Sprache. Hör auf, wann du willst; das Kapitel wartet auf dich.',
+  'ls.progressOf': '{title}: {p} %',
+  'ls.status.not_started': 'Noch nicht begonnen',
+  'ls.status.in_progress': 'Angefangen',
+  'ls.status.summary': 'Bereit für deine Zusammenfassung',
+  'ls.status.done': 'Fertig',
+  'ls.back': 'Alle Kapitel',
+  'ls.question': 'Frage {n} von {total}',
+  'ls.placeholder': 'Lass dir Zeit. Kleine Details sind willkommen.',
+  'ls.save': 'Speichern und weiter',
+  'ls.skip': 'Diese überspringen',
+  'ls.dictate': 'Sprechen',
+  'ls.stopDictate': 'Stopp und aufschreiben',
+  'ls.pauseHint': 'Du kannst jederzeit aufhören. Jede Antwort wird einzeln gespeichert.',
+  'ls.summaryTitle': 'Zusammenfassung des Kapitels',
+  'ls.summaryIntro':
+    'Ein paar Sätze in deinen Worten: worum es in diesem Kapitel deines Lebens ging. Das lokale Modell kann aus deinen Antworten einen Entwurf schreiben; ändere alles, was du willst.',
+  'ls.saveSummary': 'Zusammenfassung speichern',
+  'ls.draft': 'Entwurf aus meinen Antworten (lokal)',
+  'ls.yourSummary': 'Deine Zusammenfassung',
+  'ls.answers': 'Deine Antworten ({n})',
+  'ls.skipped': '(übersprungen)',
 }
 
 export type Key = keyof typeof en

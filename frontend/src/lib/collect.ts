@@ -58,3 +58,27 @@ export type PracticeItem = {
   reply: string | null
 }
 export type PracticeToday = { day: string; items: PracticeItem[]; stats: { answered: number; words: number } }
+
+export type ChapterStatus = 'not_started' | 'in_progress' | 'summary' | 'done'
+export type Chapter = {
+  key: string
+  title: string
+  area: string
+  total: number
+  answered: number
+  handled: number
+  progress: number
+  status: ChapterStatus
+  next_index: number | null
+  next_question: string | null
+  summary: string | null
+  summary_draft: string | null
+  answers?: {
+    id: number
+    question_index: number
+    question: string
+    answer: string | null
+    status: 'answered' | 'skipped'
+    sensitivity: string
+  }[]
+}

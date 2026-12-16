@@ -9,6 +9,9 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 9)
+- Life Story page: 15 chapters × 6 guided questions (EN/DE), text or local dictation (audio not stored), privacy per answer, pause/resume, progress per chapter. Answers become entries and own-words `story` examples (`source_kind: life_story`, secret answers excluded). Chapter summary (optional local draft) becomes an episode ("story" memory), an example tagged own_words / light_edit / generated depending on how much I changed the draft, and an entry for the generator (migration 21).
+
 ### Added (Phase 4 step 8)
 - Writing Practice page: 3 realistic messages a day (email, WhatsApp, LinkedIn, SMS, note; EN/DE bank of 15 each), filled with my job and city from facts. My reply becomes a gold `style` example (`source_kind: practice`, `origin_quality: own_words`, no generator call). New scenarios from the local model (Ollama only) when the bank runs low (migration 20).
 
