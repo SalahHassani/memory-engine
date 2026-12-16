@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 3 step 10)
+- Persona eval set: 30 fixed prompts per mode (Companion, Me Now, Future Me, Two Futures) with simple checks: no "As an AI"/"Great question", first person for Me Now and Future Me, length limits, no invented numbers, help shown for distress prompts, no certainty about the future, Two Futures never picks. It runs in CI with the mocked model. `python -m app.eval.persona --yes` runs it against the real models on a throwaway synthetic profile.
+- Twin Test with Me Now: the blind test can compare your real answer with a Me Now draft. That gives its own "sounds like you" score, and the Twin Score stays the twin's own number.
+
+### Fixed
+- The local distress check now also catches "killing myself". The persona eval found this gap.
+
 ### Added (Phase 3 step 9)
 - Avatar expressions: proud, thoughtful, surprised (the chat model can choose them) and sleepy (idle between 23:00 and 05:00).
 - Idle life: the eyes follow the mouse pointer, the twin looks curious while you type, and the greeting uses your name.

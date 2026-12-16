@@ -21,6 +21,7 @@ def normalize(text: str) -> str:
 _BY_LANG: dict[str, list[str]] = {
     "en": [
         r"\bkill (?:myself|me)\b",
+        r"\bkilling myself\b",
         r"\bsuicid",
         r"\bend (?:it all|my life)\b",
         r"\bwant to die\b",

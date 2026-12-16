@@ -395,6 +395,10 @@ MIGRATIONS: list[str] = [
         answer TEXT NOT NULL DEFAULT ''
     );
     """,
+    # 15: Phase 3 step 10 - the Twin Test can also compare my real answer with Me Now's.
+    """
+    ALTER TABLE twin_test_runs ADD COLUMN source TEXT NOT NULL DEFAULT 'twin' CHECK (source IN ('twin','me_now'));
+    """,
 ]
 
 

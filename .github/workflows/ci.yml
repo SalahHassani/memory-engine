@@ -32,6 +32,8 @@ jobs:
         run: uv run mypy app
       - name: pytest + coverage
         run: uv run pytest --cov=app --cov-report=term
+      - name: persona eval set (mocked model, 30 prompts per mode)
+        run: uv run pytest tests/test_persona_eval.py -q
       - name: coverage >= 80% for security/, memory/, dataset/
         run: uv run coverage report --include='app/security/*,app/memory/*,app/dataset/*' --fail-under=80
       - name: pip-audit

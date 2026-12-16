@@ -19,10 +19,15 @@ def summary(s=Depends(require_session)):
     return {**tt.summary(s.store), "history": tt.history(s.store)}
 
 
+class StartIn(BaseModel):
+    source: str = Field(default="twin", pattern="^(twin|me_now)$")
+
+
 @router.post("/runs")
-def start(s=Depends(require_session)):
+def start(body: StartIn | None = None, s=Depends(require_session)):
+    """source=twin: the twin's answer vs mine; source=me_now: a Me Now answer vs mine."""
     try:
-        return tt.start_run(s)
+        return tt.start_run(s, source=body.source if body else "twin")
     except tt.TwinTestError as exc:
         raise HTTPException(409, str(exc)) from exc
 

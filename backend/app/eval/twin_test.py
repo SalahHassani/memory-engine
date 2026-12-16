@@ -104,6 +104,34 @@ def twin_answer(s, question: str, source_entry_id: int | None) -> tuple[str, str
     return answer, f"{backend.name}:{backend.model}"
 
 
+def me_now_answer(s, question: str, source_entry_id: int | None) -> tuple[str, str]:
+    """Me Now's answer (Phase 3): the same prompt the Me Now mode uses, so the blind test
+    tells how much a Me Now draft sounds like me."""
+    from app.ai.prompts import mode_prompt
+
+    settings = s.store.get_settings()
+    name = (settings.get("user_name") or "").strip()
+    mems = _memories_for(s, question, source_entry_id)
+    mem_lines = "\n".join(f"- ({m.get('date') or 'undated'}) {m['text']}" for m in mems) or "(none)"
+    system = mode_prompt("me_now", settings["avatar"].get("name", "Doppel"), name)
+    system += f"\n\n<style_card>\n{style_summary(s.store.latest_style())}\n</style_card>"
+    system += f"\n\n<memories>\n{mem_lines}\n</memories>"
+    system += '\n\nFor this request return {"answer": "..."} only: the answer itself, 1-3 sentences.'
+    res = s.ai.complete(
+        task="twin_test",
+        model=s.config.chat_model,
+        system=system,
+        messages=[{"role": "user", "content": f"<user_data>\n{question}\n</user_data>"}],
+        schema=TWIN_SCHEMA,
+        max_tokens=400,
+    )
+    data = res.data if isinstance(res.data, dict) else {}
+    answer = re.sub(r"\s+", " ", str(data.get("answer") or res.text or "")).strip()[:1500]
+    if not answer:
+        raise AIError("The model gave an empty answer.")
+    return answer, f"me_now:{s.config.chat_model}"
+
+
 def auto_scores(s, mine: str, twin: str) -> dict:
     vecs = s.retriever.embedder.embed([mine, twin])
     a, b = np.asarray(vecs[0], dtype=np.float32), np.asarray(vecs[1], dtype=np.float32)
@@ -136,7 +164,7 @@ def twin_score(auto: float | None, fooled_rate: float | None) -> int | None:
 
 
 # ---- runs -----------------------------------------------------------------------------
-def start_run(s, n: int = RUN_SIZE) -> dict:
+def start_run(s, n: int = RUN_SIZE, source: str = "twin") -> dict:
     from app.db.store import now_iso
 
     store = s.store
@@ -156,7 +184,8 @@ def start_run(s, n: int = RUN_SIZE) -> dict:
             "(1 in 10 is kept aside for the test)."
         )
     rid = store.x(
-        "INSERT INTO twin_test_runs (created_at, status, n_items) VALUES (?,?,?)", (now_iso(), "preparing", len(rows))
+        "INSERT INTO twin_test_runs (created_at, status, n_items, source) VALUES (?,?,?,?)",
+        (now_iso(), "preparing", len(rows), "me_now" if source == "me_now" else "twin"),
     )
     rng = secrets.SystemRandom()
     for r in rows:
@@ -194,7 +223,8 @@ def run_job(s, payload: dict, ctx) -> dict:
             if not ex:
                 continue
             _q, mine = _qa(json.loads(ex["messages_json"]))
-            answer, model = twin_answer(s, it["question"], ex["source_entry_id"])
+            answerer = me_now_answer if run["source"] == "me_now" else twin_answer
+            answer, model = answerer(s, it["question"], ex["source_entry_id"])
             sc = auto_scores(s, mine, answer)
             store.x(
                 "UPDATE twin_test_items SET twin_answer=?, meaning=?, style=?, facts=?, auto=? WHERE id=?",
@@ -320,7 +350,7 @@ def get_run(store, rid: int) -> dict | None:
 def history(store, limit: int = 52) -> list[dict]:
     rows = store.q(
         "SELECT id, created_at, finished_at, twin_score, auto_score, fooled_rate, answered, n_items FROM twin_test_runs "
-        "WHERE status='done' AND twin_score IS NOT NULL ORDER BY id DESC LIMIT ?",
+        "WHERE status='done' AND twin_score IS NOT NULL AND source='twin' ORDER BY id DESC LIMIT ?",
         (limit,),
     )
     return list(reversed(rows))
@@ -330,7 +360,12 @@ def summary(store) -> dict:
     """For the Growth screen, the avatar ring and the daily report."""
     last = store.one(
         "SELECT twin_score, finished_at, fooled_rate FROM twin_test_runs WHERE status='done' AND twin_score IS NOT NULL "
-        "ORDER BY id DESC LIMIT 1"
+        "AND source='twin' ORDER BY id DESC LIMIT 1"
+    )
+    # The Twin Score stays the main number; Me Now runs get their own "sounds like me" score.
+    me_now = store.one(
+        "SELECT twin_score, finished_at FROM twin_test_runs WHERE status='done' AND twin_score IS NOT NULL "
+        "AND source='me_now' ORDER BY id DESC LIMIT 1"
     )
     open_run = store.one(
         "SELECT id, status FROM twin_test_runs WHERE status IN ('preparing','ready') ORDER BY id DESC LIMIT 1"
@@ -347,6 +382,7 @@ def summary(store) -> dict:
         "last_test": last["finished_at"][:10] if last and last["finished_at"] else None,
         "due": due,
         "open_run": open_run,
+        "me_now_score": me_now["twin_score"] if me_now else None,
         "eval_examples": evals,
         "approved_examples": approved,
         "can_start": evals >= MIN_ITEMS or approved >= MIN_ITEMS * 10,

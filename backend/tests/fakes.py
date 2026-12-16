@@ -74,8 +74,13 @@ class FakeMessages:
             body = {"results": [{"index": i, "supported": True} for i in range(n)]}
         else:
             mem_ids = [ln.split("]")[0][1:] for ln in kw["system"].splitlines() if ln.startswith("[fact:")]
+            reply = "Sounds like a big week. Your email is [EMAIL_1], right?"
+            if "Mode: Me Now" in kw["system"]:
+                reply = "I'd love to, thanks for asking. Let me check my shifts and get back to you."
+            elif "Mode: Future Me" in kw["system"]:
+                reply = "I remember how much this mattered to us. I imagine you'll find your way; start with one small step."
             body = {
-                "reply": "Sounds like a big week. Your email is [EMAIL_1], right?",
+                "reply": reply,
                 "mood": "curious",
                 "used_memory_ids": mem_ids[:1] + ["fact:99999"],
                 "distress": False,
