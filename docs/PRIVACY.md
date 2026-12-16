@@ -21,6 +21,26 @@ and your Style Card, already redacted): Anthropic keeps that part in a short-liv
 (about 5 minutes) so the next message is cheaper. Nothing extra is sent; your memories and
 messages are not part of the cached block.
 
+Future Me and Two Futures also send your **active goals** (title, why, next step) and only
+**confirmed**, non-secret facts, redacted like everything else and logged in "What was sent".
+Two Futures sends the decision and its options; the decision journal itself, your check-back
+answers and the weekly review never leave the computer (they are built locally).
+
+## Voice (Phase 3)
+Speech in (Whisper, incl. live captions), voice activity detection (Silero VAD) and speech
+out (Piper) all run on your computer. Audio goes only from the browser to the local backend
+(`connect-src 'self'`), is processed in memory and is not stored (voice notes in the
+journal are the exception: they stay encrypted in the vault as before). Only the
+transcribed text of a chat turn goes to Claude, redacted. Browser voices are used only as a
+fallback and only if they are local (`localService`), never a network voice.
+
+## Reminders (Phase 3)
+Off by default. Notification texts are fixed ("Time for your evening reflection") and never
+contain anything from your data. The schedule is a small plain file,
+`~/.memory-engine/reminders.json`, holding only the reminder times, quiet days, the on/off
+switch and the UI language, so the optional autostart helper can remind you while the
+database is locked. No cloud push, no email.
+
 ## Other people
 Only your own data. Other people's names are turned into roles in training examples.
 
@@ -39,4 +59,9 @@ file is stored, encrypted in the vault, only if you tick "keep original in vault
   sums them per day, month and feature.
 - Exports are yours: encrypted by default, written only to `~/.memory-engine/exports/`.
 - "Delete everything" (Settings) overwrites and removes the database, vault, exports and
-  keyring entry after a typed confirmation.
+  keyring entry after a typed confirmation, and with them goals, decisions, check-backs,
+  weekly reviews, the reminder schedule and the downloaded voice models.
+- Goals and the decision journal are in the encrypted database, so backups (`.mebackup`)
+  include them; decisions only reach a dataset export as `decision` examples you approved.
+- Healthy use: after many messages in a day, Future Me suggests stepping away (on by
+  default, configurable). The app is a reflection tool, not therapy and not a prediction.
