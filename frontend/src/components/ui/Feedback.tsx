@@ -1,21 +1,6 @@
-/* Small design system (Phase 4 spec 6): the same buttons, empty states, errors and undo
- * everywhere. Styling comes from the shared `btn`, `card`, `chip` and `input` classes. */
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+/* Empty states, error notes and the undo bar (Phase 4 spec 6). */
+import type { ReactNode } from 'react'
 import { useApp } from '../../lib/app'
-
-type Variant = 'default' | 'primary' | 'danger' | 'link'
-
-export function Button({
-  variant = 'default',
-  className = '',
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  const cls =
-    variant === 'link'
-      ? 'underline'
-      : `btn ${variant === 'primary' ? 'btn-primary' : variant === 'danger' ? 'text-danger-700 dark:text-danger-300' : ''}`
-  return <button type="button" className={`${cls} ${className}`} {...rest} />
-}
 
 /** First use: one line on what this is, and the first action. */
 export function EmptyState({

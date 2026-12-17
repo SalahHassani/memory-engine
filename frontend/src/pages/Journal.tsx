@@ -9,7 +9,7 @@ import { LinkForm } from '../components/LinkForm'
 import { TalkWalkButton } from '../components/TalkWalk'
 import { EntryTags } from '../components/EntryTags'
 import { QualityCards } from '../components/QualityCards'
-import { EmptyState, ErrorNote, UndoBar } from '../components/ui'
+import { EmptyState, ErrorNote, Tabs, UndoBar } from '../components/ui'
 import { useUndo } from '../components/ui/useUndo'
 import { JournalCalendar, OnThisDay } from '../components/JournalExtras'
 import { TOPICS } from '../lib/dataset'
@@ -389,18 +389,13 @@ export function Journal() {
           <label>
             {t('journal.mood')} <input className="input !w-28" value={mood} onChange={(e) => setMood(e.target.value)} />
           </label>
-          <div className="ml-auto flex gap-1" role="group" aria-label={t('journal.view')}>
-            {(['list', 'calendar'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={view === v}
-                className={`btn text-sm ${view === v ? 'btn-primary' : ''}`}
-                onClick={() => setView(v)}
-              >
-                {t(`journal.view.${v}` as Key)}
-              </button>
-            ))}
+          <div className="ml-auto">
+            <Tabs
+              label={t('journal.view')}
+              value={view}
+              onChange={setView}
+              tabs={(['list', 'calendar'] as const).map((v) => ({ value: v, label: t(`journal.view.${v}` as Key) }))}
+            />
           </div>
         </div>
         {hits && (

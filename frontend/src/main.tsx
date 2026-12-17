@@ -6,6 +6,7 @@ import './index.css'
 import App from './App'
 import { Capture } from './pages/Capture'
 import { AppProvider } from './lib/app'
+import { UIProvider } from './components/ui/UIProvider'
 import { applyTheme, watchSystemTheme } from './lib/theme'
 
 applyTheme()
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
         <DevTokens />
       </Suspense>
     ) : (
-      <AppProvider>{window.location.pathname === '/capture' ? <Capture /> : <App />}</AppProvider>
+      <AppProvider>
+        <UIProvider>{window.location.pathname === '/capture' ? <Capture /> : <App />}</UIProvider>
+      </AppProvider>
     )}
   </StrictMode>,
 )

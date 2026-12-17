@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useConfirm } from '../components/ui'
 import { api, type GeneratorStatus, type SettingsView } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Key, Lang } from '../lib/i18n'
@@ -84,6 +85,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function SettingsPage() {
   const { t, setSettings, setHasApiKey, setLang, refresh } = useApp()
+  const askConfirm = useConfirm()
   const [s, setS] = useState<SettingsView | null>(null)
   const [theme, setThemeState] = useState<Theme>(getTheme)
   const [key, setKey] = useState('')
@@ -149,7 +151,15 @@ export function SettingsPage() {
 
   async function doImport(e: FormEvent) {
     e.preventDefault()
-    if (!importFile || !window.confirm(t('settings.importWarn'))) return
+    if (!importFile) return
+    if (
+      !(await askConfirm({
+        title: t('settings.import'),
+        body: t('settings.importWarn'),
+        confirmLabel: t('settings.importConfirm'),
+      }))
+    )
+      return
     const fd = new FormData()
     fd.append('passphrase', importPass)
     fd.append('file', importFile)

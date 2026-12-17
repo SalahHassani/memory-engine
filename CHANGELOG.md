@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 6 step 2)
+- Shared components in `components/ui`: Button (variants, small size, busy state, type
+  "button" by default), Field/TextInput/TextArea/Select (label above, hint and error wired
+  to screen readers), Card, Skeleton, Popover and Menu (grow from their button, arrow keys,
+  Escape returns focus), Dialog on native `<dialog>` with `useConfirm()` (destructive: Cancel
+  has focus, red button kept apart), Toast with `useToast()` (errors stay, others fade,
+  pause on hover), Tabs (arrow keys, roving focus, sliding highlight). One `UIProvider`
+  mounts confirm and toasts for the whole app. Keyboard and accessibility tests for all.
+
+### Changed (Phase 6 step 2)
+- Removing a watched folder and importing a backup ask with the new confirm dialog instead
+  of the browser's `window.confirm`.
+- Journal: the Timeline/Calendar switch is a quiet tab control instead of two buttons (one
+  orange), so "Save entry" is the only main action on the screen.
+
 ### Added (Phase 6 step 1)
 - Design system (`frontend/src/styles/tokens.css`): steel/ice-blue/fire-orange palette in
   OKLCH with one hue per family across all shades, blue-tinted neutrals, semantic colours
