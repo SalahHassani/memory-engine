@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 6 step 4)
+- Desktop app (`desktop/`, Tauri 2): one window around 127.0.0.1:8765 with a tray (Open,
+  Quick capture, Guard status, Lock now, Start on login, Quit), one instance only, closes
+  to the tray, a start page while the backend isn't running, and app icons.
+- `make desktop`, `make desktop-build`; CI builds the `.deb` and AppImage. Guide: docs/DESKTOP.md.
+- Settings opens a group from the address (`#/settings/privacy`); the page locks on the tray's
+  "Lock now" event.
+
 ### Added (Phase 6 step 3)
 - New app shell: a sidebar on wide screens (search button with Ctrl K hint, every page visible in groups,
   theme / shortcuts / Lock at the bottom); on phones a top bar plus a bottom bar (Home, Journal, Search,

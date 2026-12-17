@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sectionVisible } from './settingsFilter'
+import { groupFromHash, sectionVisible } from './settingsFilter'
 
 describe('settings filter', () => {
   it('shows one group at a time', () => {
@@ -13,5 +13,10 @@ describe('settings filter', () => {
   })
   it('without a filter everything is shown', () => {
     expect(sectionVisible({ group: null, query: '' }, 'privacy', 'Audit log')).toBe(true)
+  })
+  it('opens a group from the address (desktop tray link)', () => {
+    expect(groupFromHash('#/settings/privacy')).toBe('privacy')
+    expect(groupFromHash('#/settings')).toBe('ai')
+    expect(groupFromHash('#/settings/nope')).toBe('ai')
   })
 })

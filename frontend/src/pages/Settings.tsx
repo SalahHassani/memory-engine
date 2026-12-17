@@ -12,7 +12,7 @@ import { GuardAlerts } from '../components/GuardAlerts'
 import { ReminderSettings } from '../components/ReminderSettings'
 import { PhoneSync } from '../components/PhoneSync'
 import { useHasLocalVoice } from '../lib/tts'
-import { GROUPS, SettingsFilter, sectionVisible, useSettingsFilter, type Group } from './settingsFilter'
+import { GROUPS, groupFromHash, SettingsFilter, sectionVisible, useSettingsFilter, type Group } from './settingsFilter'
 
 type LogRow = {
   id: number
@@ -124,7 +124,12 @@ function Section({
 export function SettingsPage() {
   const { t, setSettings, setHasApiKey, setLang, refresh } = useApp()
   const askConfirm = useConfirm()
-  const [group, setGroup] = useState<Group>('ai')
+  const [group, setGroup] = useState<Group>(() => groupFromHash(window.location.hash))
+  useEffect(() => {
+    const onHash = () => setGroup(groupFromHash(window.location.hash))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
   const [query, setQuery] = useState('')
   const [s, setS] = useState<SettingsView | null>(null)
   const [theme, setThemeState] = useState<Theme>(getTheme)

@@ -51,6 +51,7 @@ backend/app/
   db/            migrations.py (numbered), store.py (all DB access + audit)
 backend/tests/   pytest; fakes.py mocks AI/Ollama; synthetic fixtures only
 frontend/e2e/     Playwright smoke tests + axe accessibility check (Phase 6)
+desktop/          Tauri 2 window + tray around 127.0.0.1:8765 (Phase 6); docs/DESKTOP.md
 frontend/src/
   pages/         one page per screen (+ *.test.tsx)
   components/    Avatar/, ui/ (design system), shared widgets
