@@ -96,7 +96,11 @@ def open_file(fid: int, body: OpenIn, s=Depends(require_session)):
     if not row:
         raise HTTPException(404, "Unknown file.")
     path = Path(row["path"])
-    target = path.parent if body.reveal else path
+    from app.guard.checks import risky_reason
+
+    # A program or script would run instead of open (xdg-open, .desktop files): show its folder.
+    risky = not body.reveal and path.is_file() and risky_reason(path) is not None
+    target = path.parent if body.reveal or risky else path
     if not target.exists():
         raise HTTPException(404, "The file is no longer there.")
     opener = shutil.which("xdg-open") or shutil.which("open")
@@ -104,7 +108,7 @@ def open_file(fid: int, body: OpenIn, s=Depends(require_session)):
         raise HTTPException(501, "No program to open files was found.")
     subprocess.Popen([opener, str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
     s.store.audit("files.open", f"file:{fid}")
-    return {"opened": str(target)}
+    return {"opened": str(target), "revealed": target != path}
 
 
 class DateIn(BaseModel):

@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security (Phase 6 step 9)
+- Review by hand of the Phase 6 checklist (see docs/SECURITY.md); `pip-audit` and `npm audit`
+  clean. Fixed: the server log keeps query strings (search text) out; opening a program or
+  script from search shows its folder instead of running it; photo captions and decision
+  options are now inside the prompt-injection guard tags.
+
+### Added (Phase 6 step 8)
+- Guard: alert when one of your programs starts listening on a network port (`/proc/net`,
+  own processes; info if only this computer can connect, warning otherwise).
+- Alerts of one kind found in one run are grouped (20 risky downloads = one alert); "This was
+  me" ignores every member. Migration 31.
+- Quarantine button on risky downloads: moves the files into a locked folder, Restore puts
+  them back without overwriting.
+
+### Added (Phase 6 step 7)
+- Claude example generation goes through the Message Batches API (half price, results within
+  24 h), with the same redaction, daily cap and request log; "Saved this month" on the Cost
+  page; can be turned off in Settings. Migration 30.
+- Battery saver: on battery, heavy jobs (file indexing, embeddings, generation, batch
+  collection) wait for power; can be turned off.
+
 ### Added (Phase 6 step 6)
 - File organizer (Settings → Files & capture → Organize files): rule-based suggestions to move
   documents by type ("Move 12 × payslip to Finance/Payslips/2026") and to rename unclear names
