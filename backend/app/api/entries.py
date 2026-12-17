@@ -193,3 +193,12 @@ def search(q: str, kinds: str = "entry,fact,episode", s=Depends(require_session)
     ks = tuple(k for k in kinds.split(",") if k in ("entry", "fact", "episode"))
     hits = s.retriever.search(q, kinds=ks or ("entry",), k=20, include_secret=True)
     return {"semantic": getattr(state.embedder, "semantic", False), "results": [m.as_dict() for m in hits]}
+
+
+@router.get("/search/all")
+def search_all(q: str, s=Depends(require_session), state=Depends(get_state)):
+    """Global search (Ctrl+K, Phase 4 spec 6): entries, memories, goals, decisions and
+    examples, by meaning (vectors) and by word."""
+    from app.memory.global_search import search_everything
+
+    return search_everything(s, q) | {"semantic": getattr(state.embedder, "semantic", False)}

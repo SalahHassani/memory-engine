@@ -258,6 +258,9 @@ class AppState:
         jobs.start()
         if capture_inbox.has_work(self.session):
             jobs.enqueue("inbox", dedupe=True)
+        st = self.session.store
+        if not st.get_settings().get("onboarding_done") and st.one("SELECT 1 AS x FROM entries LIMIT 1"):
+            st.set_settings({"onboarding_done": True})  # data from before Phase 4: no first-run tour
         if self.session.store.one("SELECT 1 AS x FROM entries WHERE tagged_at IS NULL LIMIT 1"):
             jobs.enqueue("tag_entries", dedupe=True)
         return self.session

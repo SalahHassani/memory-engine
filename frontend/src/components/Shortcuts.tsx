@@ -83,6 +83,10 @@ export function Shortcuts() {
             </div>
           ))}
           <dt>
+            <kbd className="chip font-mono">Ctrl</kbd> <kbd className="chip font-mono">K</kbd>
+          </dt>
+          <dd>{t('search.open')}</dd>
+          <dt>
             <kbd className="chip font-mono">/</kbd>
           </dt>
           <dd>{t('shortcuts.focus')}</dd>

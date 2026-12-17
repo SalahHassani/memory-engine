@@ -53,6 +53,7 @@ export const api = {
 // ---- shared types ---------------------------------------------------------
 export type Settings = {
   language: 'en' | 'de'
+  onboarding_done?: boolean
   spending_cap_eur: number
   autolock_minutes: number
   example_generator: 'claude' | 'local' | 'off'

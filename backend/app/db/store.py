@@ -33,6 +33,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "healthy_use": True,
     "healthy_use_daily_messages": 40,
     "decision_followup_days": [30, 182],
+    "onboarding_done": False,  # Phase 4: the 3-minute first session (skipped for existing data)
     # Photo journaling (Phase 4): a small local vision model via Ollama describes photos.
     "vision_model": "qwen3-vl:4b",
     "photo_keep_location": False,  # GPS from photos is dropped unless this is on
