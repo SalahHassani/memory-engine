@@ -202,6 +202,26 @@ def today(s, day: str | None = None) -> dict:
     return {"day": day, "items": items_for(store, day, language)}
 
 
+def focus(s, area: str, n: int = PER_DAY, day: str | None = None) -> dict:
+    """One tap from Data Health: add up to n fresh scenarios about one weak area to today."""
+    store = s.store
+    day = day or date.today().isoformat()
+    language = _language(s)
+    seed_bank(store)
+    facts = life(store, language)
+    fresh = store.q(
+        "SELECT p.* FROM practice_scenarios p WHERE language=? AND area=? AND NOT EXISTS "
+        "(SELECT 1 FROM practice_answers a WHERE a.scenario_id = p.id) ORDER BY origin='local', id LIMIT ?",
+        (language, area, n),
+    )
+    if len(fresh) < n and getattr(s, "jobs", None) is not None:
+        s.jobs.enqueue("practice_scenarios", {"language": language}, dedupe=True)
+    for r in fresh:
+        prompt = _prompt(r["channel"], render(r["sender"], facts), render(r["message"], facts), language)
+        store.x("INSERT INTO practice_answers (scenario_id, day, prompt) VALUES (?,?,?)", (r["id"], day, prompt))
+    return {"day": day, "added": len(fresh), "items": items_for(store, day, language)}
+
+
 def items_for(store, day: str, language: str) -> list[dict]:
     rows = store.q(
         "SELECT a.*, p.channel, p.sender, p.message FROM practice_answers a "

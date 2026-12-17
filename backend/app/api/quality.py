@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.api.deps import require_session
-from app.quality import duplicates, tags
+from app.quality import duplicates, health, tags
 
 router = APIRouter(prefix="/api", tags=["quality"])
 
@@ -121,3 +121,8 @@ def quality_stats(s=Depends(require_session)):
         "short_entries": short,
         "sensitive_open": len(tags.open_sensitivity(st, 1000)),
     }
+
+
+@router.get("/data-health")
+def data_health(s=Depends(require_session)):
+    return health.health(s.store, s.store.get_settings().get("language", "en"))
