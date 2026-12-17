@@ -6,6 +6,7 @@ import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { Avatar } from '../components/Avatar/Avatar'
 import { CostDashboard } from '../components/CostDashboard'
 import { BackupLine, ChangePassphrase, RecoverySettings } from './SettingsSecurity'
+import { FoldersSettings } from './SettingsFolders'
 import { ReminderSettings } from '../components/ReminderSettings'
 import { PhoneSync } from '../components/PhoneSync'
 import { useHasLocalVoice } from '../lib/tts'
@@ -252,6 +253,10 @@ export function SettingsPage() {
           />
           {t('settings.offlineText')}
         </label>
+      </Section>
+
+      <Section title={t('folders.title')}>
+        <FoldersSettings />
       </Section>
 
       <Section title={t('routing.title')}>

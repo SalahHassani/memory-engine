@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 5 step 1)
+- Watched folders (Settings → "Folders your twin may read"): pick folders (Documents,
+  Desktop, Downloads are suggested), see how many readable files each holds, choose
+  "read contents" and "watch for danger" per folder, remove a folder (its index goes too).
+- Hard exclusions that can't be turned on: SSH/GPG keys, password stores and managers,
+  browser profiles, `.env`, key files, this app's data. Git internals, dependency folders,
+  caches, hidden files, symlinks and files over 50 MB are skipped.
+- Text extraction in an isolated, limited process: PDF (text layer, scanned pages via
+  `pdftoppm` + Tesseract when installed), DOCX, ODT, TXT/MD/RTF/CSV, EML, JPG/PNG (OCR).
+  Broken files give a clean error. New dependency: `pypdf`.
+
 ### Added (Phase 5 step 0)
 - Model routing (`ai/routing.py`): one table decides which model does which job (chat,
   learning facts, understanding documents): Claude, the local model, or Auto (local when

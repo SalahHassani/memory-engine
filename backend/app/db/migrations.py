@@ -681,6 +681,16 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (a_id, b_id)
     );
     """,
+    # 24: Phase 5 step 1 - folders I chose for the file index and the guard.
+    """
+    CREATE TABLE watched_folders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        path TEXT NOT NULL UNIQUE,
+        index_content INTEGER NOT NULL DEFAULT 1,
+        include_guard INTEGER NOT NULL DEFAULT 1,
+        added_at TEXT NOT NULL
+    );
+    """,
 ]
 
 
