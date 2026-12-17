@@ -11,6 +11,13 @@ SUGGESTED = ("Documents", "Dokumente", "Desktop", "Schreibtisch", "Downloads")
 PREVIEW_LIMIT = 20_000
 
 
+def sync_guard(store, home: Path) -> None:
+    """The guard process can't read the database, so it gets the folder list as a plain file."""
+    from app.guard.config import save_config
+
+    save_config(home, folders=[str(p) for p in roots(store, "guard")])
+
+
 def list_folders(store) -> list[dict]:
     return store.q("SELECT * FROM watched_folders ORDER BY path")
 

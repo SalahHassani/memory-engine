@@ -4,7 +4,7 @@ BACKEND := backend
 FRONTEND := frontend
 
 
-.PHONY: install-autostart uninstall-autostart install-hotkey uninstall-hotkey
+.PHONY: install-autostart uninstall-autostart install-hotkey uninstall-hotkey install-guard uninstall-guard
 .PHONY: models doctor perf
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
@@ -21,6 +21,7 @@ help:
 	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
 	@echo "make doctor     check the setup (versions, keyring, models, Ollama, disk, backup, autostart)"
 	@echo "make install-hotkey [HOTKEY=Ctrl+Alt+Space]  global hotkey for the quick-capture window"
+	@echo "make install-guard     security guard in the background (systemd user service, no root)"
 	@echo "make install-autostart  start the backend (locked) at login + local reminders (systemd user)"
 	@echo "make open-export FILE=...  decrypt a dataset export (.meexport) next to the file"
 
@@ -110,6 +111,19 @@ install-autostart:
 uninstall-autostart:
 	-systemctl --user disable --now memory-engine.service memory-engine-reminders.timer
 	rm -f $(UNIT_DIR)/memory-engine.service $(UNIT_DIR)/memory-engine-reminders.service $(UNIT_DIR)/memory-engine-reminders.timer
+	systemctl --user daemon-reload
+
+install-guard:
+	@command -v systemctl >/dev/null || { echo "systemd not found"; exit 1; }
+	mkdir -p $(UNIT_DIR)
+	printf '%s\n' '[Unit]' 'Description=Memory Engine guard (watches for dangerous activity, no root)' '' '[Service]' 'ExecStart=$(UNIT_REPO)/scripts/autostart.sh guard' 'Restart=on-failure' 'Nice=10' 'IOSchedulingClass=idle' '' '[Install]' 'WantedBy=default.target' > $(UNIT_DIR)/memory-engine-guard.service
+	systemctl --user daemon-reload
+	systemctl --user enable --now memory-engine-guard.service
+	@echo "  Guard installed. Unlock the app once so alerts can be stored, then pick folders to watch in Settings."
+
+uninstall-guard:
+	-systemctl --user disable --now memory-engine-guard.service
+	rm -f $(UNIT_DIR)/memory-engine-guard.service
 	systemctl --user daemon-reload
 
 # Global hotkey for the quick-capture window (Phase 4). GNOME and KDE are set up

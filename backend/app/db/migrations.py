@@ -742,6 +742,22 @@ MIGRATIONS: list[str] = [
         UNIQUE (file_id, kind, date)
     );
     CREATE INDEX idx_doc_dates_date ON doc_dates(status, date);
+    """,  # 27: Phase 5 step 4 - alerts from the guard process (they arrive through the sealed inbox).
+    """
+    CREATE TABLE guard_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        alert_id TEXT NOT NULL UNIQUE,
+        detected_at TEXT NOT NULL,
+        severity TEXT NOT NULL CHECK (severity IN ('info','warning','high')),
+        check_name TEXT NOT NULL,
+        title TEXT NOT NULL,
+        detail TEXT NOT NULL DEFAULT '',
+        path TEXT,
+        fingerprint TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','seen','this_was_me','dismissed')),
+        updated_at TEXT
+    );
+    CREATE INDEX idx_guard_events_status ON guard_events(status, detected_at);
     """,
 ]
 
