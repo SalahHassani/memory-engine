@@ -8,6 +8,7 @@ import { Avatar } from '../components/Avatar/Avatar'
 import { CostDashboard } from '../components/CostDashboard'
 import { BackupLine, ChangePassphrase, RecoverySettings } from './SettingsSecurity'
 import { FoldersSettings } from './SettingsFolders'
+import { OrganizeSettings } from './SettingsOrganize'
 import { GuardAlerts } from '../components/GuardAlerts'
 import { ReminderSettings } from '../components/ReminderSettings'
 import { PhoneSync } from '../components/PhoneSync'
@@ -80,6 +81,7 @@ const SEARCHABLE: [Key, Group, string][] = [
   ['settings.spending', 'ai', 'cost limit cap money budget kosten limit'],
   ['costs.title', 'ai', 'cost money tokens kosten geld'],
   ['settings.offline', 'privacy', 'offline internet network netzwerk'],
+  ['organize.title', 'files', 'organize tidy move rename undo ordnen aufräumen verschieben umbenennen'],
   ['folders.title', 'files', 'folders documents index files ordner dokumente dateien'],
   ['guard.title', 'privacy', 'guard security ransomware ssh alerts wächter sicherheit'],
   ['routing.title', 'ai', 'model local ollama claude routing modell lokal'],
@@ -344,6 +346,14 @@ export function SettingsPage() {
           keywords="folders documents index files ordner dokumente dateien"
         >
           <FoldersSettings />
+        </Section>
+
+        <Section
+          title={t('organize.title')}
+          group="files"
+          keywords="organize tidy move rename undo ordnen aufräumen verschieben umbenennen"
+        >
+          <OrganizeSettings />
         </Section>
 
         <Section

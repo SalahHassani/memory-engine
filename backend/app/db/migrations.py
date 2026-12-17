@@ -768,6 +768,22 @@ MIGRATIONS: list[str] = [
         created_at TEXT NOT NULL
     );
     """,
+    # 29: Phase 6 step 6 - file organizer undo log (one run per "Apply", moves in order).
+    """
+    CREATE TABLE organize_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        undone_at TEXT
+    );
+    CREATE TABLE organize_moves (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        run_id INTEGER NOT NULL REFERENCES organize_runs(id) ON DELETE CASCADE,
+        file_id INTEGER REFERENCES files(id) ON DELETE SET NULL,
+        src TEXT NOT NULL,
+        dst TEXT NOT NULL,
+        created_dirs TEXT NOT NULL DEFAULT '[]'
+    );
+    """,
 ]
 
 

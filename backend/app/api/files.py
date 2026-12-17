@@ -125,3 +125,35 @@ def set_date(did: int, body: DateIn, s=Depends(require_session)):
     s.store.x("UPDATE doc_dates SET status=? WHERE id=?", (body.status, did))
     s.store.audit(f"files.date.{body.status}", f"doc_date:{did}")
     return {"id": did, "status": body.status}
+
+
+# ---- Phase 6 step 6: organizer (suggest, apply what I pick, undo last) ---------------
+class OrganizeIn(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=2000)
+
+
+@router.get("/organize")
+def organize_suggestions(s=Depends(require_session)):
+    from app.files import organize
+
+    return {"suggestions": organize.suggestions(s.store), "last_run": organize.last_run(s.store)}
+
+
+@router.post("/organize/apply")
+def organize_apply(body: OrganizeIn, s=Depends(require_session)):
+    from app.files import organize
+
+    try:
+        return organize.apply(s.store, body.ids)
+    except organize.OrganizeError as e:
+        raise HTTPException(409, str(e)) from e
+
+
+@router.post("/organize/undo")
+def organize_undo(s=Depends(require_session)):
+    from app.files import organize
+
+    try:
+        return organize.undo_last(s.store)
+    except organize.OrganizeError as e:
+        raise HTTPException(409, str(e)) from e
