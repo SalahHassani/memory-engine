@@ -81,6 +81,19 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
                 except Exception:
                     log.exception("autolock check failed")
 
+        async def batch_loop():
+            # Phase 6 step 7: look for finished Message Batches every 10 minutes while unlocked.
+            from app.dataset.generator import open_batches
+
+            while True:
+                await asyncio.sleep(600)
+                try:
+                    sess = state.session
+                    if sess and open_batches(sess.store):
+                        sess.jobs.enqueue("batch_poll", {}, dedupe=True)
+                except Exception:
+                    log.exception("batch check failed")
+
         async def inbox_loop():
             # Phone files (Syncthing) are sealed into the inbox every few seconds, also while
             # locked. Sealed captures (CLI while the server was down, phone) are opened within
@@ -118,6 +131,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
             asyncio.create_task(autolock_loop()),
             asyncio.create_task(inbox_loop()),
             asyncio.create_task(files_loop()),
+            asyncio.create_task(batch_loop()),
         ]
         yield
         for task in tasks:

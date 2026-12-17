@@ -10,6 +10,7 @@ def _prices(config, model: str) -> tuple[float, float]:
 # (some models read cheaper still; 0.1x keeps the spending cap on the safe side).
 CACHE_WRITE_FACTOR = 1.25
 CACHE_READ_FACTOR = 0.1
+BATCH_FACTOR = 0.5  # Message Batches cost half of the normal price
 
 
 def request_cost_eur(

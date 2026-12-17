@@ -24,13 +24,14 @@ def report(store, days: int = 30, today: date | None = None) -> dict:
     start = today - timedelta(days=days - 1)
     month_start = today.replace(day=1)
     rows = store.q(
-        "SELECT date(timestamp,'localtime') day, task, model, input_tokens, output_tokens, cost_eur "
+        "SELECT date(timestamp,'localtime') day, task, model, input_tokens, output_tokens, cost_eur, saved_eur "
         "FROM ai_request_log WHERE status != 'sending' AND date(timestamp,'localtime') >= ?",
         (min(start, month_start).isoformat(),),
     )
     by_day = {(start + timedelta(days=i)).isoformat(): {"eur": 0.0, "tokens": 0} for i in range(days)}
     feats: dict[str, dict] = {}
     totals = {"today": 0.0, "month": 0.0, "period": 0.0}
+    saved = {"month": 0.0, "period": 0.0}  # Message Batches: what the half price saved
     local_tokens = 0
     for r in rows:
         tokens = int(r["input_tokens"]) + int(r["output_tokens"])
@@ -39,9 +40,11 @@ def report(store, days: int = 30, today: date | None = None) -> dict:
             totals["today"] += eur
         if r["day"] >= month_start.isoformat():
             totals["month"] += eur
+            saved["month"] += float(r["saved_eur"] or 0)
         if r["day"] < start.isoformat():
             continue
         totals["period"] += eur
+        saved["period"] += float(r["saved_eur"] or 0)
         by_day[r["day"]]["eur"] += eur
         by_day[r["day"]]["tokens"] += tokens
         f = feats.setdefault(feature_of(r["task"]), {"eur": 0.0, "tokens": 0, "requests": 0, "local_requests": 0})
@@ -63,6 +66,8 @@ def report(store, days: int = 30, today: date | None = None) -> dict:
         "month_eur": round(totals["month"], 4),
         "period_eur": round(totals["period"], 4),
         "daily_cap_eur": cap,
+        "saved_month_eur": round(saved["month"], 4),
+        "saved_period_eur": round(saved["period"], 4),
         "local_tokens": local_tokens,
         "by_day": [{"day": d, "eur": round(v["eur"], 4), "tokens": v["tokens"]} for d, v in by_day.items()],
         "by_feature": sorted(

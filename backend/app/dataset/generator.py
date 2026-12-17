@@ -16,6 +16,7 @@ Select -> generate -> clean -> check -> store:
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ from app.daily.style import _lang
 from app.dataset import quality
 from app.dataset.anonymize import Person, anonymize
 from app.dataset.schema import LANGUAGES, TOPICS, TYPES, system_message
+from app.db.store import now_iso
 from app.memory.people import all_people
 from app.quality.tags import SHORT_WORDS
 
@@ -257,9 +259,9 @@ def _existing_vectors(store) -> list[np.ndarray]:
 
 
 # ---- 2-5. generate, clean, check, store -------------------------------------------
-def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndarray] | None = None) -> dict:
-    store, embedder = s.store, s.retriever.embedder
-    st = store.get_settings()
+def _prepare(s, src: Source) -> dict:
+    """Everything needed to ask for examples (masked, anonymized) and to check them after."""
+    store = s.store
     style = store.latest_style()
     facts = store.list_facts()
     people: list[Person] = all_people(store)  # facts + the people map (names stay local)
@@ -281,21 +283,46 @@ def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndar
         topics=", ".join(TOPICS),
         guard=INJECTION_GUARD,
     )
+    return {
+        "system": system,
+        "user_msg": user_msg,
+        "source_text": source_text,
+        "secrets": secrets,
+        "people": people,
+        "style": style,
+    }
+
+
+def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndarray] | None = None) -> dict:
+    prep = _prepare(s, src)
     res = backend.client.complete(
         task="generate_examples",
         model=backend.model,
-        system=system,
-        messages=[{"role": "user", "content": user_msg}],
+        system=prep["system"],
+        messages=[{"role": "user", "content": prep["user_msg"]}],
         schema=GENERATION_SCHEMA,
         max_tokens=3000,
         restore=False,  # masked values stay masked, so they can't reach the dataset
     )
-    items = parse_examples(res.data)
-    for it in items:  # local safety net: names -> roles, secret facts masked (even in rejected examples)
-        it["question"] = _mask_secrets(anonymize(it["question"], people, it["language"]), secrets)
-        it["answer"] = _mask_secrets(anonymize(it["answer"], people, it["language"]), secrets)
+    items = _safety_net(parse_examples(res.data), prep)
+    verdicts = _support_check(backend, prep["source_text"], [it["answer"] for it in items]) if items else []
+    return _finish(s, src, backend.name, prep, items, verdicts, existing)
 
-    verdicts = _support_check(backend, source_text, [it["answer"] for it in items]) if items else []
+
+def _safety_net(items: list[dict], prep: dict) -> list[dict]:
+    """Local safety net: names -> roles, secret facts masked (even in rejected examples)."""
+    for it in items:
+        it["question"] = _mask_secrets(anonymize(it["question"], prep["people"], it["language"]), prep["secrets"])
+        it["answer"] = _mask_secrets(anonymize(it["answer"], prep["people"], it["language"]), prep["secrets"])
+    return items
+
+
+def _finish(
+    s, src: Source, generator: str, prep: dict, items: list[dict], verdicts: list, existing: list[np.ndarray] | None
+) -> dict:
+    store, embedder = s.store, s.retriever.embedder
+    st = store.get_settings()
+    style, secrets, people, source_text = prep["style"], prep["secrets"], prep["people"], prep["source_text"]
     existing = existing if existing is not None else _existing_vectors(store)
     source_vec = embedder.embed([source_text])[0]
     sys_msg = system_message(st.get("user_name"))
@@ -331,7 +358,7 @@ def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndar
             topic=it["topic"],
             language=it["language"],
             source_kind=src.origin,
-            generator=backend.name,
+            generator=generator,
             status="pending" if passed else "rejected",
             quality_detail={**chk.detail(), "source_ref": f"{src.kind}:{src.ref}", "safe": chk.safe},
             reject_reason=None if passed else "; ".join(chk.problems[:4]) or "low quality",
@@ -347,10 +374,108 @@ def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndar
     return {"source": f"{src.kind}:{src.ref}", "generated": len(items), "pending": added, "rejected": rejected}
 
 
+# ---- Phase 6 step 7: the same work as one Message Batch (half price, within 24 h) -------
+BATCH_TASK = "generate_examples"
+
+
+def _custom_id(src: Source) -> str:
+    return f"gen-{src.kind}-{src.ref}"
+
+
+def _waiting(store) -> set[str]:
+    return {r["custom_id"] for r in store.q("SELECT custom_id FROM ai_batch_items WHERE status='waiting'")}
+
+
+def submit_batch(s, backend: Backend, sources: list[Source]) -> dict:
+    """One batch for all new sources. Their prompts are built and redacted exactly as for a
+    normal call; the placeholder mapping waits in the encrypted database for the result."""
+    waiting = _waiting(s.store)
+    todo = [src for src in sources if _custom_id(src) not in waiting]
+    if not todo:
+        return {"generator": backend.name, "batched": 0, "waiting": len(waiting)}
+    requests, rows = [], []
+    for src in todo:
+        prep = _prepare(s, src)
+        req, log_id, mapping = backend.client.batch_request(
+            task=BATCH_TASK,
+            model=backend.model,
+            system=prep["system"],
+            messages=[{"role": "user", "content": prep["user_msg"]}],
+            custom_id=_custom_id(src),
+            schema=GENERATION_SCHEMA,
+            max_tokens=3000,
+        )
+        requests.append(req)
+        rows.append((_custom_id(src), log_id, mapping, {"kind": src.kind, "ref": src.ref}))
+    try:
+        remote = backend.client.submit_batch(requests)
+    except AIError:
+        for _, log_id, _, _ in rows:
+            s.store.update_ai_request(log_id, status="error", response_text="batch not submitted", cost_eur=0)
+        raise
+    bid = s.store.x(
+        "INSERT INTO ai_batches (remote_id, task, created_at) VALUES (?,?,?)", (remote, BATCH_TASK, now_iso())
+    )
+    for cid, log_id, mapping, context in rows:
+        s.store.x(
+            "INSERT INTO ai_batch_items (batch_id, custom_id, log_id, model, mapping, context) VALUES (?,?,?,?,?,?)",
+            (bid, cid, log_id, backend.model, json.dumps(mapping), json.dumps(context)),
+        )
+    s.store.audit("ai.batch_submit", f"batch:{bid}", {"requests": len(rows)})
+    return {"generator": backend.name, "batched": len(rows), "waiting": len(waiting) + len(rows)}
+
+
+def collect_batches(s) -> dict:
+    """Check open batches; for each finished one, run every result through the usual checks.
+    A failed request leaves its source pending, so the next run tries it again."""
+    done = failed = still_open = 0
+    existing = None
+    for b in s.store.q("SELECT * FROM ai_batches WHERE status='submitted' ORDER BY id"):
+        if not s.ai.batch_ended(b["remote_id"]):
+            still_open += 1
+            continue
+        items = {r["custom_id"]: r for r in s.store.q("SELECT * FROM ai_batch_items WHERE batch_id=?", (b["id"],))}
+        sources = {_custom_id(src): src for src in pending_sources(s.store, 10_000)}
+        for result in s.ai.batch_results(b["remote_id"]):
+            row = items.get(result.custom_id)  # results come in any order: match by custom_id
+            if not row or row["status"] != "waiting":
+                continue
+            res = s.ai.settle_batch_item(
+                row["log_id"], result.result, json.loads(row["mapping"]), row["model"], GENERATION_SCHEMA, restore=False
+            )
+            src = sources.get(row["custom_id"])
+            if res is None or src is None:
+                s.store.x("UPDATE ai_batch_items SET status='failed' WHERE id=?", (row["id"],))
+                failed += 1
+                continue
+            prep = _prepare(s, src)
+            parsed = _safety_net(parse_examples(res.data), prep)
+            existing = existing if existing is not None else _existing_vectors(s.store)
+            # No second (support-check) call here: that would cost full price again. The local
+            # quality checks still run on every example.
+            _finish(s, src, "claude", prep, parsed, [None] * len(parsed), existing)
+            s.store.x("UPDATE ai_batch_items SET status='done' WHERE id=?", (row["id"],))
+            done += 1
+        s.store.x(
+            "UPDATE ai_batch_items SET status='failed' WHERE batch_id=? AND status='waiting'", (b["id"],)
+        )  # a request with no result (expired)
+        s.store.x("UPDATE ai_batches SET status='ended', ended_at=? WHERE id=?", (now_iso(), b["id"]))
+    return {"done": done, "failed": failed, "open_batches": still_open}
+
+
+def open_batches(store) -> int:
+    r = store.one("SELECT COUNT(*) c FROM ai_batches WHERE status='submitted'")
+    return int(r["c"]) if r else 0
+
+
 def generate_pending(s, ctx=None, limit: int = 50) -> dict:
     """Generate for every new source (job 'generate', nightly step 5, or on demand)."""
     backend = get_backend(s)
     sources = pending_sources(s.store, limit)
+    if backend.name == "claude" and s.store.get_settings().get("use_batch_api", True):
+        return submit_batch(s, backend, sources)
+    waiting = _waiting(s.store)
+    sources = [src for src in sources if _custom_id(src) not in waiting]
     existing = _existing_vectors(s.store)
     results, stopped = [], None
     for i, src in enumerate(sources):

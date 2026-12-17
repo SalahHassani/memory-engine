@@ -147,7 +147,18 @@ def index_files(s, payload: dict, ctx) -> dict:
     return {**counts, **understand_pending(s.store, s.router, None)}
 
 
+def batch_poll(s, payload: dict, ctx) -> dict:
+    """Collect finished Message Batches (Phase 6 step 7)."""
+    from app.dataset.generator import collect_batches
+
+    try:
+        return collect_batches(s)
+    except AIError as exc:  # offline or no key: the next check tries again
+        return {"deferred": str(exc)}
+
+
 def register_all(queue) -> None:
+    queue.register("batch_poll", batch_poll)
     queue.register("index_files", index_files)
     queue.register("tag_entries", tag_entries)
     queue.register("practice_scenarios", practice_scenarios)

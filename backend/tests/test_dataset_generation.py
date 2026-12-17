@@ -245,7 +245,9 @@ def test_generate_refused_when_off_and_nightly_queues_job(unlocked):
 
 def test_claude_generator_goes_through_the_logged_client(alex, fake_ai):
     client, s, _ = alex
-    client.patch("/api/settings", json={"example_generator": "claude", "claude_generator_opt_in": True})
+    client.patch(
+        "/api/settings", json={"example_generator": "claude", "claude_generator_opt_in": True, "use_batch_api": False}
+    )
     fake_ai.generation = {"examples": [GOOD]}
     res = generate_pending(s)
     assert res["generator"] == "claude" and res["pending"] == 1

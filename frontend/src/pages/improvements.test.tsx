@@ -153,6 +153,9 @@ describe('Phase 1 improvements', () => {
             period_eur: 0.3,
             daily_cap_eur: 1,
             local_tokens: 1100,
+            saved_month_eur: 0.05,
+            open_batches: 1,
+            on_battery: true,
             by_day,
             by_feature: [{ feature: 'chat', eur: 0.01, tokens: 1200, requests: 2, local_requests: 0 }],
             by_month: [],
@@ -162,6 +165,10 @@ describe('Phase 1 improvements', () => {
     wrap(<CostDashboard />)
     expect(await screen.findByRole('img', { name: /Cost per day over the last 30 days/ })).toBeInTheDocument()
     expect(screen.getByText('chat')).toBeInTheDocument()
+    expect(screen.getByText(/Saved this month/)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '1 batch(es) waiting for results · On battery: heavy jobs wait',
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Show as table' }))
     expect(screen.getByRole('table', { name: 'Cost per day' })).toBeInTheDocument()
   })

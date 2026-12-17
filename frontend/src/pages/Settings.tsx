@@ -84,7 +84,7 @@ const SEARCHABLE: [Key, Group, string][] = [
   ['organize.title', 'files', 'organize tidy move rename undo ordnen aufräumen verschieben umbenennen'],
   ['folders.title', 'files', 'folders documents index files ordner dokumente dateien'],
   ['guard.title', 'privacy', 'guard security ransomware ssh alerts wächter sicherheit'],
-  ['routing.title', 'ai', 'model local ollama claude routing modell lokal'],
+  ['routing.title', 'ai', 'model local ollama claude routing modell lokal batch battery akku'],
   ['photo.add', 'files', 'photo picture camera vision foto bild'],
   ['settings.futureMe', 'ai', 'future me mode zukunft'],
   ['phone.title', 'files', 'phone syncthing mobile handy telefon'],
@@ -364,7 +364,11 @@ export function SettingsPage() {
           <GuardAlerts mode="settings" />
         </Section>
 
-        <Section title={t('routing.title')} group="ai" keywords="model local ollama claude routing modell lokal">
+        <Section
+          title={t('routing.title')}
+          group="ai"
+          keywords="model local ollama claude routing modell lokal batch battery akku"
+        >
           <p className="text-sm muted mb-2">{t('routing.text')}</p>
           {(['chat', 'extract_facts', 'documents', 'weekly_summary'] as const).map((task) => (
             <label key={task} className="flex items-center justify-between gap-2 text-sm py-1">
@@ -397,6 +401,30 @@ export function SettingsPage() {
               value={s.model_idle_minutes ?? 5}
               onChange={(e) => patch({ model_idle_minutes: Math.max(0, Number(e.target.value) || 0) })}
             />
+          </label>
+          <label className="flex gap-2 items-start text-sm py-1">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={s.use_batch_api ?? true}
+              onChange={(e) => patch({ use_batch_api: e.target.checked })}
+            />
+            <span>
+              {t('routing.batch')}
+              <span className="block text-xs muted">{t('routing.batchHint')}</span>
+            </span>
+          </label>
+          <label className="flex gap-2 items-start text-sm py-1">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={s.battery_saver ?? true}
+              onChange={(e) => patch({ battery_saver: e.target.checked })}
+            />
+            <span>
+              {t('routing.battery')}
+              <span className="block text-xs muted">{t('routing.batteryHint')}</span>
+            </span>
           </label>
         </Section>
 
