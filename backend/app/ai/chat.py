@@ -107,6 +107,9 @@ def chat_turn(
     if not conv or conv["mode"] != mode or conv["future_years"] != years:  # new mode or years: fresh conversation
         conversation_id = store.new_conversation(mode, years)
     memories = [m.as_dict() for m in retriever.context_for_chat(message, config.context_token_budget)]
+    from app.files.index import file_memories
+
+    memories += file_memories(store, retriever.embedder, message)  # where files are, never contents
     goals = None
     nudge = False
     if mode == "future_me":

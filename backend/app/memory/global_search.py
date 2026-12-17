@@ -115,4 +115,10 @@ def search_everything(s, q: str) -> dict:
             )
         ]
     groups["examples"] = _examples(s, q, words)
+    from app.files.index import search_files
+
+    groups["files"] = [
+        {"id": f["id"], "title": f["name"], "text": f["snippet"], "path": f["path"], "doc_type": f["doc_type"]}
+        for f in search_files(store, s.retriever.embedder, q, k=PER_GROUP)
+    ]
     return {"query": q, "groups": {k: v for k, v in groups.items() if v}}

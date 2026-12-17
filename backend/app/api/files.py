@@ -36,9 +36,11 @@ async def folders(s=Depends(require_session)):
 @router.post("/folders")
 def add(body: FolderIn, s=Depends(require_session)):
     try:
-        return service.add_folder(s.store, body.path)
+        row = service.add_folder(s.store, body.path)
     except FolderError as exc:
         raise HTTPException(400, str(exc)) from None
+    s.jobs.enqueue("index_files", dedupe=True)
+    return row
 
 
 @router.patch("/folders/{fid}")
@@ -56,3 +58,46 @@ def remove(fid: int, s=Depends(require_session)):
     except FolderError as exc:
         raise HTTPException(404, str(exc)) from None
     return {"removed": fid}
+
+
+@router.post("/reindex")
+def reindex(s=Depends(require_session)):
+    return {"job_id": s.jobs.enqueue("index_files", dedupe=True)}
+
+
+@router.get("/search")
+def search(q: str, s=Depends(require_session)):
+    from app.files.index import search_files
+
+    return {"results": search_files(s.store, s.retriever.embedder, q, k=20)}
+
+
+@router.get("/stats")
+def stats(s=Depends(require_session)):
+    rows = s.store.q("SELECT status, COUNT(*) c FROM files GROUP BY status")
+    return {"by_status": {r["status"]: r["c"] for r in rows}, "total": sum(r["c"] for r in rows)}
+
+
+class OpenIn(BaseModel):
+    reveal: bool = False
+
+
+@router.post("/{fid}/open")
+def open_file(fid: int, body: OpenIn, s=Depends(require_session)):
+    """Open an indexed file (or its folder) with the desktop's default app."""
+    import shutil
+    import subprocess
+
+    row = s.store.one("SELECT path FROM files WHERE id=?", (fid,))
+    if not row:
+        raise HTTPException(404, "Unknown file.")
+    path = Path(row["path"])
+    target = path.parent if body.reveal else path
+    if not target.exists():
+        raise HTTPException(404, "The file is no longer there.")
+    opener = shutil.which("xdg-open") or shutil.which("open")
+    if not opener:
+        raise HTTPException(501, "No program to open files was found.")
+    subprocess.Popen([opener, str(target)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+    s.store.audit("files.open", f"file:{fid}")
+    return {"opened": str(target)}

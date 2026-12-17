@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 5 step 2)
+- File index (migration 25: `files`, `file_chunks`, `file_fts`): watched folders are
+  indexed in the background when added and refreshed every 10 minutes while unlocked.
+  Incremental: unchanged files (size + mtime) are skipped, touched-but-same files (hash)
+  are not re-read, deleted or excluded files leave the index.
+- Hybrid file search (word matches + meaning, fused by rank): `/api/files/search` and a
+  "Files" group in Ctrl+K; picking a file opens it in the desktop's default app.
+- Chat knows *where* matching files are (name, type, folder, date), never their contents
+  and never secret files.
+
 ### Added (Phase 5 step 1)
 - Watched folders (Settings → "Folders your twin may read"): pick folders (Documents,
   Desktop, Downloads are suggested), see how many readable files each holds, choose

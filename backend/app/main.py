@@ -100,7 +100,23 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
                 except Exception:
                     log.exception("inbox check failed")
 
-        tasks = [asyncio.create_task(autolock_loop()), asyncio.create_task(inbox_loop())]
+        async def files_loop():
+            # Phase 5: refresh the file index every 10 minutes while unlocked (incremental:
+            # unchanged files are skipped by size and modification time).
+            while True:
+                await asyncio.sleep(600)
+                try:
+                    s = state.session
+                    if s and s.store.one("SELECT 1 FROM watched_folders WHERE index_content=1 LIMIT 1"):
+                        s.jobs.enqueue("index_files", dedupe=True)
+                except Exception:
+                    log.exception("file index refresh failed")
+
+        tasks = [
+            asyncio.create_task(autolock_loop()),
+            asyncio.create_task(inbox_loop()),
+            asyncio.create_task(files_loop()),
+        ]
         yield
         for task in tasks:
             task.cancel()
