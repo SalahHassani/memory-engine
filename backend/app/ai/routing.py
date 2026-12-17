@@ -21,6 +21,7 @@ DEFAULT_ROUTING: dict[str, str] = {
     "chat": "claude",
     "extract_facts": "auto",
     "documents": "local",
+    "weekly_summary": "local",
 }
 TASK_ALIASES = {"extract_facts": "extract_facts", "file_understanding": "documents", "file_answer": "documents"}
 STATUS_TTL = 60.0  # seconds between Ollama availability checks

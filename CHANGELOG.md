@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 6 step 5)
+- Timeline page (About me → Timeline): entries, files, key dates (documents and calendar) and
+  guard alerts on one line, grouped by day, upcoming days marked, with type filters and
+  "30 more days back". Secret entries show without their text.
+- Weekly "what changed" card: entries, new facts, finished goals and new files with count-up
+  numbers and the difference to last week, mood trend, the next 14 days, new guard alerts.
+- Weekly summary: written by the local model by default ("Weekly summary" in model routing can
+  switch it to Claude); built only from non-secret items; no silent switch when the local
+  model is off. `GET /api/insights/timeline`, `GET /api/insights/weekly`, `POST /api/insights/weekly/summary`.
+
 ### Added (Phase 6 step 4)
 - Desktop app (`desktop/`, Tauri 2): one window around 127.0.0.1:8765 with a tray (Open,
   Quick capture, Guard status, Lock now, Start on login, Quit), one instance only, closes

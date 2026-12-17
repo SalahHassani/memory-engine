@@ -569,6 +569,88 @@
     border-color: var(--color-accent-700);
     color: var(--color-accent-100);
   }
+  /* ---- Phase 6 step 5: weekly numbers and the timeline ---- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    padding: 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--color-raised);
+  }
+  .stat-value {
+    order: -1;
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+  .timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.1rem;
+    border-left: 2px solid var(--color-line);
+  }
+  .timeline-day {
+    position: relative;
+    padding-bottom: 1.25rem;
+  }
+  .timeline-day::before {
+    content: '';
+    position: absolute;
+    left: calc(-1.1rem - 6px);
+    top: 0.45rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--color-card);
+    border: 2px solid var(--color-steel-400);
+  }
+  .timeline-day.is-future::before {
+    border-style: dashed;
+    border-color: var(--color-accent-500);
+  }
+  .timeline-date {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .timeline-item {
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--color-card);
+    box-shadow: var(--shadow-xs);
+  }
+  :root[data-theme='dark'] .timeline-item {
+    border: 1px solid var(--color-line);
+  }
+  .timeline-item.kind-guard {
+    box-shadow:
+      inset 3px 0 0 var(--color-warn-500),
+      var(--shadow-xs);
+  }
+  .timeline-icon {
+    line-height: 1.55;
+  }
   .sr-only {
     position: absolute;
     width: 1px;

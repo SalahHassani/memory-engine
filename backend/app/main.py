@@ -25,6 +25,7 @@ from app.api import (
     files,
     goals,
     imports,
+    insights,
     interview,
     jobs,
     memory,
@@ -170,6 +171,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
         stt,
         files,
         guard_api,
+        insights,
     ):
         app.include_router(r.router)
 
