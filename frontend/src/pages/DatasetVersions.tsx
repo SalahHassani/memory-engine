@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
+import { EmptyState } from '../components/ui'
 
 export type Manifest = {
   version: string
@@ -80,7 +81,7 @@ export function Versions() {
       </section>
 
       {list.length === 0 ? (
-        <p className="muted text-sm">{t('versions.empty')}</p>
+        <EmptyState icon="🧊" title={t('versions.empty')} hint={t('versions.emptyHint')} />
       ) : (
         <ul className="space-y-3" aria-label={t('versions.list')}>
           {list.map((s) => (

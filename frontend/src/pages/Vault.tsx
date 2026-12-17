@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
+import { EmptyState, UndoBar } from '../components/ui'
+import { useUndo } from '../components/ui/useUndo'
 
 type Media = {
   id: string
@@ -17,6 +19,8 @@ export function Vault() {
   const [items, setItems] = useState<Media[]>([])
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const { items: undoItems, schedule, undo } = useUndo()
   const load = () => api.get<Media[]>('/api/vault').then(setItems)
   useEffect(() => {
     load()
@@ -54,43 +58,59 @@ export function Vault() {
           {error}
         </p>
       )}
-      {items.length === 0 && <p className="muted">{t('vault.empty')}</p>}
+      {items.length === 0 && <EmptyState icon="🔐" title={t('vault.empty')} hint={t('vault.emptyHint')} />}
       <ul className="grid sm:grid-cols-2 gap-3">
-        {items.map((m) => (
-          <li key={m.id} className="card space-y-2">
-            <div className="flex items-center gap-2 text-sm">
-              <span>{m.kind === 'voice' ? '🎙️' : m.kind === 'video' ? '🎬' : '🖼️'}</span>
-              <span>{new Date(m.created_at).toLocaleString()}</span>
-              {m.duration ? <span className="muted">{Math.round(m.duration)}s</span> : null}
-              <span className="ml-auto flex gap-2">
-                <button className="underline" onClick={() => view(m)}>
-                  {t('vault.view')}
-                </button>
-                <button
-                  className="underline text-red-600"
-                  onClick={async () => {
-                    if (window.confirm(t('vault.delete') + '?')) {
-                      await api.del(`/api/vault/${m.id}`)
-                      load()
-                    }
-                  }}
-                >
-                  {t('vault.delete')}
-                </button>
-              </span>
-            </div>
-            <code className="text-[10px] muted break-all">sha256 {m.sha256.slice(0, 16)}… · 🔐 AES-256-GCM</code>
-            {urls[m.id] &&
-              (m.kind === 'image' ? (
-                <img src={urls[m.id]} alt="" className="rounded-lg" />
-              ) : m.kind === 'video' ? (
-                <video src={urls[m.id]} controls className="rounded-lg w-full" />
-              ) : (
-                <audio src={urls[m.id]} controls className="w-full" />
-              ))}
-          </li>
-        ))}
+        {items
+          .filter((m) => !hidden.has(m.id))
+          .map((m) => (
+            <li key={m.id} className="card space-y-2">
+              <div className="flex items-center gap-2 text-sm">
+                <span>{m.kind === 'voice' ? '🎙️' : m.kind === 'video' ? '🎬' : '🖼️'}</span>
+                <span>{new Date(m.created_at).toLocaleString()}</span>
+                {m.duration ? <span className="muted">{Math.round(m.duration)}s</span> : null}
+                <span className="ml-auto flex gap-2">
+                  <button className="underline" onClick={() => view(m)}>
+                    {t('vault.view')}
+                  </button>
+                  <button
+                    className="underline text-red-600"
+                    onClick={() => {
+                      const show = (on: boolean) =>
+                        setHidden((h) => {
+                          const n = new Set(h)
+                          if (on) n.delete(m.id)
+                          else n.add(m.id)
+                          return n
+                        })
+                      show(false)
+                      schedule(
+                        t('vault.deleted'),
+                        () => api.del(`/api/vault/${m.id}`),
+                        () => show(true),
+                      )
+                    }}
+                  >
+                    {t('vault.delete')}
+                  </button>
+                </span>
+              </div>
+              <code className="text-[10px] muted break-all">sha256 {m.sha256.slice(0, 16)}… · 🔐 AES-256-GCM</code>
+              {urls[m.id] &&
+                (m.kind === 'image' ? (
+                  <img
+                    src={urls[m.id]}
+                    alt={t('vault.imageAlt', { date: new Date(m.created_at).toLocaleString() })}
+                    className="rounded-lg"
+                  />
+                ) : m.kind === 'video' ? (
+                  <video src={urls[m.id]} controls className="rounded-lg w-full" />
+                ) : (
+                  <audio src={urls[m.id]} controls className="w-full" />
+                ))}
+            </li>
+          ))}
       </ul>
+      <UndoBar items={undoItems} undo={undo} />
     </div>
   )
 }

@@ -45,7 +45,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`
 
 /** How my dataset grows and where it is weak (Phase 4 spec 5). Read-only, one request. */
 export function DataHealth() {
-  const { t } = useApp()
+  const { t, lang } = useApp()
   const [h, setH] = useState<Health | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -83,10 +83,10 @@ export function DataHealth() {
       <h1 className="text-2xl font-semibold">{t('health.title')}</h1>
 
       <section aria-label={t('health.totals')} className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <Tile label={t('health.entries')} value={tot.entries.toLocaleString()} />
-        <Tile label={t('health.voice')} value={tot.voice_minutes.toLocaleString()} />
-        <Tile label={t('health.photos')} value={tot.photos.toLocaleString()} />
-        <Tile label={t('health.approved')} value={tot.approved.toLocaleString()} />
+        <Tile label={t('health.entries')} value={tot.entries.toLocaleString(lang)} />
+        <Tile label={t('health.voice')} value={tot.voice_minutes.toLocaleString(lang)} />
+        <Tile label={t('health.photos')} value={tot.photos.toLocaleString(lang)} />
+        <Tile label={t('health.approved')} value={tot.approved.toLocaleString(lang)} />
         <Tile
           label={t('health.ownWords')}
           value={own == null ? '–' : pct(own)}
@@ -199,7 +199,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
 }
 
 function Meter({ m }: { m: Health['meter'] }) {
-  const { t } = useApp()
+  const { t, lang } = useApp()
   const fill = Math.min(1, m.approved / m.recommended)
   const trialAt = m.trial / m.recommended
   let pace: string
@@ -238,11 +238,11 @@ function Meter({ m }: { m: Health['meter'] }) {
           {m.trial} {t('health.trial')}
         </span>
         <span className="absolute right-0">
-          {m.recommended.toLocaleString()} {t('health.recommended')}
+          {m.recommended.toLocaleString(lang)} {t('health.recommended')}
         </span>
       </div>
       <p className="text-sm">
-        <strong className="tabular-nums">{m.approved.toLocaleString()}</strong> {t('health.approvedSoFar')} {pace}
+        <strong className="tabular-nums">{m.approved.toLocaleString(lang)}</strong> {t('health.approvedSoFar')} {pace}
       </p>
       <p className="text-xs muted">{t('health.meterNote')}</p>
     </section>
@@ -251,13 +251,13 @@ function Meter({ m }: { m: Health['meter'] }) {
 
 /** Small multiples: one row of weekly bars per source, one hue, shared scale. */
 function Growth({ weeks }: { weeks: Week[] }) {
-  const { t } = useApp()
+  const { t, lang } = useApp()
   const [table, setTable] = useState(false)
   const max = Math.max(1, ...weeks.flatMap((w) => SOURCES.map((s) => w.by_source[s])))
   const W = 12 * 14
   const H = 28
   const bw = 10
-  const label = (w: string) => new Date(w + 'T12:00:00').toLocaleDateString([], { day: 'numeric', month: 'short' })
+  const label = (w: string) => new Date(w + 'T12:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'short' })
   return (
     <section className="card space-y-3" aria-labelledby="hg-title">
       <div className="flex flex-wrap items-baseline gap-2">

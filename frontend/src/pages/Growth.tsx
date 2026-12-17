@@ -3,6 +3,7 @@ import type { TwinSummary } from '../lib/twin'
 import { TwinChart } from './TwinTest'
 import { api, type Report } from '../lib/api'
 import { useApp } from '../lib/app'
+import { EmptyState } from '../components/ui'
 import { WeeklyReview } from '../components/WeeklyReview'
 
 type Process = { day: string; steps: Record<string, Record<string, unknown>>; report: Report }
@@ -141,7 +142,7 @@ export function Growth() {
         </details>
       )}
       {reports.length === 0 ? (
-        <p className="muted">{t('growth.none')}</p>
+        <EmptyState icon="🌱" title={t('growth.none')} />
       ) : (
         <ReportCard r={reports[0]} onChange={load} />
       )}

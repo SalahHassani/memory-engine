@@ -981,6 +981,32 @@ const en = {
   'avatar.state.thoughtful': 'thoughtful',
   'avatar.state.surprised': 'surprised',
   'avatar.state.sleepy': 'sleepy',
+  'dataset.deleted': 'Example deleted.',
+  'dataset.noMatch': 'No examples match these filters.',
+  'dataset.emptyTitle': 'All reviewed. Nice!',
+  'vault.deleted': 'File deleted.',
+  'vault.emptyHint': 'Voice notes and photos you save are kept here, encrypted.',
+  'vault.imageAlt': 'Photo from {date}',
+  'versions.emptyHint': 'Freeze a version when you want a fixed copy of your dataset to compare against later.',
+  'settings.theme': 'Color theme',
+  'extype.opinion': 'opinion',
+  'extype.decision': 'decision',
+  'extype.habit': 'habit',
+  'extype.value': 'value',
+  'extype.style': 'style',
+  'extype.story': 'story',
+  'extype.correction': 'correction',
+  'extype.knowledge': 'knowledge',
+  'gen.claude': 'Claude',
+  'gen.local': 'local model',
+  'gen.none': 'my own words',
+  'redact.iban': 'IBAN',
+  'redact.card': 'card numbers',
+  'redact.password': 'passwords',
+  'redact.tax_id': 'tax IDs',
+  'redact.email': 'email addresses',
+  'redact.phone': 'phone numbers',
+  'redact.address': 'addresses',
 }
 
 type Dict = Record<keyof typeof en, string>
@@ -1981,6 +2007,33 @@ const de: Partial<Dict> = {
   'avatar.state.thoughtful': 'nachdenklich',
   'avatar.state.surprised': 'überrascht',
   'avatar.state.sleepy': 'müde',
+  'dataset.deleted': 'Beispiel gelöscht.',
+  'dataset.noMatch': 'Keine Beispiele passen zu diesen Filtern.',
+  'dataset.emptyTitle': 'Alles geprüft. Super!',
+  'vault.deleted': 'Datei gelöscht.',
+  'vault.emptyHint': 'Sprachnotizen und Fotos, die du speicherst, liegen hier verschlüsselt.',
+  'vault.imageAlt': 'Foto vom {date}',
+  'versions.emptyHint':
+    'Friere eine Version ein, wenn du eine feste Kopie deines Datensatzes zum späteren Vergleich willst.',
+  'settings.theme': 'Farbschema',
+  'extype.opinion': 'Meinung',
+  'extype.decision': 'Entscheidung',
+  'extype.habit': 'Gewohnheit',
+  'extype.value': 'Wert',
+  'extype.style': 'Stil',
+  'extype.story': 'Geschichte',
+  'extype.correction': 'Korrektur',
+  'extype.knowledge': 'Wissen',
+  'gen.claude': 'Claude',
+  'gen.local': 'lokales Modell',
+  'gen.none': 'meine eigenen Worte',
+  'redact.iban': 'IBAN',
+  'redact.card': 'Kartennummern',
+  'redact.password': 'Passwörter',
+  'redact.tax_id': 'Steuer-IDs',
+  'redact.email': 'E-Mail-Adressen',
+  'redact.phone': 'Telefonnummern',
+  'redact.address': 'Adressen',
 }
 
 export type Key = keyof typeof en
@@ -1988,7 +2041,10 @@ const dicts: Record<Lang, Partial<Dict>> = { en, de }
 
 export function translate(lang: Lang, key: Key, vars?: Record<string, string | number>): string {
   let s = dicts[lang]?.[key] ?? en[key] ?? key
-  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v))
+  // Numbers follow the UI language (1,000 in English, 1.000 in German).
+  if (vars)
+    for (const [k, v] of Object.entries(vars))
+      s = s.replace(`{${k}}`, typeof v === 'number' ? v.toLocaleString(lang) : String(v))
   return s
 }
 

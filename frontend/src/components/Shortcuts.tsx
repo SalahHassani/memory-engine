@@ -14,6 +14,11 @@ const GO: Record<string, string> = {
   p: 'import',
   t: 'twin',
   w: 'growth',
+  e: 'health',
+  n: 'people',
+  c: 'opinions',
+  r: 'practice',
+  y: 'lifestory',
   v: 'vault',
   s: 'settings',
 }

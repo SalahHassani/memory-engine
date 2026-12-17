@@ -5,6 +5,8 @@ import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
 import { answer, question, TOPICS, TYPES, type Example, type Stats } from '../lib/dataset'
 import { Versions } from './DatasetVersions'
+import { EmptyState, ErrorNote, UndoBar } from '../components/ui'
+import { useUndo } from '../components/ui/useUndo'
 
 const pct = (q: number) => `${Math.round(q * 100)}%`
 const isTyping = (el: EventTarget | null) =>
@@ -88,7 +90,7 @@ export function StatsBar({ s }: { s: Stats }) {
       </div>
       <div className="grid sm:grid-cols-2 gap-3">
         <Meter
-          label={t('dataset.progress', { n: s.approved.toLocaleString(), total: s.milestone.toLocaleString() })}
+          label={t('dataset.progress', { n: s.approved, total: s.milestone })}
           value={s.approved}
           max={s.milestone}
         />
@@ -144,10 +146,10 @@ function Chips({ e }: { e: Example }) {
       <span className="chip" title={t('dataset.quality')}>
         {t('dataset.quality')} {pct(e.quality)}
       </span>
-      <span className="chip">{e.type}</span>
-      <span className="chip">{e.topic.replace('_', ' ')}</span>
+      <span className="chip">{t(`extype.${e.type}` as Key)}</span>
+      <span className="chip">{t(`area.${e.topic}` as Key)}</span>
       <span className="chip">{e.language}</span>
-      <span className="chip">{e.generator}</span>
+      <span className="chip">{t(`gen.${e.generator}` as Key)}</span>
       {e.edited && <span className="chip">✎ {t('dataset.edited')}</span>}
       {e.origin_quality && <span className="chip">{t(`origin.${e.origin_quality}` as Key)}</span>}
       {!!e.gold && <span className="chip">⭐ {t('dataset.gold')}</span>}
@@ -270,8 +272,17 @@ export function Review({ onChange }: { onChange: () => void }) {
   if (!queue) return <p className="muted">{t('common.loading')}</p>
   if (!card)
     return (
-      <div className="card text-center space-y-2">
-        <p>{t('dataset.empty')}</p>
+      <div className="space-y-2 text-center">
+        <EmptyState
+          icon="✅"
+          title={t('dataset.emptyTitle')}
+          hint={t('dataset.empty')}
+          action={
+            <a className="btn" href="#/practice">
+              {t('today.sug.practice')}
+            </a>
+          }
+        />
         {last && (
           <button className="btn" onClick={undo}>
             ↶ {t('dataset.undo')}
@@ -302,8 +313,8 @@ export function Review({ onChange }: { onChange: () => void }) {
         {card.batch && (
           <p className="text-xs muted">
             {t('dataset.batchOf', {
-              area: card.topic.replace('_', ' '),
-              type: card.type,
+              area: t(`area.${card.topic}` as Key),
+              type: t(`extype.${card.type}` as Key),
               n: (queue ?? []).filter((x) => x.batch === card.batch).length,
             })}
           </p>
@@ -423,6 +434,9 @@ function Browse({ onChange }: { onChange: () => void }) {
     day_to: '',
   })
   const [page, setPage] = useState<{ total: number; examples: Example[] } | null>(null)
+  const [error, setError] = useState('')
+  const [hidden, setHidden] = useState<Set<number>>(new Set())
+  const { items: undoItems, schedule, undo } = useUndo()
 
   const load = useCallback(async () => {
     const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v !== '')).toString()
@@ -440,7 +454,7 @@ function Browse({ onChange }: { onChange: () => void }) {
         <option value="">{t('dataset.all')}</option>
         {opts.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {k === 'type' ? t(`extype.${o}` as Key) : k === 'topic' ? t(`area.${o}` as Key) : o}
           </option>
         ))}
       </select>
@@ -449,17 +463,27 @@ function Browse({ onChange }: { onChange: () => void }) {
   async function act(e: Example, kind: 'approve' | 'reject' | 'reset') {
     try {
       await api.post(`/api/dataset/examples/${e.id}/${kind}`)
+      setError('')
     } catch (err) {
-      window.alert((err as Error).message)
+      setError((err as Error).message)
     }
     load()
     onChange()
   }
-  async function remove(e: Example) {
-    if (!window.confirm(t('dataset.confirmDelete'))) return
-    await api.del(`/api/dataset/examples/${e.id}`)
-    load()
-    onChange()
+  function remove(e: Example) {
+    const show = (on: boolean) =>
+      setHidden((h) => {
+        const n = new Set(h)
+        if (on) n.delete(e.id)
+        else n.add(e.id)
+        return n
+      })
+    show(false)
+    schedule(
+      t('dataset.deleted'),
+      () => api.del(`/api/dataset/examples/${e.id}`).then(onChange),
+      () => show(true),
+    )
   }
 
   return (
@@ -507,42 +531,47 @@ function Browse({ onChange }: { onChange: () => void }) {
         <p className="muted">{t('common.loading')}</p>
       ) : (
         <>
+          <ErrorNote error={error} />
           <p className="text-sm muted">{t('dataset.found', { n: page.total })}</p>
+          {page.total === 0 && <EmptyState icon="🔎" title={t('dataset.noMatch')} hint={t('journal.noMatchHint')} />}
           <ul className="space-y-2">
-            {page.examples.map((e) => (
-              <li key={e.id} className="card space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="chip">{t(`dataset.status.${e.status}` as Key)}</span>
-                  <Chips e={e} />
-                </div>
-                <p className="font-medium">{question(e)}</p>
-                <p className="whitespace-pre-wrap text-sm">{answer(e)}</p>
-                {e.reject_reason && <p className="text-xs muted">{e.reject_reason}</p>}
-                <div className="flex flex-wrap gap-2 text-sm">
-                  {e.status !== 'approved' && (
-                    <button className="btn" onClick={() => act(e, 'approve')}>
-                      {t('dataset.approve')}
+            {page.examples
+              .filter((e) => !hidden.has(e.id))
+              .map((e) => (
+                <li key={e.id} className="card space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="chip">{t(`dataset.status.${e.status}` as Key)}</span>
+                    <Chips e={e} />
+                  </div>
+                  <p className="font-medium">{question(e)}</p>
+                  <p className="whitespace-pre-wrap text-sm">{answer(e)}</p>
+                  {e.reject_reason && <p className="text-xs muted">{e.reject_reason}</p>}
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    {e.status !== 'approved' && (
+                      <button className="btn" onClick={() => act(e, 'approve')}>
+                        {t('dataset.approve')}
+                      </button>
+                    )}
+                    {e.status !== 'rejected' && (
+                      <button className="btn" onClick={() => act(e, 'reject')}>
+                        {t('dataset.reject')}
+                      </button>
+                    )}
+                    {e.status !== 'pending' && (
+                      <button className="btn" onClick={() => act(e, 'reset')}>
+                        {t('dataset.backToPending')}
+                      </button>
+                    )}
+                    <button className="btn" onClick={() => remove(e)}>
+                      {t('dataset.delete')}
                     </button>
-                  )}
-                  {e.status !== 'rejected' && (
-                    <button className="btn" onClick={() => act(e, 'reject')}>
-                      {t('dataset.reject')}
-                    </button>
-                  )}
-                  {e.status !== 'pending' && (
-                    <button className="btn" onClick={() => act(e, 'reset')}>
-                      {t('dataset.backToPending')}
-                    </button>
-                  )}
-                  <button className="btn" onClick={() => remove(e)}>
-                    {t('dataset.delete')}
-                  </button>
-                </div>
-              </li>
-            ))}
+                  </div>
+                </li>
+              ))}
           </ul>
         </>
       )}
+      <UndoBar items={undoItems} undo={undo} />
     </section>
   )
 }

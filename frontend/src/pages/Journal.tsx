@@ -372,7 +372,7 @@ export function Journal() {
               <option value="">{t('journal.all')}</option>
               {TOPICS.filter((x) => x !== 'other').map((x) => (
                 <option key={x} value={x}>
-                  {x.replace('_', ' ')}
+                  {t(`area.${x}` as Key)}
                 </option>
               ))}
             </select>
