@@ -147,3 +147,12 @@ test('timeline shows a new entry and the weekly numbers count it', async ({ page
   await page.getByRole('button', { name: 'Entry', pressed: true }).click()
   await expect(page.getByText('Alex Beispiel tried the new climbing gym')).toHaveCount(0)
 })
+
+test('Settings → Files & capture shows Organize files, accessible', async ({ page }) => {
+  await unlock(page)
+  await page.goto('/#/settings/files')
+  await expect(page.getByRole('heading', { name: 'Organize files' })).toBeVisible()
+  await expect(page.getByText('Nothing to tidy right now.')).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+})

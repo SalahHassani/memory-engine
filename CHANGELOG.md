@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 6 step 6)
+- File organizer (Settings → Files & capture → Organize files): rule-based suggestions to move
+  documents by type ("Move 12 × payslip to Finance/Payslips/2026") and to rename unclear names
+  ("scan_001.pdf" → "2026-03 Lohnabrechnung.pdf"). Grouped preview, pick per group or per file,
+  confirm, then "Undo" in the toast or "Undo last organize" later.
+- Safety: never deletes, never overwrites (no-replace move; a free name like "(2)" if taken),
+  never touches secret files or folders that hold them or excluded places, stays inside the
+  same watched folder, applies only server-made suggestions (ids, not paths), skips files that
+  changed since indexing. No AI involved. Migration 29 adds the undo log.
+
 ### Added (Phase 6 step 5)
 - Timeline page (About me → Timeline): entries, files, key dates (documents and calendar) and
   guard alerts on one line, grouped by day, upcoming days marked, with type filters and
