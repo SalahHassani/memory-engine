@@ -46,3 +46,15 @@ export function keyToAnswer(card: Pick<OpinionCard, 'kind'>, key: string): CardA
   if (card.kind === 'statement') return key === 'ArrowRight' ? 'agree' : key === 'ArrowLeft' ? 'disagree' : null
   return key === 'ArrowLeft' ? 'a' : key === 'ArrowRight' ? 'b' : null
 }
+
+export type PracticeItem = {
+  id: number
+  scenario_id: number
+  channel: 'email' | 'whatsapp' | 'linkedin' | 'sms' | 'letter'
+  channel_label: string
+  sender: string
+  message: string
+  status: 'open' | 'answered' | 'skipped'
+  reply: string | null
+}
+export type PracticeToday = { day: string; items: PracticeItem[]; stats: { answered: number; words: number } }

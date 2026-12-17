@@ -553,8 +553,32 @@ MIGRATIONS: list[str] = [
         items_json TEXT NOT NULL
     );
     """,
+    # 20: Phase 4 step 8 - Writing Practice: realistic messages I answer myself (spec 3.3).
+    """
+    CREATE TABLE practice_scenarios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        key TEXT NOT NULL UNIQUE,
+        language TEXT NOT NULL DEFAULT 'en',
+        channel TEXT NOT NULL CHECK (channel IN ('email','whatsapp','linkedin','sms','letter')),
+        sender TEXT NOT NULL,
+        message TEXT NOT NULL,
+        area TEXT NOT NULL DEFAULT 'daily_life',
+        origin TEXT NOT NULL DEFAULT 'bank' CHECK (origin IN ('bank','local')),
+        created_at TEXT NOT NULL
+    );
+    CREATE TABLE practice_answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        scenario_id INTEGER NOT NULL REFERENCES practice_scenarios(id) ON DELETE CASCADE,
+        day TEXT NOT NULL,
+        prompt TEXT NOT NULL,
+        reply TEXT,
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','answered','skipped')),
+        example_id INTEGER REFERENCES training_examples(id) ON DELETE SET NULL,
+        answered_at TEXT
+    );
+    CREATE INDEX idx_practice_day ON practice_answers(day, id);
+    """,
 ]
-
 
 FK_OFF = "-- fk-off"  # first line of a migration that rebuilds a table others point to
 

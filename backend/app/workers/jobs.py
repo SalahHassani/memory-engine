@@ -121,7 +121,15 @@ def opinion_cards(s, payload: dict, ctx) -> dict:
     return generate_cards(s, str(payload.get("language") or "en"))
 
 
+def practice_scenarios(s, payload: dict, ctx) -> dict:
+    """New Writing Practice scenarios, written by the local model (Ollama only)."""
+    from app.collect.practice import generate_scenarios
+
+    return generate_scenarios(s, str(payload.get("language") or "en"))
+
+
 def register_all(queue) -> None:
+    queue.register("practice_scenarios", practice_scenarios)
     queue.register("opinion_cards", opinion_cards)
     queue.register("split_walk", split_walk)
     queue.register("describe_photo", describe_photo)

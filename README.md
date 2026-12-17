@@ -155,6 +155,10 @@ open it). After you unlock, they become entries and the app says "3 new captures
   you can edit; every change is a new version). A one-sentence "why" also becomes an
   example in your own words for review; no generator model is involved. When the cards
   run low, the local model writes new ones for your weakest areas (never Claude).
+* **Writing Practice:** Practice shows 3 everyday messages a day (a landlord's email, a
+  friend's WhatsApp, a recruiter on LinkedIn…), adapted to your job and city once the twin
+  knows them. You write the reply yourself; each reply becomes a gold "style" example in
+  your own words, with no AI involved.
 
 ## Future Me (Phase 3)
 
