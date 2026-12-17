@@ -33,6 +33,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "healthy_use": True,
     "healthy_use_daily_messages": 40,
     "decision_followup_days": [30, 182],
+    # Photo journaling (Phase 4): a small local vision model via Ollama describes photos.
+    "vision_model": "qwen3-vl:4b",
+    "photo_keep_location": False,  # GPS from photos is dropped unless this is on
     "tts_engine": "piper",  # local Piper voices; "browser" = the browser's local voices only  # the twin checks back on a decision after these days
 }
 
@@ -146,16 +149,38 @@ class Store:
         created_at: str | None = None,
         sensitivity: str = "normal",
         actor: str = "user",
+        meta: dict | None = None,
+        context: str | None = None,
     ) -> dict:
         eid = self.x(
-            "INSERT INTO entries (created_at, kind, text, media_id, status, sensitivity) VALUES (?,?,?,?,?,?)",
-            (created_at or now_iso(), kind, text, media_id, status, sensitivity),
+            "INSERT INTO entries (created_at, kind, text, media_id, status, sensitivity, meta, context) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (
+                created_at or now_iso(),
+                kind,
+                text,
+                media_id,
+                status,
+                sensitivity,
+                json.dumps(meta, ensure_ascii=False) if meta else None,
+                context,
+            ),
         )
         self.audit("entry.add", f"entry:{eid}", {"kind": kind}, actor=actor)
         return self._must(self.get_entry(eid))
 
+    @staticmethod
+    def _entry(r: dict | None) -> dict | None:
+        if r is not None and "meta" in r:
+            r["meta"] = json.loads(r["meta"]) if r["meta"] else None
+        return r
+
     def get_entry(self, eid: int) -> dict | None:
-        return self.one("SELECT * FROM entries WHERE id=?", (eid,))
+        return self._entry(self.one("SELECT * FROM entries WHERE id=?", (eid,)))
+
+    def set_entry_meta(self, eid: int, meta: dict, actor: str = "system") -> None:
+        self.x("UPDATE entries SET meta=? WHERE id=?", (json.dumps(meta, ensure_ascii=False), eid))
+        self.audit("entry.meta", f"entry:{eid}", sorted(meta), actor=actor)
 
     def list_entries(
         self, day_from: str | None = None, day_to: str | None = None, limit: int = 200, imported: bool = False
@@ -171,7 +196,7 @@ class Store:
             params.append(day_to)
         sql += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit)
-        return self.q(sql, params)
+        return [self._entry(r) for r in self.q(sql, params)]  # type: ignore[misc]
 
     def update_entry(self, eid: int, actor: str = "user", **fields) -> dict | None:
         allowed = {"text", "mood", "status", "sensitivity"}

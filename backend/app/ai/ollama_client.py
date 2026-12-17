@@ -86,6 +86,7 @@ class OllamaClient:
         temperature: float = 0.7,
         restore: bool = True,
         timeout: float = 600.0,
+        images: list[bytes] | None = None,
         **_ignored: Any,
     ) -> AIResult:
         """Same contract as AIClient.complete. The redaction filter still runs, so the
@@ -94,7 +95,15 @@ class OllamaClient:
         settings = self.store.get_settings()
         redactor = Redactor(allowed=frozenset(settings.get("redaction_allowed", [])))
         red_system = redactor.redact(f"{system_prefix}\n\n{system}" if system_prefix else system)
-        red_messages = [{"role": m["role"], "content": redactor.redact(m["content"])} for m in messages]
+        red_messages: list[dict[str, Any]] = [
+            {"role": m["role"], "content": redactor.redact(m["content"])} for m in messages
+        ]
+        logged_messages = [dict(m) for m in red_messages]
+        if images:  # vision: pictures go only to this local Ollama, never anywhere else
+            import base64
+
+            red_messages[-1]["images"] = [base64.b64encode(b).decode() for b in images]
+            logged_messages[-1]["images"] = [f"[photo, {len(b):,} bytes, sent to local Ollama only]" for b in images]
         body: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "system", "content": red_system}, *red_messages],
@@ -109,7 +118,7 @@ class OllamaClient:
             timestamp=now_iso(),
             task=task,
             model=f"ollama:{model}",
-            redacted_payload=json.dumps({"system": red_system, "messages": red_messages}, ensure_ascii=False),
+            redacted_payload=json.dumps({"system": red_system, "messages": logged_messages}, ensure_ascii=False),
             status="sending",
             redaction_counts=json.dumps(redactor.counts),
         )

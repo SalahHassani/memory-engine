@@ -91,7 +91,15 @@ def inbox(s, payload: dict, ctx) -> dict:
     return drain(s)
 
 
+def describe_photo(s, payload: dict, ctx) -> dict:
+    """Local vision model (Ollama only) describes a photo entry and asks one question."""
+    from app.capture.photo import describe
+
+    return describe(s, int(payload["entry_id"]))
+
+
 def register_all(queue) -> None:
+    queue.register("describe_photo", describe_photo)
     queue.register("inbox", inbox)
     queue.register("twin_test", twin_test)
     queue.register("import", import_writing)

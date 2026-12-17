@@ -9,6 +9,12 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 5)
+- Photo journaling: a photo + caption becomes a `photo` entry. The photo is re-encoded from its pixels (turned upright first), so all EXIF/XMP metadata is gone; GPS is kept only if you allow it, and only in the entry. A local vision model via Ollama (default `qwen3-vl:4b`) describes it and asks one question; your answer is added to the entry in your own words. Works from the Journal, the hotkey window, `me photo` and the phone folder.
+- Link/quote save: a link and/or quote + what you think → `link` entry (the quote is kept as context). Nothing is fetched.
+- Entries gain the Phase 4 kinds (photo, talk_walk, link, life_story, opinion, practice, daily_question) and a `meta` column (migration 17, a safe table rebuild with foreign keys off).
+- New dependencies: `pillow`, `pillow-heif` (HEIC photos from iPhones).
+
 ### Added (Phase 4 step 4)
 - Phone inbox via Syncthing: files in `~/.memory-engine/inbox/phone/` (voice memos, `.txt`/`.md` notes, photos) are sealed into the encrypted inbox every few seconds, also while locked, then deleted. Syncthing temp files, hidden files and files still being written are ignored.
 - Settings → "Capture from your phone": step-by-step Syncthing / Möbius Sync guide, the folder to share, and a warning when files wait there for more than 24 hours (also shown under the header).

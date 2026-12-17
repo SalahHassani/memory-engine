@@ -416,21 +416,73 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_inbox_status ON inbox(status, received_at);
     """,
+    # 17: Phase 4 step 5 - entries gain the Phase 4 kinds (spec 9) and a `meta` JSON column
+    # (photo description + question, link). The kind CHECK needs a table rebuild; foreign
+    # keys are switched off for it (see FK_OFF) so dependent rows are not touched.
+    """
+    -- fk-off
+    CREATE TABLE entries_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        created_at TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('text','voice','checkin','reflection','photo','talk_walk','link',
+            'life_story','opinion','practice','daily_question')),
+        text TEXT NOT NULL DEFAULT '',
+        mood TEXT,
+        media_id TEXT REFERENCES media(id) ON DELETE SET NULL,
+        status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('pending_transcription','new','processed','failed')),
+        sensitivity TEXT NOT NULL DEFAULT 'normal' CHECK (sensitivity IN ('normal','private','secret')),
+        examples_generated_at TEXT,
+        import_id INTEGER REFERENCES import_jobs(id) ON DELETE SET NULL,
+        context TEXT,
+        meta TEXT
+    );
+    INSERT INTO entries_new (id, created_at, kind, text, mood, media_id, status, sensitivity,
+        examples_generated_at, import_id, context)
+        SELECT id, created_at, kind, text, mood, media_id, status, sensitivity, examples_generated_at, import_id, context
+        FROM entries;
+    DROP TABLE entries;
+    ALTER TABLE entries_new RENAME TO entries;
+    CREATE INDEX idx_entries_created ON entries(created_at);
+    CREATE INDEX idx_entries_import ON entries(import_id);
+    CREATE INDEX idx_entries_kind ON entries(kind, created_at);
+    CREATE TRIGGER fts_entry_ai AFTER INSERT ON entries BEGIN
+        INSERT INTO search_fts (rowid, body) VALUES (new.id*4+1, new.text);
+    END;
+    CREATE TRIGGER fts_entry_au AFTER UPDATE OF text ON entries BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+1;
+        INSERT INTO search_fts (rowid, body) VALUES (new.id*4+1, new.text);
+    END;
+    CREATE TRIGGER fts_entry_ad AFTER DELETE ON entries BEGIN
+        DELETE FROM search_fts WHERE rowid = old.id*4+1;
+    END;
+    """,
 ]
+
+
+FK_OFF = "-- fk-off"  # first line of a migration that rebuilds a table others point to
 
 
 def migrate(conn) -> int:
     current = conn.execute("PRAGMA user_version").fetchone()[0]
     for idx, sql in enumerate(MIGRATIONS[current:], start=current + 1):
+        fk_off = sql.lstrip().startswith(FK_OFF)
+        if fk_off:  # SQLite's table-rebuild recipe: only possible outside a transaction
+            fk_was = conn.execute("PRAGMA foreign_keys").fetchone()[0]
+            conn.execute("PRAGMA foreign_keys = OFF")
         conn.execute("BEGIN")
         try:
             for stmt in _split(sql):
                 conn.execute(stmt)
+            if fk_off and conn.execute("PRAGMA foreign_key_check").fetchall():
+                raise RuntimeError(f"migration {idx} broke a foreign key")
             conn.execute(f"PRAGMA user_version = {idx}")
             conn.execute("COMMIT")
         except Exception:
             conn.execute("ROLLBACK")
             raise
+        finally:
+            if fk_off:
+                conn.execute(f"PRAGMA foreign_keys = {int(fk_was)}")
     return conn.execute("PRAGMA user_version").fetchone()[0]
 
 

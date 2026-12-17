@@ -63,6 +63,11 @@ directly.
   plain until the app seals them (every 5 s, also while locked, needing only the public
   key) and then overwritten and deleted. Files it can't take stay, and the app warns after
   24 h. Nothing is deleted before the sealed copy is on disk.
+- **Photos (Phase 4):** every photo is decoded and re-encoded from pixels before it is
+  stored, so no EXIF/XMP/IPTC metadata survives (tested). Location is kept only with the
+  setting on, and only as coordinates in the encrypted entry. Photos go only to the local
+  Ollama vision model; the "what was sent" log shows a placeholder, not the image. Links
+  are stored as text and never fetched. Pictures larger than 60 megapixels are refused.
 - **Hotkey window (Phase 4):** opens `http://127.0.0.1:<port>/capture` only; the page uses
   the write-only capture endpoint and can't read anything. Photo file names are replaced
   by "photo" before upload.
