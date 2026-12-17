@@ -5,7 +5,10 @@ import type { Key } from '../lib/i18n'
 import { DailyQuestion } from './DailyQuestion'
 
 type Suggestion = { kind: 'review' | 'cards' | 'practice' | 'life_story'; n?: number }
-type Today = { day: string; captures: number; streak: number; suggestion: Suggestion | null }
+type Today = { day: string; captures: number; streak: number; suggestion: Suggestion | null; approved?: number }
+
+const MILESTONES = [100, 300, 1000]
+const SEEN = 'me.dataMilestone' // last celebrated count; a UI hint only, nothing private
 
 const TARGET: Record<Suggestion['kind'], string> = {
   review: 'dataset',
@@ -24,10 +27,21 @@ export function TodayPanel() {
   const { t } = useApp()
   const [d, setD] = useState<Today | null>(null)
 
+  const [party, setParty] = useState<number | null>(null)
   const load = () =>
     api
       .get<Today>('/api/daily/today-panel')
-      .then(setD)
+      .then((r) => {
+        setD(r)
+        // Celebrate a data milestone once (100 / 300 trial / 1,000 recommended approved examples).
+        const seen = Number(localStorage.getItem(SEEN) ?? 0)
+        const hit = MILESTONES.filter((m) => (r.approved ?? 0) >= m && m > seen).pop()
+        if (hit) {
+          localStorage.setItem(SEEN, String(hit))
+          setParty(hit)
+          window.dispatchEvent(new CustomEvent('me:milestone', { detail: hit }))
+        }
+      })
       .catch(() => {})
   useEffect(() => {
     load()
@@ -51,7 +65,20 @@ export function TodayPanel() {
           </>
         )}
       </div>
-      <DailyQuestion onAnswered={load} />
+      {party && (
+        <p className="card text-center" role="status">
+          🎉 {t(`today.milestone.${party}` as Key)}{' '}
+          <a className="underline" href="#/health">
+            {t('nav.health')}
+          </a>
+        </p>
+      )}
+      <DailyQuestion
+        onAnswered={() => {
+          window.dispatchEvent(new CustomEvent('me:captured'))
+          load()
+        }}
+      />
     </section>
   )
 }

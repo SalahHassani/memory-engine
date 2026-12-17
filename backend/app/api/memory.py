@@ -131,3 +131,37 @@ def put_style(body: StyleIn, s=Depends(require_session)):
     cur.update(body.model_dump())
     s.store.save_style(cur, edited_by_user=True)
     return s.store.latest_style()
+
+
+class FactMergeIn(BaseModel):
+    keep_id: int
+    remove_id: int
+
+
+class FactUnmergeIn(FactMergeIn):
+    keep_status: Literal["suggested", "confirmed"]
+    remove_status: Literal["suggested", "confirmed"]
+
+
+@router.get("/facts-duplicates")
+def fact_duplicates(s=Depends(require_session)):
+    from app.memory import fact_merge
+
+    return {"pairs": fact_merge.duplicates(s.store)}
+
+
+@router.post("/facts-merge")
+def facts_merge(body: FactMergeIn, s=Depends(require_session)):
+    from app.memory import fact_merge
+
+    try:
+        return fact_merge.merge(s.store, body.keep_id, body.remove_id)
+    except LookupError as exc:
+        raise HTTPException(404) from exc
+
+
+@router.post("/facts-merge/undo")
+def facts_unmerge(body: FactUnmergeIn, s=Depends(require_session)):
+    from app.memory import fact_merge
+
+    return fact_merge.undo(s.store, body.keep_id, body.remove_id, body.keep_status, body.remove_status)

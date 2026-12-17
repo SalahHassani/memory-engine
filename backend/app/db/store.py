@@ -184,18 +184,42 @@ class Store:
         self.audit("entry.meta", f"entry:{eid}", sorted(meta), actor=actor)
 
     def list_entries(
-        self, day_from: str | None = None, day_to: str | None = None, limit: int = 200, imported: bool = False
+        self,
+        day_from: str | None = None,
+        day_to: str | None = None,
+        limit: int = 200,
+        imported: bool = False,
+        *,
+        kinds: tuple[str, ...] = (),
+        tag: tuple[str, str] | None = None,
+        mood: str | None = None,
+        before_id: int | None = None,
     ) -> list[dict]:
         # Imported writing (WhatsApp, notes, ...) feeds the dataset, not the Journal.
         sql = "SELECT * FROM entries WHERE " + ("import_id IS NOT NULL" if imported else "import_id IS NULL")
         params: list[Any] = []
+        if kinds:
+            sql += f" AND kind IN ({','.join('?' * len(kinds))})"
+            params += list(kinds)
+        if tag:
+            sql += (" AND id IN (SELECT entry_id FROM entry_tags WHERE kind=? AND lower(value)=lower(?) "
+                    "AND status != 'dismissed')")  # fmt: skip
+            params += list(tag)
+        if mood:
+            sql += " AND lower(mood)=lower(?)"
+            params.append(mood)
+        if before_id:
+            # Page back from an entry (ties on the second are broken by id).
+            sql += (" AND (created_at < (SELECT created_at FROM entries WHERE id=?) OR (created_at = "
+                    "(SELECT created_at FROM entries WHERE id=?) AND id < ?))")  # fmt: skip
+            params += [before_id, before_id, before_id]
         if day_from:
             sql += " AND date(created_at, 'localtime') >= ?"
             params.append(day_from)
         if day_to:
             sql += " AND date(created_at, 'localtime') <= ?"
             params.append(day_to)
-        sql += " ORDER BY created_at DESC LIMIT ?"
+        sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
         params.append(limit)
         return [self._entry(r) for r in self.q(sql, params)]  # type: ignore[misc]
 

@@ -9,6 +9,16 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Changed (Phase 4 step 14, UX audit group A: Unlock, Home, Journal, Memory, Goals)
+- Navigation grouped into Capture / About me / Dataset menus (17 pages), with a menu button below 768 px; works from 360 px.
+- Dark/light mode follows the system and can be overridden (header button, kept as a UI preference).
+- Small design system in `components/ui/` (Button, EmptyState, ErrorNote, UndoBar + `useUndo`). Deleting an entry, a fact or a goal now waits a few seconds with Undo instead of a confirm dialog.
+- Journal: filters for source, topic, person (role) and mood, a calendar view with entries per day, "On this day" from earlier years, and paging ("Show older entries", `before_id`). New endpoints `/api/entries-calendar`, `/api/entries-on-this-day`.
+- Memory: tabs for Facts, a month-by-month fact Timeline and the People map; duplicate facts ("Leipzig" / "Leipzig, Germany") are offered for merge with undo (`/api/facts-duplicates`, `/api/facts-merge`, `/api/facts-merge/undo`). Style card and field labels translated.
+- Home: the avatar says "Got it." when something is captured and celebrates 100 / 300 / 1,000 approved examples; its screen-reader label is translated.
+- The in-app daily reminder adds which 2-minute activity helps the weakest life area (it names only the activity, never the area or anything written).
+- Friendly empty states for Journal, Memory and Goals.
+
 ### Added (Phase 4 step 13)
 - Onboarding: a 3-minute first session after setup (name, avatar look, language, first voice note or typed note, 5 opinion cards, first Daily Question), every step skippable, ending with "Your twin learned N things about you." (N is what was actually saved). Existing installs with entries skip it (`onboarding_done` setting).
 - Home "Today" panel (`/api/daily/today-panel`): today's capture count, streak, one suggested 2-minute activity (practice, review, opinion cards or a Life Story question), with the Daily Question below.

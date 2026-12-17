@@ -10,6 +10,7 @@ import {
   type Settings,
 } from '../lib/api'
 import { useApp } from '../lib/app'
+import type { Key } from '../lib/i18n'
 import { Recorder } from '../lib/recorder'
 import { speak, stopSpeaking, ttsSupported, type Viseme } from '../lib/tts'
 import { Avatar } from '../components/Avatar/Avatar'
@@ -55,6 +56,24 @@ export function Home() {
   const [error, setError] = useState('')
   const [maturity, setMaturity] = useState(0)
   const [milestone, setMilestone] = useState<number | null>(null)
+  const [gotIt, setGotIt] = useState(false)
+
+  // The avatar reacts when something is captured ("Got it.") and is proud at data milestones.
+  useEffect(() => {
+    let timer = 0
+    const flash = () => {
+      setGotIt(true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setGotIt(false), 2500)
+    }
+    window.addEventListener('me:captured', flash)
+    window.addEventListener('me:milestone', flash)
+    return () => {
+      window.removeEventListener('me:captured', flash)
+      window.removeEventListener('me:milestone', flash)
+      window.clearTimeout(timer)
+    }
+  }, [])
   const [source, setSource] = useState<MemoryRef | null>(null)
   const [correction, setCorrection] = useState<Correction | null>(null)
   const [corrected, setCorrected] = useState('')
@@ -300,7 +319,10 @@ export function Home() {
   const last = [...turns].reverse().find((x) => x.role === 'assistant')
   const placeholder =
     mode === 'me_now' ? t('meNow.placeholder') : mode === 'future_me' ? t('future.placeholder') : t('home.placeholder')
-  const state = resolveState(activity, mood, { typing: !!input.trim(), hour: new Date().getHours() })
+  const state =
+    gotIt && activity === 'idle'
+      ? 'happy'
+      : resolveState(activity, mood, { typing: !!input.trim(), hour: new Date().getHours() })
 
   if (mode === 'two_futures') {
     return (
@@ -354,7 +376,16 @@ export function Home() {
         milestone={milestone}
         name={avatar?.name}
         future={mode === 'future_me' ? years : 0}
+        label={
+          t('avatar.label', { name: avatar?.name ?? 'Doppel', state: t(`avatar.state.${state}` as Key) }) +
+          (mode === 'future_me' ? t('avatar.future', { n: years }) : '')
+        }
       />
+      {gotIt && (
+        <p className="chip" role="status">
+          ✓ {t('avatar.gotIt')}
+        </p>
+      )}
       {milestone !== null && (
         <p className="chip" role="status">
           🎉 {t('home.milestone', { n: milestone })}

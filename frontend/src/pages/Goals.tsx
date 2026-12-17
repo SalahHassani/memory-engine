@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
+import { EmptyState, UndoBar } from '../components/ui'
+import { useUndo } from '../components/ui/useUndo'
 import type { Key } from '../lib/i18n'
 import { TOPICS } from '../lib/dataset'
 import { GOAL_STATUSES, type Goal, type GoalStatus, type GoalSuggestion } from '../lib/goals'
@@ -17,6 +19,8 @@ export function Goals() {
   const [edit, setEdit] = useState<Draft>(EMPTY)
   const [error, setError] = useState('')
 
+  const [hidden, setHidden] = useState<Set<number>>(new Set())
+  const { items: undoItems, schedule, undo } = useUndo()
   const load = useCallback(async () => {
     const [g, s] = await Promise.all([
       api.get<{ goals: Goal[] }>('/api/goals'),
@@ -136,119 +140,132 @@ export function Goals() {
         </div>
       ))}
 
-      {goals.length === 0 && <p className="muted">{t('goals.empty')}</p>}
+      {goals.length === 0 && <EmptyState icon="🎯" title={t('goals.empty')} hint={t('goals.emptyHint')} />}
       <ul className="space-y-3">
-        {goals.map((g) => (
-          <li key={g.id} className={`card space-y-2 ${g.status !== 'active' ? 'opacity-75' : ''}`}>
-            {editing === g.id ? (
-              <form className="space-y-2" onSubmit={(e) => saveEdit(e, g.id)}>
-                {fields(edit, setEdit, `g${g.id}`)}
-                <div className="flex gap-2">
-                  <button className="btn btn-primary !py-1">{t('common.save')}</button>
-                  <button type="button" className="btn !py-1" onClick={() => setEditing(null)}>
-                    {t('common.cancel')}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <h3 className="text-lg font-semibold">{g.title}</h3>
-                  <span className="chip">{t(`area.${g.area}` as Key)}</span>
-                  {g.target_date && <span className="chip">🎯 {g.target_date}</span>}
-                  <label className="ml-auto text-sm">
-                    <span className="sr-only">{t('goals.status')}</span>
-                    <select
-                      className="input !w-auto !py-1"
-                      value={g.status}
-                      onChange={(e) => run(api.patch(`/api/goals/${g.id}`, { status: e.target.value as GoalStatus }))}
-                    >
-                      {GOAL_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {t(`goals.status.${st}` as Key)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                {g.why && <p className="whitespace-pre-wrap">“{g.why}”</p>}
-                {g.next_step && (
-                  <p className="text-sm">
-                    <strong>{t('goals.nextStep')}:</strong> {g.next_step}
+        {goals
+          .filter((g) => !hidden.has(g.id))
+          .map((g) => (
+            <li key={g.id} className={`card space-y-2 ${g.status !== 'active' ? 'opacity-75' : ''}`}>
+              {editing === g.id ? (
+                <form className="space-y-2" onSubmit={(e) => saveEdit(e, g.id)}>
+                  {fields(edit, setEdit, `g${g.id}`)}
+                  <div className="flex gap-2">
+                    <button className="btn btn-primary !py-1">{t('common.save')}</button>
+                    <button type="button" className="btn !py-1" onClick={() => setEditing(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <h3 className="text-lg font-semibold">{g.title}</h3>
+                    <span className="chip">{t(`area.${g.area}` as Key)}</span>
+                    {g.target_date && <span className="chip">🎯 {g.target_date}</span>}
+                    <label className="ml-auto text-sm">
+                      <span className="sr-only">{t('goals.status')}</span>
+                      <select
+                        className="input !w-auto !py-1"
+                        value={g.status}
+                        onChange={(e) => run(api.patch(`/api/goals/${g.id}`, { status: e.target.value as GoalStatus }))}
+                      >
+                        {GOAL_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {t(`goals.status.${st}` as Key)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {g.why && <p className="whitespace-pre-wrap">“{g.why}”</p>}
+                  {g.next_step && (
+                    <p className="text-sm">
+                      <strong>{t('goals.nextStep')}:</strong> {g.next_step}
+                    </p>
+                  )}
+                  <p className="text-sm muted">
+                    {t('goals.progress', { n: g.progress.linked_entries })}
+                    {g.progress.last_activity ? ` · ${t('goals.last', { date: g.progress.last_activity })}` : ''}
                   </p>
-                )}
-                <p className="text-sm muted">
-                  {t('goals.progress', { n: g.progress.linked_entries })}
-                  {g.progress.last_activity ? ` · ${t('goals.last', { date: g.progress.last_activity })}` : ''}
-                </p>
-                {g.links.length > 0 && (
-                  <details className="text-sm">
-                    <summary className="cursor-pointer">
-                      {t('goals.links', { n: g.links.length })}
-                      {g.progress.suggested_links > 0 && ` · ${t('goals.toCheck', { n: g.progress.suggested_links })}`}
-                    </summary>
-                    <ul className="mt-2 space-y-1">
-                      {g.links.map((l) => (
-                        <li key={l.entry_id} className="flex flex-wrap items-center gap-2">
-                          <span className="muted">{l.created_at.slice(0, 10)}</span>
-                          <span className="flex-1">{l.preview}</span>
-                          {l.status === 'suggested' ? (
-                            <>
-                              <span className="chip">{t('goals.suggested')}</span>
-                              <button
-                                className="underline"
-                                onClick={() =>
-                                  run(api.put(`/api/goals/${g.id}/links/${l.entry_id}`, { status: 'confirmed' }))
-                                }
-                              >
-                                {t('goals.confirmLink')}
-                              </button>
-                            </>
-                          ) : (
-                            <span className="chip">✓</span>
-                          )}
-                          <button
-                            className="underline"
-                            onClick={() =>
-                              run(api.put(`/api/goals/${g.id}/links/${l.entry_id}`, { status: 'unlinked' }))
-                            }
-                          >
-                            {t('goals.unlink')}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                <div className="flex gap-3 text-sm">
-                  <button
-                    className="underline"
-                    onClick={() => {
-                      setEditing(g.id)
-                      setEdit({
-                        title: g.title,
-                        why: g.why,
-                        area: g.area,
-                        target_date: g.target_date ?? '',
-                        next_step: g.next_step,
-                      })
-                    }}
-                  >
-                    {t('common.edit')}
-                  </button>
-                  <button
-                    className="underline text-red-700"
-                    onClick={() => {
-                      if (window.confirm(t('goals.deleteConfirm'))) run(api.del(`/api/goals/${g.id}`))
-                    }}
-                  >
-                    {t('common.delete')}
-                  </button>
-                </div>
-              </>
-            )}
-          </li>
-        ))}
+                  {g.links.length > 0 && (
+                    <details className="text-sm">
+                      <summary className="cursor-pointer">
+                        {t('goals.links', { n: g.links.length })}
+                        {g.progress.suggested_links > 0 &&
+                          ` · ${t('goals.toCheck', { n: g.progress.suggested_links })}`}
+                      </summary>
+                      <ul className="mt-2 space-y-1">
+                        {g.links.map((l) => (
+                          <li key={l.entry_id} className="flex flex-wrap items-center gap-2">
+                            <span className="muted">{l.created_at.slice(0, 10)}</span>
+                            <span className="flex-1">{l.preview}</span>
+                            {l.status === 'suggested' ? (
+                              <>
+                                <span className="chip">{t('goals.suggested')}</span>
+                                <button
+                                  className="underline"
+                                  onClick={() =>
+                                    run(api.put(`/api/goals/${g.id}/links/${l.entry_id}`, { status: 'confirmed' }))
+                                  }
+                                >
+                                  {t('goals.confirmLink')}
+                                </button>
+                              </>
+                            ) : (
+                              <span className="chip">✓</span>
+                            )}
+                            <button
+                              className="underline"
+                              onClick={() =>
+                                run(api.put(`/api/goals/${g.id}/links/${l.entry_id}`, { status: 'unlinked' }))
+                              }
+                            >
+                              {t('goals.unlink')}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  <div className="flex gap-3 text-sm">
+                    <button
+                      className="underline"
+                      onClick={() => {
+                        setEditing(g.id)
+                        setEdit({
+                          title: g.title,
+                          why: g.why,
+                          area: g.area,
+                          target_date: g.target_date ?? '',
+                          next_step: g.next_step,
+                        })
+                      }}
+                    >
+                      {t('common.edit')}
+                    </button>
+                    <button
+                      className="underline text-red-700"
+                      onClick={() => {
+                        setHidden((h) => new Set(h).add(g.id))
+                        schedule(
+                          t('goals.deleted'),
+                          () => api.del(`/api/goals/${g.id}`),
+                          () =>
+                            setHidden((h) => {
+                              const n = new Set(h)
+                              n.delete(g.id)
+                              return n
+                            }),
+                        )
+                      }}
+                    >
+                      {t('common.delete')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </li>
+          ))}
       </ul>
       <form className="card space-y-2" onSubmit={add} aria-labelledby="goal-new">
         <h2 id="goal-new" className="font-semibold">
@@ -259,6 +276,7 @@ export function Goals() {
           {t('goals.add')}
         </button>
       </form>
+      <UndoBar items={undoItems} undo={undo} />
     </section>
   )
 }
