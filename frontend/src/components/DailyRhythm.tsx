@@ -80,7 +80,7 @@ export function DailyRhythm({ now = new Date() }: { now?: Date }) {
         </label>
         <div className="flex gap-2">
           <button
-            className="btn btn-primary"
+            className="btn"
             disabled={!text.trim()}
             onClick={async () => {
               await api.post('/api/daily/checkin', { text })
@@ -114,7 +114,7 @@ export function DailyRhythm({ now = new Date() }: { now?: Date }) {
         ))}
         <div className="flex gap-2">
           <button
-            className="btn btn-primary"
+            className="btn"
             disabled={!answers.some((a) => a.trim())}
             onClick={async () => {
               const r = await api.post<{ summary: string }>('/api/daily/reflection', {

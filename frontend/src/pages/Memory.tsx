@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, type Fact } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
-import { EmptyState, UndoBar } from '../components/ui'
+import { EmptyState, Tabs, UndoBar } from '../components/ui'
 import { useUndo } from '../components/ui/useUndo'
 import { People } from './People'
 
@@ -180,6 +180,7 @@ export function Memory() {
           />
           <select
             className="input"
+            aria-label={t('journal.topic')}
             value={editing.topic}
             onChange={(e) => setEditing({ ...editing, topic: e.target.value })}
           >
@@ -191,6 +192,7 @@ export function Memory() {
           </select>
           <select
             className="input"
+            aria-label={t('journal.sensitivity')}
             value={editing.sensitivity}
             onChange={(e) => setEditing({ ...editing, sensitivity: e.target.value })}
           >
@@ -201,7 +203,7 @@ export function Memory() {
             ))}
           </select>
           <div className="flex gap-2">
-            <button className="btn btn-primary">{t('memory.save')}</button>
+            <button className="btn">{t('memory.save')}</button>
             <button type="button" className="btn" onClick={() => setEditing(null)}>
               {t('memory.cancel')}
             </button>
@@ -287,19 +289,12 @@ export function Memory() {
           {t('memory.showOld')}
         </label>
       </div>
-      <div className="flex gap-1" role="tablist" aria-label={t('memory.views')}>
-        {(['facts', 'timeline', 'people'] as const).map((v) => (
-          <button
-            key={v}
-            role="tab"
-            aria-selected={tab === v}
-            className={`btn text-sm ${tab === v ? 'btn-primary' : ''}`}
-            onClick={() => setTab(v)}
-          >
-            {t(`memory.tab.${v}` as Key)}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label={t('memory.views')}
+        value={tab}
+        onChange={setTab}
+        tabs={(['facts', 'timeline', 'people'] as const).map((v) => ({ value: v, label: t(`memory.tab.${v}` as Key) }))}
+      />
       {tab === 'people' && <People embedded />}
       {tab === 'timeline' && <FactTimeline facts={visible} />}
       {tab === 'facts' && facts.length === 0 && (
@@ -315,7 +310,7 @@ export function Memory() {
             <span className="muted text-sm">({dups[0].keep.relation.replace(/_/g, ' ')})</span>
           </p>
           <div className="flex gap-2">
-            <button className="btn btn-primary" onClick={() => mergePair(dups[0])}>
+            <button className="btn" onClick={() => mergePair(dups[0])}>
               {t('memory.merge')}
             </button>
             <button className="btn" onClick={() => setDups((d) => d.slice(1))}>
@@ -364,7 +359,12 @@ export function Memory() {
               onChange={(e) => setNf({ ...nf, object: e.target.value })}
               aria-label={t('memory.object')}
             />
-            <select className="input" value={nf.topic} onChange={(e) => setNf({ ...nf, topic: e.target.value })}>
+            <select
+              className="input"
+              aria-label={t('journal.topic')}
+              value={nf.topic}
+              onChange={(e) => setNf({ ...nf, topic: e.target.value })}
+            >
               {TOPICS.map((tp) => (
                 <option key={tp} value={tp}>
                   {t(`topic.${tp}` as Key)}
@@ -373,6 +373,7 @@ export function Memory() {
             </select>
             <select
               className="input"
+              aria-label={t('journal.sensitivity')}
               value={nf.sensitivity}
               onChange={(e) => setNf({ ...nf, sensitivity: e.target.value })}
             >

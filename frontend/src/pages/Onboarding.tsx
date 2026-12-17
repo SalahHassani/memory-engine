@@ -133,13 +133,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               <legend>{t('onb.language')}</legend>
               <div className="flex gap-2 mt-1">
                 {(['en', 'de'] as Lang[]).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    aria-pressed={lang === l}
-                    className={`btn ${lang === l ? 'btn-primary' : ''}`}
-                    onClick={() => setLang(l)}
-                  >
+                  <button key={l} type="button" aria-pressed={lang === l} className="btn" onClick={() => setLang(l)}>
                     {l === 'en' ? 'English' : 'Deutsch'}
                   </button>
                 ))}
@@ -164,7 +158,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                     key={s}
                     type="button"
                     aria-pressed={shape === s}
-                    className={`btn text-sm ${shape === s ? 'btn-primary' : ''}`}
+                    className="btn text-sm"
                     onClick={() => setShape(s)}
                   >
                     {t(`onb.shape.${s}`)}
@@ -185,11 +179,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             </h1>
             <p className="muted text-sm">{t('onb.voiceHint')}</p>
             {Recorder.supported() && (
-              <button
-                className={`btn ${recording ? 'btn-primary' : ''}`}
-                onClick={toggleRecord}
-                aria-pressed={recording}
-              >
+              <button className="btn" onClick={toggleRecord} aria-pressed={recording}>
                 {recording ? `⏹ ${t('onb.stop')}` : `🎙️ ${t('onb.record')}`}
               </button>
             )}

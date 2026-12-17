@@ -76,7 +76,7 @@ export function MeNowDraft({ messageId, draft, sounds }: { messageId: number; dr
             maxLength={20000}
           />
           <div className="flex gap-2">
-            <button className="btn btn-primary !py-1">{t('meNow.saveFix')}</button>
+            <button className="btn !py-1">{t('meNow.saveFix')}</button>
             <button type="button" className="btn !py-1" onClick={() => send('not_me')}>
               {t('meNow.no')}
             </button>

@@ -81,7 +81,7 @@ function Scenario({ item, onDone }: { item: PracticeItem; onDone: () => void }) 
   }
 
   return (
-    <section className={`card space-y-3 ${item.status !== 'open' ? 'opacity-70' : ''}`}>
+    <section className={`card space-y-3 ${item.status !== 'open' ? 'muted' : ''}`}>
       <p className="text-sm muted">
         {ICON[item.channel]} {item.channel_label} · {item.sender}
       </p>

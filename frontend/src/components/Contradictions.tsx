@@ -51,7 +51,7 @@ export function Contradictions() {
         onChange={(e) => setText(e.target.value)}
       />
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-primary" onClick={() => resolve('changed')}>
+        <button className="btn" onClick={() => resolve('changed')}>
           {t('cx.changed')}
         </button>
         <button className="btn" onClick={() => resolve('old_true')}>

@@ -11,6 +11,7 @@ export function Dialog({
   children,
   footer,
   initialFocus,
+  sheet = false,
 }: {
   open: boolean
   onClose: () => void
@@ -19,6 +20,8 @@ export function Dialog({
   footer?: ReactNode
   /** CSS selector inside the dialog to focus first (e.g. the safe choice). */
   initialFocus?: string
+  /** On phones: slide up from the bottom (navigation, long lists). */
+  sheet?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
@@ -40,7 +43,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={`dialog ${sheet ? 'dialog-sheet' : ''}`}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()

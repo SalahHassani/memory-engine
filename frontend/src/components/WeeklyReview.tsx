@@ -115,7 +115,7 @@ export function WeeklyReview() {
               onChange={(e) => setAnswer(e.target.value)}
             />
           </label>
-          <button className="btn btn-primary" onClick={save}>
+          <button className="btn" onClick={save}>
             {t('weekly.save')}
           </button>
         </div>

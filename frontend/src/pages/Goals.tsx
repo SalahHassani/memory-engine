@@ -127,10 +127,7 @@ export function Goals() {
         <div key={s.fact_id} className="card space-y-2" role="group" aria-label={t('goals.suggestion')}>
           <p>{t('goals.suggest', { title: s.title, n: s.mentions })}</p>
           <div className="flex gap-2">
-            <button
-              className="btn btn-primary !py-1"
-              onClick={() => run(api.post(`/api/goals/suggestions/${s.fact_id}/accept`))}
-            >
+            <button className="btn !py-1" onClick={() => run(api.post(`/api/goals/suggestions/${s.fact_id}/accept`))}>
               {t('goals.makeGoal')}
             </button>
             <button className="btn !py-1" onClick={() => run(api.post(`/api/goals/suggestions/${s.fact_id}/dismiss`))}>
@@ -150,7 +147,7 @@ export function Goals() {
                 <form className="space-y-2" onSubmit={(e) => saveEdit(e, g.id)}>
                   {fields(edit, setEdit, `g${g.id}`)}
                   <div className="flex gap-2">
-                    <button className="btn btn-primary !py-1">{t('common.save')}</button>
+                    <button className="btn !py-1">{t('common.save')}</button>
                     <button type="button" className="btn !py-1" onClick={() => setEditing(null)}>
                       {t('common.cancel')}
                     </button>

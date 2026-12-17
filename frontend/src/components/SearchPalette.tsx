@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
+import { OPEN_SEARCH } from '../lib/events'
 
 type Hit = {
   id: string | number
@@ -48,8 +49,16 @@ export function SearchPalette() {
         setOpen((o) => !o)
       }
     }
+    const onOpen = () => {
+      back.current = document.activeElement as HTMLElement | null
+      setOpen(true)
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener(OPEN_SEARCH, onOpen)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener(OPEN_SEARCH, onOpen)
+    }
   }, [])
 
   useEffect(() => {

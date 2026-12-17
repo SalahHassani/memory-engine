@@ -79,7 +79,7 @@ export function ChangePassphrase() {
           {msg.text}
         </p>
       )}
-      <button className="btn btn-primary" disabled={busy || !old || !next}>
+      <button className="btn" disabled={busy || !old || !next}>
         {t('settings.changePassphrase')}
       </button>
     </form>
@@ -141,7 +141,7 @@ export function RecoverySettings() {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-primary" disabled={!pass}>
+        <button className="btn" disabled={!pass}>
           {enabled ? t('recovery.replace') : t('recovery.create')}
         </button>
         {enabled && (
@@ -203,7 +203,7 @@ export function BackupReminder() {
       <span className="mr-auto">
         💾 {t('backup.reminder')} ({t('backup.last')}: {lastBackupText(t, b)})
       </span>
-      <a className="btn btn-primary !py-1" href="#/settings">
+      <a className="btn !py-1" href="#/settings">
         {t('backup.now')}
       </a>
       <button

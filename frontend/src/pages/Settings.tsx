@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { useConfirm } from '../components/ui'
+import { EmptyState, Tabs, useConfirm } from '../components/ui'
 import { api, type GeneratorStatus, type SettingsView } from '../lib/api'
 import { useApp } from '../lib/app'
 import type { Key, Lang } from '../lib/i18n'
@@ -12,6 +12,7 @@ import { GuardAlerts } from '../components/GuardAlerts'
 import { ReminderSettings } from '../components/ReminderSettings'
 import { PhoneSync } from '../components/PhoneSync'
 import { useHasLocalVoice } from '../lib/tts'
+import { GROUPS, SettingsFilter, sectionVisible, useSettingsFilter, type Group } from './settingsFilter'
 
 type LogRow = {
   id: number
@@ -74,7 +75,44 @@ function VoiceEngine({
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+const SEARCHABLE: [Key, Group, string][] = [
+  ['settings.apiKey', 'ai', 'anthropic claude api key schlüssel'],
+  ['settings.spending', 'ai', 'cost limit cap money budget kosten limit'],
+  ['costs.title', 'ai', 'cost money tokens kosten geld'],
+  ['settings.offline', 'privacy', 'offline internet network netzwerk'],
+  ['folders.title', 'files', 'folders documents index files ordner dokumente dateien'],
+  ['guard.title', 'privacy', 'guard security ransomware ssh alerts wächter sicherheit'],
+  ['routing.title', 'ai', 'model local ollama claude routing modell lokal'],
+  ['photo.add', 'files', 'photo picture camera vision foto bild'],
+  ['settings.futureMe', 'ai', 'future me mode zukunft'],
+  ['phone.title', 'files', 'phone syncthing mobile handy telefon'],
+  ['reminders.title', 'files', 'reminders notifications erinnerungen benachrichtigungen'],
+  ['settings.passphrase', 'privacy', 'passphrase password change passwort ändern'],
+  ['recovery.title', 'privacy', 'recovery code kit wiederherstellung'],
+  ['settings.redaction', 'privacy', 'redaction names hide schwärzen'],
+  ['settings.language', 'look', 'language theme dark light text size sprache dunkel hell'],
+  ['settings.avatar', 'look', 'avatar color shape voice farbe form stimme'],
+  ['settings.sent', 'privacy', 'sent ai requests log gesendet'],
+  ['settings.audit', 'privacy', 'audit log history protokoll'],
+  ['settings.backup', 'data', 'backup export import restore sicherung'],
+  ['settings.danger', 'data', 'delete wipe everything löschen alles'],
+  ['settings.exampleGen', 'ai', 'examples dataset generator ollama beispiele'],
+]
+
+function Section({
+  title,
+  group,
+  keywords = '',
+  children,
+}: {
+  title: string
+  group: Group
+  /** Extra words people may search for (English and German). */
+  keywords?: string
+  children: ReactNode
+}) {
+  const filter = useSettingsFilter()
+  if (!sectionVisible(filter, group, `${title} ${keywords}`)) return null
   return (
     <section className="card space-y-3">
       <h2 className="font-semibold">{title}</h2>
@@ -86,6 +124,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function SettingsPage() {
   const { t, setSettings, setHasApiKey, setLang, refresh } = useApp()
   const askConfirm = useConfirm()
+  const [group, setGroup] = useState<Group>('ai')
+  const [query, setQuery] = useState('')
   const [s, setS] = useState<SettingsView | null>(null)
   const [theme, setThemeState] = useState<Theme>(getTheme)
   const [key, setKey] = useState('')
@@ -183,467 +223,511 @@ export function SettingsPage() {
 
   const av = s.avatar
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
-        {msg && (
-          <span role="status" className="chip">
-            {msg}
-          </span>
-        )}
-      </div>
-
-      <Section title={t('settings.apiKey')}>
-        <p className="text-sm muted">{s.has_api_key ? t('settings.keySet') : t('settings.keyMissing')}</p>
-        <form onSubmit={saveKey} className="flex gap-2">
-          <input
-            className="input"
-            type="password"
-            autoComplete="off"
-            placeholder="sk-ant-…"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            aria-label={t('settings.apiKey')}
-          />
-          <button className="btn btn-primary" disabled={key.length < 10}>
-            {t('settings.saveKey')}
-          </button>
-          {s.has_api_key && (
-            <button
-              type="button"
-              className="btn"
-              onClick={async () => {
-                await api.del('/api/settings/api-key')
-                setHasApiKey(false)
-                setS({ ...s, has_api_key: false })
-              }}
-            >
-              {t('settings.removeKey')}
-            </button>
-          )}
-        </form>
-        <p className="text-xs muted">
-          {t('settings.models')}:{' '}
-          {Object.entries(s.models)
-            .map(([k, v]) => `${k} = ${v}`)
-            .join(' · ')}
-        </p>
-        {!s.semantic_search && <p className="text-xs text-warn-text">{t('settings.semanticOff')}</p>}
-        {!s.transcription_available && <p className="text-xs text-warn-text">{t('settings.transcriptionOff')}</p>}
-      </Section>
-
-      <Section title={t('settings.spending')}>
+    <SettingsFilter.Provider value={{ group, query }}>
+      <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <input
-            className="input !w-32"
-            type="number"
-            min={0}
-            max={100}
-            step={0.1}
-            defaultValue={s.spending_cap_eur}
-            onBlur={(e) => patch({ spending_cap_eur: Number(e.target.value) })}
-            aria-label={t('settings.spending')}
-          />
-          <span className="text-sm muted">
-            {t('settings.spentToday')}: €{s.spent_today_eur.toFixed(3)}
-          </span>
+          <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
+          {msg && (
+            <span role="status" className="chip">
+              {msg}
+            </span>
+          )}
         </div>
-      </Section>
-
-      <Section title={t('costs.title')}>
-        <CostDashboard />
-      </Section>
-
-      <Section title={t('settings.offline')}>
-        <label className="flex gap-2 items-start text-sm">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={s.offline_fallback}
-            onChange={(e) => patch({ offline_fallback: e.target.checked })}
-          />
-          {t('settings.offlineText')}
-        </label>
-      </Section>
-
-      <Section title={t('folders.title')}>
-        <FoldersSettings />
-      </Section>
-
-      <Section title={t('guard.title')}>
-        <GuardAlerts mode="settings" />
-      </Section>
-
-      <Section title={t('routing.title')}>
-        <p className="text-sm opacity-80 mb-2">{t('routing.text')}</p>
-        {(['chat', 'extract_facts', 'documents'] as const).map((task) => (
-          <label key={task} className="flex items-center justify-between gap-2 text-sm py-1">
-            <span>{t(`routing.task.${task}`)}</span>
-            <select
-              aria-label={t(`routing.task.${task}`)}
-              value={s.model_routing?.[task] ?? 'auto'}
-              onChange={(e) =>
-                patch({
-                  model_routing: { [task]: e.target.value } as SettingsView['model_routing'],
-                })
-              }
-            >
-              {(['claude', 'local', 'auto'] as const).map((c) => (
-                <option key={c} value={c}>
-                  {t(`routing.choice.${c}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <label className="flex items-center justify-between gap-2 text-sm py-1">
-          <span>{t('routing.idle')}</span>
-          <input
-            type="number"
-            min={0}
-            max={1440}
-            className="w-20"
-            aria-label={t('routing.idle')}
-            value={s.model_idle_minutes ?? 5}
-            onChange={(e) => patch({ model_idle_minutes: Math.max(0, Number(e.target.value) || 0) })}
-          />
-        </label>
-      </Section>
-
-      <Section title={t('photo.add')}>
-        <label className="flex gap-2 items-start text-sm">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={!!s.photo_keep_location}
-            onChange={(e) => patch({ photo_keep_location: e.target.checked })}
-          />
-          <span>
-            {t('photo.locationLabel')}
-            <span className="block text-xs muted">{t('photo.locationHint')}</span>
-          </span>
-        </label>
-        <label className="block text-sm">
-          {t('photo.visionModel')}
-          <input
-            className="input mt-1"
-            defaultValue={s.vision_model ?? 'qwen3-vl:4b'}
-            onBlur={(e) => e.target.value.trim() && patch({ vision_model: e.target.value.trim() })}
-          />
-          <span className="block text-xs muted">ollama pull {s.vision_model ?? 'qwen3-vl:4b'}</span>
-        </label>
-      </Section>
-
-      <Section title={t('settings.futureMe')}>
-        <div className="grid gap-3 sm:grid-cols-2 text-sm">
-          <label>
-            {t('settings.futureYears')}
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 max-w-full">
+            <Tabs
+              label={t('settings.groups')}
+              value={group}
+              onChange={(g) => {
+                setGroup(g)
+                setQuery('')
+              }}
+              tabs={GROUPS.map((g) => ({ value: g, label: t(`settings.group.${g}` as Key) }))}
+            />
+          </div>
+          <label className="ml-auto flex min-w-[14rem] flex-1 flex-col gap-1 text-sm font-medium sm:max-w-xs">
+            {t('settings.search')}
             <input
-              className="input mt-1"
-              type="number"
-              min={1}
-              max={30}
-              defaultValue={s.future_years}
-              onBlur={(e) => patch({ future_years: Math.max(1, Math.min(30, Number(e.target.value) || 10)) })}
+              type="search"
+              className="input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('settings.searchHint')}
             />
           </label>
-          <label className="flex gap-2 items-start sm:col-span-2">
+        </div>
+        {query && !SEARCHABLE.some(([key, g, kw]) => sectionVisible({ group: null, query }, g, `${t(key)} ${kw}`)) && (
+          <EmptyState icon="🔍" title={t('settings.noMatch')} />
+        )}
+
+        <Section title={t('settings.apiKey')} group="ai" keywords="anthropic claude api key schlüssel">
+          <p className="text-sm muted">{s.has_api_key ? t('settings.keySet') : t('settings.keyMissing')}</p>
+          <form onSubmit={saveKey} className="flex gap-2">
+            <input
+              className="input"
+              type="password"
+              autoComplete="off"
+              placeholder="sk-ant-…"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              aria-label={t('settings.apiKey')}
+            />
+            <button className="btn" disabled={key.length < 10}>
+              {t('settings.saveKey')}
+            </button>
+            {s.has_api_key && (
+              <button
+                type="button"
+                className="btn"
+                onClick={async () => {
+                  await api.del('/api/settings/api-key')
+                  setHasApiKey(false)
+                  setS({ ...s, has_api_key: false })
+                }}
+              >
+                {t('settings.removeKey')}
+              </button>
+            )}
+          </form>
+          <p className="text-xs muted">
+            {t('settings.models')}:{' '}
+            {Object.entries(s.models)
+              .map(([k, v]) => `${k} = ${v}`)
+              .join(' · ')}
+          </p>
+          {!s.semantic_search && <p className="text-xs text-warn-text">{t('settings.semanticOff')}</p>}
+          {!s.transcription_available && <p className="text-xs text-warn-text">{t('settings.transcriptionOff')}</p>}
+        </Section>
+
+        <Section title={t('settings.spending')} group="ai" keywords="cost limit cap money budget kosten limit">
+          <div className="flex items-center gap-3">
+            <input
+              className="input !w-32"
+              type="number"
+              min={0}
+              max={100}
+              step={0.1}
+              defaultValue={s.spending_cap_eur}
+              onBlur={(e) => patch({ spending_cap_eur: Number(e.target.value) })}
+              aria-label={t('settings.spending')}
+            />
+            <span className="text-sm muted">
+              {t('settings.spentToday')}: €{s.spent_today_eur.toFixed(3)}
+            </span>
+          </div>
+        </Section>
+
+        <Section title={t('costs.title')} group="ai" keywords="cost money tokens kosten geld">
+          <CostDashboard />
+        </Section>
+
+        <Section title={t('settings.offline')} group="privacy" keywords="offline internet network netzwerk">
+          <label className="flex gap-2 items-start text-sm">
             <input
               type="checkbox"
               className="mt-1"
-              checked={s.healthy_use}
-              onChange={(e) => patch({ healthy_use: e.target.checked })}
+              checked={s.offline_fallback}
+              onChange={(e) => patch({ offline_fallback: e.target.checked })}
             />
-            {t('settings.healthyUse')}
+            {t('settings.offlineText')}
           </label>
-          {s.healthy_use && (
+        </Section>
+
+        <Section
+          title={t('folders.title')}
+          group="files"
+          keywords="folders documents index files ordner dokumente dateien"
+        >
+          <FoldersSettings />
+        </Section>
+
+        <Section
+          title={t('guard.title')}
+          group="privacy"
+          keywords="guard security ransomware ssh alerts wächter sicherheit"
+        >
+          <GuardAlerts mode="settings" />
+        </Section>
+
+        <Section title={t('routing.title')} group="ai" keywords="model local ollama claude routing modell lokal">
+          <p className="text-sm muted mb-2">{t('routing.text')}</p>
+          {(['chat', 'extract_facts', 'documents'] as const).map((task) => (
+            <label key={task} className="flex items-center justify-between gap-2 text-sm py-1">
+              <span>{t(`routing.task.${task}`)}</span>
+              <select
+                aria-label={t(`routing.task.${task}`)}
+                value={s.model_routing?.[task] ?? 'auto'}
+                onChange={(e) =>
+                  patch({
+                    model_routing: { [task]: e.target.value } as SettingsView['model_routing'],
+                  })
+                }
+              >
+                {(['claude', 'local', 'auto'] as const).map((c) => (
+                  <option key={c} value={c}>
+                    {t(`routing.choice.${c}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label className="flex items-center justify-between gap-2 text-sm py-1">
+            <span>{t('routing.idle')}</span>
+            <input
+              type="number"
+              min={0}
+              max={1440}
+              className="w-20"
+              aria-label={t('routing.idle')}
+              value={s.model_idle_minutes ?? 5}
+              onChange={(e) => patch({ model_idle_minutes: Math.max(0, Number(e.target.value) || 0) })}
+            />
+          </label>
+        </Section>
+
+        <Section title={t('photo.add')} group="files" keywords="photo picture camera vision foto bild">
+          <label className="flex gap-2 items-start text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={!!s.photo_keep_location}
+              onChange={(e) => patch({ photo_keep_location: e.target.checked })}
+            />
+            <span>
+              {t('photo.locationLabel')}
+              <span className="block text-xs muted">{t('photo.locationHint')}</span>
+            </span>
+          </label>
+          <label className="block text-sm">
+            {t('photo.visionModel')}
+            <input
+              className="input mt-1"
+              defaultValue={s.vision_model ?? 'qwen3-vl:4b'}
+              onBlur={(e) => e.target.value.trim() && patch({ vision_model: e.target.value.trim() })}
+            />
+            <span className="block text-xs muted">ollama pull {s.vision_model ?? 'qwen3-vl:4b'}</span>
+          </label>
+        </Section>
+
+        <Section title={t('settings.futureMe')} group="ai" keywords="future me mode zukunft">
+          <div className="grid gap-3 sm:grid-cols-2 text-sm">
             <label>
-              {t('settings.healthyUseAfter')}
+              {t('settings.futureYears')}
               <input
                 className="input mt-1"
                 type="number"
-                min={5}
-                max={1000}
-                defaultValue={s.healthy_use_daily_messages}
-                onBlur={(e) =>
-                  patch({ healthy_use_daily_messages: Math.max(5, Math.min(1000, Number(e.target.value) || 40)) })
-                }
+                min={1}
+                max={30}
+                defaultValue={s.future_years}
+                onBlur={(e) => patch({ future_years: Math.max(1, Math.min(30, Number(e.target.value) || 10)) })}
               />
             </label>
-          )}
-        </div>
-      </Section>
-
-      <Section title={t('phone.title')}>
-        <PhoneSync />
-      </Section>
-
-      <Section title={t('reminders.title')}>
-        <ReminderSettings />
-      </Section>
-
-      <Section title={t('settings.passphrase')}>
-        <ChangePassphrase />
-      </Section>
-
-      <Section title={t('recovery.title')}>
-        <RecoverySettings />
-      </Section>
-
-      <Section title={t('settings.redaction')}>
-        <div className="flex flex-wrap gap-3">
-          {s.redaction_categories.map((c) => (
-            <label key={c} className="flex items-center gap-1 text-sm">
+            <label className="flex gap-2 items-start sm:col-span-2">
               <input
                 type="checkbox"
-                checked={s.redaction_allowed.includes(c)}
-                onChange={(e) =>
-                  patch({
-                    redaction_allowed: e.target.checked
-                      ? [...s.redaction_allowed, c]
-                      : s.redaction_allowed.filter((x) => x !== c),
-                  })
-                }
+                className="mt-1"
+                checked={s.healthy_use}
+                onChange={(e) => patch({ healthy_use: e.target.checked })}
               />
-              {t(`redact.${c}` as Key)}
+              {t('settings.healthyUse')}
             </label>
-          ))}
-        </div>
-      </Section>
+            {s.healthy_use && (
+              <label>
+                {t('settings.healthyUseAfter')}
+                <input
+                  className="input mt-1"
+                  type="number"
+                  min={5}
+                  max={1000}
+                  defaultValue={s.healthy_use_daily_messages}
+                  onBlur={(e) =>
+                    patch({ healthy_use_daily_messages: Math.max(5, Math.min(1000, Number(e.target.value) || 40)) })
+                  }
+                />
+              </label>
+            )}
+          </div>
+        </Section>
 
-      <Section title={t('settings.language')}>
-        <div className="grid sm:grid-cols-2 gap-3 text-sm">
-          <label>
-            {t('settings.language')}
-            <select
-              className="input mt-1"
-              value={s.language}
-              onChange={(e) => patch({ language: e.target.value as Lang })}
-            >
-              <option value="en">English</option>
-              <option value="de">Deutsch</option>
-            </select>
-          </label>
-          <label>
-            {t('settings.theme')}
-            <select
-              className="input mt-1"
-              value={theme}
-              onChange={(e) => {
-                setTheme(e.target.value as Theme)
-                setThemeState(e.target.value as Theme)
-              }}
-            >
-              {(['system', 'light', 'dark'] as const).map((x) => (
-                <option key={x} value={x}>
-                  {t(`theme.${x}` as Key)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t('settings.autolock')}
-            <input
-              className="input mt-1"
-              type="number"
-              min={1}
-              max={1440}
-              defaultValue={s.autolock_minutes}
-              onBlur={(e) => patch({ autolock_minutes: Number(e.target.value) })}
-            />
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={s.voice_replies}
-              onChange={(e) => patch({ voice_replies: e.target.checked })}
-            />{' '}
-            {t('settings.voice')}
-          </label>
-          {s.voice_replies && (
-            <VoiceEngine engine={s.tts_engine ?? 'piper'} onChange={(e) => patch({ tts_engine: e })} />
-          )}
-          {s.voice_replies && <LocalVoiceNote lang={s.language as Lang} />}
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={s.large_text} onChange={(e) => patch({ large_text: e.target.checked })} />{' '}
-            {t('settings.largeText')}
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={s.extract_on_save}
-              onChange={(e) => patch({ extract_on_save: e.target.checked })}
-            />{' '}
-            {t('settings.extractOnSave')}
-          </label>
-        </div>
-      </Section>
+        <Section title={t('phone.title')} group="files" keywords="phone syncthing mobile handy telefon">
+          <PhoneSync />
+        </Section>
 
-      <Section title={t('settings.avatar')}>
-        <div className="flex flex-wrap items-center gap-6">
-          <Avatar state="happy" color={av.color} accent={av.accent} shape={av.shape} size={120} name={av.name} />
-          <div className="grid gap-2 text-sm">
+        <Section
+          title={t('reminders.title')}
+          group="files"
+          keywords="reminders notifications erinnerungen benachrichtigungen"
+        >
+          <ReminderSettings />
+        </Section>
+
+        <Section title={t('settings.passphrase')} group="privacy" keywords="passphrase password change passwort ändern">
+          <ChangePassphrase />
+        </Section>
+
+        <Section title={t('recovery.title')} group="privacy" keywords="recovery code kit wiederherstellung">
+          <RecoverySettings />
+        </Section>
+
+        <Section title={t('settings.redaction')} group="privacy" keywords="redaction names hide schwärzen">
+          <div className="flex flex-wrap gap-3">
+            {s.redaction_categories.map((c) => (
+              <label key={c} className="flex items-center gap-1 text-sm">
+                <input
+                  type="checkbox"
+                  checked={s.redaction_allowed.includes(c)}
+                  onChange={(e) =>
+                    patch({
+                      redaction_allowed: e.target.checked
+                        ? [...s.redaction_allowed, c]
+                        : s.redaction_allowed.filter((x) => x !== c),
+                    })
+                  }
+                />
+                {t(`redact.${c}` as Key)}
+              </label>
+            ))}
+          </div>
+        </Section>
+
+        <Section
+          title={t('settings.language')}
+          group="look"
+          keywords="language theme dark light text size sprache dunkel hell"
+        >
+          <div className="grid sm:grid-cols-2 gap-3 text-sm">
             <label>
-              {t('settings.avatarName')}{' '}
-              <input
-                className="input !w-48"
-                defaultValue={av.name}
-                maxLength={40}
-                onBlur={(e) => patch({ avatar: { ...av, name: e.target.value || 'Doppel' } })}
-              />
-            </label>
-            <label className="flex items-center gap-2">
-              {t('settings.color')}{' '}
-              <input
-                type="color"
-                value={av.color}
-                onChange={(e) => patch({ avatar: { ...av, color: e.target.value } })}
-              />
-            </label>
-            <label className="flex items-center gap-2">
-              {t('settings.accent')}{' '}
-              <input
-                type="color"
-                value={av.accent}
-                onChange={(e) => patch({ avatar: { ...av, accent: e.target.value } })}
-              />
-            </label>
-            <label>
-              {t('settings.shape')}{' '}
+              {t('settings.language')}
               <select
-                className="input !w-auto"
-                value={av.shape}
-                onChange={(e) => patch({ avatar: { ...av, shape: e.target.value as 'blob' } })}
+                className="input mt-1"
+                value={s.language}
+                onChange={(e) => patch({ language: e.target.value as Lang })}
               >
-                <option value="blob">{t('onb.shape.blob')}</option>
-                <option value="round">{t('onb.shape.round')}</option>
-                <option value="tall">{t('onb.shape.tall')}</option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
               </select>
             </label>
+            <label>
+              {t('settings.theme')}
+              <select
+                className="input mt-1"
+                value={theme}
+                onChange={(e) => {
+                  setTheme(e.target.value as Theme)
+                  setThemeState(e.target.value as Theme)
+                }}
+              >
+                {(['system', 'light', 'dark'] as const).map((x) => (
+                  <option key={x} value={x}>
+                    {t(`theme.${x}` as Key)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('settings.autolock')}
+              <input
+                className="input mt-1"
+                type="number"
+                min={1}
+                max={1440}
+                defaultValue={s.autolock_minutes}
+                onBlur={(e) => patch({ autolock_minutes: Number(e.target.value) })}
+              />
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={s.voice_replies}
+                onChange={(e) => patch({ voice_replies: e.target.checked })}
+              />{' '}
+              {t('settings.voice')}
+            </label>
+            {s.voice_replies && (
+              <VoiceEngine engine={s.tts_engine ?? 'piper'} onChange={(e) => patch({ tts_engine: e })} />
+            )}
+            {s.voice_replies && <LocalVoiceNote lang={s.language as Lang} />}
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={s.large_text} onChange={(e) => patch({ large_text: e.target.checked })} />{' '}
+              {t('settings.largeText')}
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={s.extract_on_save}
+                onChange={(e) => patch({ extract_on_save: e.target.checked })}
+              />{' '}
+              {t('settings.extractOnSave')}
+            </label>
           </div>
-        </div>
-      </Section>
+        </Section>
 
-      <GeneratorSection s={s} patch={patch} />
-
-      <Section title={t('settings.sent')}>
-        <p className="text-sm muted">{t('settings.sentIntro')}</p>
-        <button
-          className="btn"
-          onClick={async () => setLog(log ? null : await api.get<LogRow[]>('/api/settings/ai-log'))}
-        >
-          {log ? t('settings.hide') : t('settings.show')}
-        </button>
-        {log && (
-          <ul className="space-y-2 text-sm">
-            {log.length === 0 && <li className="muted">–</li>}
-            {log.map((r) => (
-              <li key={r.id} className="border border-[var(--color-line)] rounded-xl p-2">
-                <button
-                  className="w-full text-left flex flex-wrap gap-2"
-                  onClick={() => setOpenLog(openLog === r.id ? null : r.id)}
-                  aria-expanded={openLog === r.id}
+        <Section title={t('settings.avatar')} group="look" keywords="avatar color shape voice farbe form stimme">
+          <div className="flex flex-wrap items-center gap-6">
+            <Avatar state="happy" color={av.color} accent={av.accent} shape={av.shape} size={120} name={av.name} />
+            <div className="grid gap-2 text-sm">
+              <label>
+                {t('settings.avatarName')}{' '}
+                <input
+                  className="input !w-48"
+                  defaultValue={av.name}
+                  maxLength={40}
+                  onBlur={(e) => patch({ avatar: { ...av, name: e.target.value || 'Doppel' } })}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                {t('settings.color')}{' '}
+                <input
+                  type="color"
+                  value={av.color}
+                  onChange={(e) => patch({ avatar: { ...av, color: e.target.value } })}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                {t('settings.accent')}{' '}
+                <input
+                  type="color"
+                  value={av.accent}
+                  onChange={(e) => patch({ avatar: { ...av, accent: e.target.value } })}
+                />
+              </label>
+              <label>
+                {t('settings.shape')}{' '}
+                <select
+                  className="input !w-auto"
+                  value={av.shape}
+                  onChange={(e) => patch({ avatar: { ...av, shape: e.target.value as 'blob' } })}
                 >
-                  <span>{new Date(r.timestamp).toLocaleString()}</span>
-                  <span className="chip">{r.task}</span>
-                  <span className="chip">{r.model}</span>
-                  <span className="chip">{r.status}</span>
-                  <span className="muted">
-                    {r.input_tokens}+{r.output_tokens} tok · €{r.cost_eur.toFixed(4)}
-                  </span>
-                  {Object.keys(r.redaction_counts).length > 0 && (
-                    <span className="chip">
-                      🛡{' '}
-                      {Object.entries(r.redaction_counts)
-                        .map(([k, v]) => `${k}×${v}`)
-                        .join(' ')}
+                  <option value="blob">{t('onb.shape.blob')}</option>
+                  <option value="round">{t('onb.shape.round')}</option>
+                  <option value="tall">{t('onb.shape.tall')}</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </Section>
+
+        <GeneratorSection s={s} patch={patch} />
+
+        <Section title={t('settings.sent')} group="privacy" keywords="sent ai requests log gesendet">
+          <p className="text-sm muted">{t('settings.sentIntro')}</p>
+          <button
+            className="btn"
+            onClick={async () => setLog(log ? null : await api.get<LogRow[]>('/api/settings/ai-log'))}
+          >
+            {log ? t('settings.hide') : t('settings.show')}
+          </button>
+          {log && (
+            <ul className="space-y-2 text-sm">
+              {log.length === 0 && <li className="muted">–</li>}
+              {log.map((r) => (
+                <li key={r.id} className="border border-[var(--color-line)] rounded-xl p-2">
+                  <button
+                    className="w-full text-left flex flex-wrap gap-2"
+                    onClick={() => setOpenLog(openLog === r.id ? null : r.id)}
+                    aria-expanded={openLog === r.id}
+                  >
+                    <span>{new Date(r.timestamp).toLocaleString()}</span>
+                    <span className="chip">{r.task}</span>
+                    <span className="chip">{r.model}</span>
+                    <span className="chip">{r.status}</span>
+                    <span className="muted">
+                      {r.input_tokens}+{r.output_tokens} tok · €{r.cost_eur.toFixed(4)}
                     </span>
+                    {Object.keys(r.redaction_counts).length > 0 && (
+                      <span className="chip">
+                        🛡{' '}
+                        {Object.entries(r.redaction_counts)
+                          .map(([k, v]) => `${k}×${v}`)
+                          .join(' ')}
+                      </span>
+                    )}
+                  </button>
+                  {openLog === r.id && (
+                    <pre className="mt-2 text-xs whitespace-pre-wrap break-words max-h-96 overflow-auto bg-steel-950/5 rounded p-2">
+                      {`SYSTEM:\n${r.redacted_payload.system}\n\n${r.redacted_payload.messages.map((m) => `${m.role.toUpperCase()}:\n${m.content}`).join('\n\n')}\n\nRESPONSE:\n${r.response_text ?? ''}`}
+                    </pre>
                   )}
-                </button>
-                {openLog === r.id && (
-                  <pre className="mt-2 text-xs whitespace-pre-wrap break-words max-h-96 overflow-auto bg-steel-950/5 rounded p-2">
-                    {`SYSTEM:\n${r.redacted_payload.system}\n\n${r.redacted_payload.messages.map((m) => `${m.role.toUpperCase()}:\n${m.content}`).join('\n\n')}\n\nRESPONSE:\n${r.response_text ?? ''}`}
-                  </pre>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
 
-      <Section title={t('settings.audit')}>
-        <button
-          className="btn"
-          onClick={async () => setAudit(audit ? null : await api.get<Audit[]>('/api/settings/audit-log'))}
-        >
-          {audit ? t('settings.hide') : t('settings.show')}
-        </button>
-        {audit && (
-          <ul className="text-xs space-y-0.5 max-h-80 overflow-auto">
-            {audit.map((a) => (
-              <li key={a.id}>
-                <span className="muted">{new Date(a.timestamp).toLocaleString()}</span> · {a.actor} ·{' '}
-                <strong>{a.action}</strong> {a.target} {a.details && <code>{a.details}</code>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+        <Section title={t('settings.audit')} group="privacy" keywords="audit log history protokoll">
+          <button
+            className="btn"
+            onClick={async () => setAudit(audit ? null : await api.get<Audit[]>('/api/settings/audit-log'))}
+          >
+            {audit ? t('settings.hide') : t('settings.show')}
+          </button>
+          {audit && (
+            <ul className="text-xs space-y-0.5 max-h-80 overflow-auto">
+              {audit.map((a) => (
+                <li key={a.id}>
+                  <span className="muted">{new Date(a.timestamp).toLocaleString()}</span> · {a.actor} ·{' '}
+                  <strong>{a.action}</strong> {a.target} {a.details && <code>{a.details}</code>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
 
-      <Section title={t('settings.backup')}>
-        <BackupLine refreshKey={backups} />
-        <form onSubmit={doExport} className="flex flex-wrap gap-2">
-          <input
-            className="input !w-64"
-            type="password"
-            placeholder={t('settings.passphrasePrompt')}
-            value={exportPass}
-            onChange={(e) => setExportPass(e.target.value)}
-            aria-label={t('settings.passphrasePrompt')}
-          />
-          <button className="btn" disabled={!exportPass}>
-            ⬇ {t('settings.export')}
-          </button>
-        </form>
-        <form onSubmit={doImport} className="flex flex-wrap gap-2 items-center">
-          <input
-            type="file"
-            accept=".mebackup"
-            onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
-            aria-label={t('settings.import')}
-          />
-          <input
-            className="input !w-64"
-            type="password"
-            placeholder={t('settings.passphrasePrompt')}
-            value={importPass}
-            onChange={(e) => setImportPass(e.target.value)}
-          />
-          <button className="btn" disabled={!importFile || !importPass}>
-            ⬆ {t('settings.import')}
-          </button>
-        </form>
-        <p className="text-xs muted">
-          {t('settings.importWarn')} · {s.data_dir}
-        </p>
-      </Section>
+        <Section title={t('settings.backup')} group="data" keywords="backup export import restore sicherung">
+          <BackupLine refreshKey={backups} />
+          <form onSubmit={doExport} className="flex flex-wrap gap-2">
+            <input
+              className="input !w-64"
+              type="password"
+              placeholder={t('settings.passphrasePrompt')}
+              value={exportPass}
+              onChange={(e) => setExportPass(e.target.value)}
+              aria-label={t('settings.passphrasePrompt')}
+            />
+            <button className="btn" disabled={!exportPass}>
+              ⬇ {t('settings.export')}
+            </button>
+          </form>
+          <form onSubmit={doImport} className="flex flex-wrap gap-2 items-center">
+            <input
+              type="file"
+              accept=".mebackup"
+              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+              aria-label={t('settings.import')}
+            />
+            <input
+              className="input !w-64"
+              type="password"
+              placeholder={t('settings.passphrasePrompt')}
+              value={importPass}
+              onChange={(e) => setImportPass(e.target.value)}
+            />
+            <button className="btn" disabled={!importFile || !importPass}>
+              ⬆ {t('settings.import')}
+            </button>
+          </form>
+          <p className="text-xs muted">
+            {t('settings.importWarn')} · {s.data_dir}
+          </p>
+        </Section>
 
-      <Section title={t('settings.danger')}>
-        <p className="text-sm">{t('settings.dangerText')}</p>
-        <form onSubmit={deleteAll} className="flex gap-2">
-          <input
-            className="input !w-64"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            placeholder="DELETE EVERYTHING"
-            aria-label={t('settings.danger')}
-          />
-          <button className="btn btn-danger" disabled={confirm !== 'DELETE EVERYTHING'}>
-            {t('settings.deleteButton')}
-          </button>
-        </form>
-      </Section>
-    </div>
+        <Section title={t('settings.danger')} group="data" keywords="delete wipe everything löschen alles">
+          <p className="text-sm">{t('settings.dangerText')}</p>
+          <form onSubmit={deleteAll} className="flex flex-wrap gap-2">
+            <input
+              className="input !w-64"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="DELETE EVERYTHING"
+              aria-label={t('settings.danger')}
+            />
+            <button className="btn btn-danger" disabled={confirm !== 'DELETE EVERYTHING'}>
+              {t('settings.deleteButton')}
+            </button>
+          </form>
+        </Section>
+      </div>
+    </SettingsFilter.Provider>
   )
 }
 
@@ -666,7 +750,7 @@ export function GeneratorSection({
   const choose = (v: 'local' | 'claude' | 'off') => patch({ example_generator: v })
   const o = g?.ollama
   return (
-    <Section title={t('settings.exampleGen')}>
+    <Section title={t('settings.exampleGen')} group="ai" keywords="examples dataset generator ollama beispiele">
       <p className="text-sm muted">{t('settings.genIntro')}</p>
       <fieldset className="space-y-2">
         <legend className="sr-only">{t('settings.exampleGen')}</legend>

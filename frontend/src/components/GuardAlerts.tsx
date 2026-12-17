@@ -51,9 +51,9 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
             {e.severity === 'high' ? '⚠ ' : ''}
             {t(`guard.title.${e.check_name}` as Key)}
           </p>
-          <p className="opacity-80 break-all">{e.detail}</p>
-          <p className="opacity-80">{advice(e)}</p>
-          <p className="text-xs opacity-60">
+          <p className="muted break-all">{e.detail}</p>
+          <p className="muted">{advice(e)}</p>
+          <p className="text-xs muted">
             {e.detected_at.replace('T', ' ').slice(0, 16)} · {t(`guard.status.${e.status}` as Key)}
           </p>
           {e.status === 'new' && (
@@ -64,7 +64,7 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
               <button type="button" className="underline" onClick={() => void act(e.id, 'seen')}>
                 {t('guard.seen')}
               </button>
-              <button type="button" className="underline opacity-70" onClick={() => void act(e.id, 'dismissed')}>
+              <button type="button" className="underline muted" onClick={() => void act(e.id, 'dismissed')}>
                 {t('guard.dismiss')}
               </button>
             </div>
@@ -85,18 +85,18 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
   }
   return (
     <div className="text-sm space-y-2">
-      <p className="opacity-80">{t('guard.text')}</p>
+      <p className="muted">{t('guard.text')}</p>
       {status && !status.installed && <p className="font-mono">make install-guard</p>}
       {status?.installed && (
-        <p className="opacity-80">
+        <p className="muted">
           {t('guard.running', {
             n: String(status.watched_folders),
             when: status.last_run ? new Date(status.last_run * 1000).toLocaleString() : '–',
           })}
         </p>
       )}
-      {events.length ? list : <p className="opacity-70">{t('guard.none')}</p>}
-      <p className="opacity-60">{t('guard.limits')}</p>
+      {events.length ? list : <p className="muted">{t('guard.none')}</p>}
+      <p className="muted">{t('guard.limits')}</p>
     </div>
   )
 }

@@ -167,7 +167,7 @@ export function TwinTest() {
                       ? 'border-[var(--color-line)] hover:border-accent-400'
                       : mine
                         ? 'border-ok-500 bg-ok-50 dark:bg-ok-950/40'
-                        : 'border-[var(--color-line)] opacity-80'
+                        : 'border-[var(--color-line)] muted'
                   }`}
                   onClick={() => pick(i)}
                   disabled={!!reveal}

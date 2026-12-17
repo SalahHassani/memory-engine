@@ -51,7 +51,7 @@ export function DecisionFollowups() {
         <span className="w-12">{matched}%</span>
       </label>
       <div className="mt-2 flex gap-2">
-        <button className="btn btn-primary" disabled={!outcome.trim()} onClick={answer}>
+        <button className="btn" disabled={!outcome.trim()} onClick={answer}>
           {t('followup.save')}
         </button>
         <button className="btn" onClick={() => setDue(due.slice(1))}>

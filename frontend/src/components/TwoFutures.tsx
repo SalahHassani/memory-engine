@@ -203,7 +203,7 @@ export function TwoFutures() {
                 />
                 <span className="w-12">{save.confidence}%</span>
               </label>
-              <button className="btn btn-primary self-start">{t('tf.save')}</button>
+              <button className="btn self-start">{t('tf.save')}</button>
             </form>
           )}
         </>

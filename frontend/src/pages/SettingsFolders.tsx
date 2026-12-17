@@ -57,11 +57,11 @@ export function FoldersSettings() {
     await load()
   }
 
-  if (!view) return <p className="text-sm opacity-70">…</p>
+  if (!view) return <p className="text-sm muted">…</p>
   return (
     <div className="text-sm space-y-3">
-      <p className="opacity-80">{t('folders.text')}</p>
-      {view.folders.length === 0 && <p className="opacity-70">{t('folders.empty')}</p>}
+      <p className="muted">{t('folders.text')}</p>
+      {view.folders.length === 0 && <p className="muted">{t('folders.empty')}</p>}
       <ul className="space-y-2">
         {view.folders.map((f) => (
           <li key={f.id} className="rounded-lg border border-white/10 p-2">
@@ -71,7 +71,7 @@ export function FoldersSettings() {
                 {t('folders.remove')}
               </button>
             </div>
-            <div className="opacity-70">
+            <div className="muted">
               {t('folders.count').replace('{n}', `${f.preview.files}${f.preview.capped ? '+' : ''}`)}
             </div>
             <label className="mr-4">
@@ -111,8 +111,8 @@ export function FoldersSettings() {
           {error}
         </p>
       )}
-      <p className="opacity-70">{t('folders.never')}</p>
-      {!view.ocr_available && <p className="opacity-70">{t('folders.noOcr')}</p>}
+      <p className="muted">{t('folders.never')}</p>
+      {!view.ocr_available && <p className="muted">{t('folders.noOcr')}</p>}
     </div>
   )
 }
