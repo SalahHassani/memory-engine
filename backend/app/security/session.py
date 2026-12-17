@@ -258,6 +258,8 @@ class AppState:
         jobs.start()
         if capture_inbox.has_work(self.session):
             jobs.enqueue("inbox", dedupe=True)
+        if self.session.store.one("SELECT 1 AS x FROM entries WHERE tagged_at IS NULL LIMIT 1"):
+            jobs.enqueue("tag_entries", dedupe=True)
         return self.session
 
     def lock(self) -> None:

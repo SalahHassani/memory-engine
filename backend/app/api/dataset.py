@@ -50,12 +50,14 @@ def list_examples(
     day_to: str | None = None,
     limit: int = 100,
     offset: int = 0,
+    origin_quality: str | None = None,
+    order: str = "source",
     s=Depends(require_session),
 ):
     filters = {"status": status, "type": type, "topic": topic, "language": language, "generator": generator,
-               "source_entry_id": source_entry_id}  # fmt: skip
+               "source_entry_id": source_entry_id, "origin_quality": origin_quality}  # fmt: skip
     return review.query(s.store, filters=filters, min_quality=min_quality, max_quality=max_quality,
-                        day_from=day_from, day_to=day_to, limit=limit, offset=offset)  # fmt: skip
+                        day_from=day_from, day_to=day_to, limit=limit, offset=offset, order=order)  # fmt: skip
 
 
 @router.get("/stats")

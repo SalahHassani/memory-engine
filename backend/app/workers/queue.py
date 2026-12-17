@@ -36,6 +36,7 @@ KINDS = (
     "split_walk",
     "opinion_cards",
     "practice_scenarios",
+    "tag_entries",
 )
 ACTIVE = ("queued", "running")
 

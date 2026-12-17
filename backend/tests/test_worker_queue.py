@@ -92,7 +92,8 @@ def test_interrupted_jobs_resume_after_unlock(manual):
     r = client.post("/api/auth/unlock", json={"passphrase": PASS})
     client.headers["X-CSRF-Token"] = r.json()["csrf"]
     statuses = {j["kind"]: j["status"] for j in client.get("/api/jobs").json()["jobs"]}
-    assert statuses == {"embed": "queued", "extract": "queued"}
+    # tag_entries (Phase 4 data quality) also picks up entries that were never tagged.
+    assert statuses == {"embed": "queued", "extract": "queued", "tag_entries": "queued"}
 
 
 def test_dedupe_and_unknown_kind(manual):

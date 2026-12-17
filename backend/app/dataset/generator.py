@@ -30,6 +30,7 @@ from app.dataset import quality
 from app.dataset.anonymize import Person, anonymize
 from app.dataset.schema import LANGUAGES, TOPICS, TYPES, system_message
 from app.memory.people import all_people
+from app.quality.tags import SHORT_WORDS
 
 log = logging.getLogger(__name__)
 MIN_EXAMPLES, MAX_EXAMPLES = 2, 6
@@ -45,7 +46,7 @@ GENERATION_PROMPT = """You turn one journal entry (or chat message) written by a
 
 For the entry inside <user_data>, write {min_n} to {max_n} examples. Each example is:
 - "question": a natural question or situation someone could put to this person, which the entry answers. Vary them: casual and formal, short and long. Write questions in the languages this person actually uses ({languages}); mostly in the entry's own language.
-- "answer": how this person responds, in THEIR OWN WORDS. Copy their exact sentences and phrases from the entry wherever possible; only trim or lightly join them. First person ("I…").
+- "answer": how this person responds, in THEIR OWN WORDS. Copy their exact sentences and phrases from the entry; only trim or lightly join them. Do not paraphrase, do not "improve" their wording, keep their slang and sentence length. First person ("I…").
 - "type": one of {types}.
 - "topic": one of {topics}.
 - "language": ISO code of the answer (de, en, ur, …).
@@ -145,8 +146,13 @@ def pending_sources(store, limit: int = 50) -> list[Source]:
         "SELECT e.id, e.text, e.created_at, e.import_id, COALESCE(q.text, e.context) AS asked FROM entries e "
         "LEFT JOIN interview_questions q ON q.entry_id = e.id "
         "WHERE e.examples_generated_at IS NULL AND e.sensitivity != 'secret' "
-        "AND e.status IN ('new','processed') AND length(trim(e.text)) >= ? ORDER BY e.id LIMIT ?",
-        (MIN_SOURCE_CHARS, limit),
+        "AND e.status IN ('new','processed') AND length(trim(e.text)) >= ? "
+        # Phase 4 spec 4: very short entries are mood data only, and an entry that looks
+        # sensitive waits until I said whether it is private or secret.
+        "AND (length(trim(e.text)) - length(replace(trim(e.text), ' ', '')) + 1) >= ? "
+        "AND NOT EXISTS (SELECT 1 FROM entry_tags t WHERE t.entry_id = e.id AND t.kind = 'sensitivity' "
+        "AND t.status = 'suggested') ORDER BY e.id LIMIT ?",
+        (MIN_SOURCE_CHARS, SHORT_WORDS, limit),
     ):
         origin = "import" if e["import_id"] else "interview" if e["asked"] else "entry"
         out.append(
@@ -311,6 +317,7 @@ def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndar
             existing=existing,
             model_supported=supported,
         )
+        origin = quality.origin_quality(chk.verbatim)
         dup = chk.duplicate_of >= quality.DUPLICATE_SIMILARITY
         if "[REDACTED" in it["question"] + it["answer"]:
             chk.safe = False
@@ -329,6 +336,7 @@ def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndar
             quality_detail={**chk.detail(), "source_ref": f"{src.kind}:{src.ref}", "safe": chk.safe},
             reject_reason=None if passed else "; ".join(chk.problems[:4]) or "low quality",
             vector=None if dup else np.asarray(pair_vec, dtype=np.float32).tobytes(),
+            origin_quality=origin,
         )
         if passed:
             added += 1

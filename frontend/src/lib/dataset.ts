@@ -17,6 +17,9 @@ export type Example = {
   source_entry_id: number | null
   source_kind: string
   source: { id: number; created_at: string; kind: string; text: string } | null
+  origin_quality?: 'own_words' | 'light_edit' | 'generated'
+  gold?: number | boolean
+  batch?: string
 }
 
 export type Stats = {

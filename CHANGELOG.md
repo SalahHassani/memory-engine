@@ -9,6 +9,13 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 11)
+- Own-words ratio: every example records where its answer came from (`own_words`, `light_edit`, `generated`). Generated answers that paraphrase too much (less than 35% of my words kept) are rejected; my edit turns a generated answer into a light edit. Snapshot manifests report the own-words ratio and gold count; gold examples are weighted ×2.
+- Smarter review order (`/api/dataset/examples?order=smart`, used by the Dataset screen): gold practice answers first, then my weakest life areas, similar examples batched together; cards show origin and gold chips.
+- Entry tags (migration 23): topic, person (by role, never by name), mood, place, language, time of day, as chips on Journal entries I can confirm, remove or add. Runs as a background job; entries from before are tagged after the next unlock.
+- Sensitive suggestions: health, money, relationship text is suggested as private; passwords/PINs, legal matters and confidences as secret. Until I decide, the entry is not used for examples. Very short entries (under 4 words) are kept as mood data only.
+- Near-duplicate entries (same text or very similar meaning within a week) are offered for merge with Keep both / Merge, and a merge can be undone.
+
 ### Added (Phase 4 step 10)
 - Follow-ups: a short interview or Daily Question answer (< 15 words) gets one deeper question quoting it; interview follow-ups come next in the session (`source: followup`), never a follow-up on a follow-up.
 - Contradictions: when a new fact clashes with an earlier one (one-value relations like lives_in, or likes/dislikes the same thing), Home asks "In March you said X. Now you said Y. Did something change?". Changed / earlier is right / both / not now; changed and earlier-is-right update the facts and create a `correction` example (my own words if I write some). Secret facts never trigger it. Fixture: `tests/fixtures/alex_contradictions.json`.

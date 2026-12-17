@@ -112,6 +112,15 @@ export type Entry = {
   sensitivity: string
   context?: string | null
   meta?: Record<string, unknown> | null
+  tags?: Tag[]
+}
+
+/** A chip on an entry (Phase 4 data quality). Suggested ones wait for my OK. */
+export type Tag = {
+  id: number
+  kind: 'topic' | 'person' | 'mood' | 'place' | 'language' | 'time' | 'sensitivity'
+  value: string
+  status: 'suggested' | 'confirmed'
 }
 
 export type Fact = {
