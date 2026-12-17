@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 6 step 0)
+- Phase 6 spec (`docs/specs/PHASE6_SPEC.md`): real app, design system, insights,
+  organizer, guard+; design standards are a toolbox, used only where they fit.
+- Browser smoke tests (Playwright): setup, unlock, write an entry, find it with Ctrl+K,
+  against the real backend on a throwaway data folder; axe accessibility check (no serious
+  WCAG A/AA issues) on the setup screen and Home. New CI job `e2e`; `npm run test:e2e`.
+- `MEMORY_ENGINE_EMBEDDER=hash` switch so browser tests never download a model.
+
+### Fixed (Phase 6 step 0)
+- Primary button contrast: white on `#5b6ee1` was 4.4:1, now `#5266dc` (4.9:1, WCAG AA).
+
 ### Added (Phase 5 step 5)
 - Guard alerts: a banner on Home for new alerts and a "Security guard" section in Settings
   (status, history). Each alert says what happened and what to do. "This was me" adds the

@@ -15,9 +15,9 @@ Principle: **facts live in memory, personality will live in the weights.**
 | 1 | Foundation (journal, memory, avatar, chat) | merged |
 | 2 | Dataset (generation, review, importers, Twin Test) | v0.2.0 |
 | 3 | Future Me (modes, goals, decisions, rhythm, local voice) | v0.3.0 |
-| 4 | Capture Everything (inbox, hotkey, phone, photo, life story, practice, data health, UX) | PRs open, pending merge |
-| 5 | Files & Guard, lean (`specs/PHASE5_SPEC.md`) | next |
-| 6 | Real App & Insights (Tauri app, phone companion, recap, timeline) | later |
+| 4 | Capture Everything (inbox, hotkey, phone, photo, life story, practice, data health, UX) | PRs #33–#47 (#33 merged) |
+| 5 | Files & Guard: routing, folders, file index, doc dates, guard (`specs/PHASE5_SPEC.md`) | PRs #49–#54, pending merge |
+| 6 | Real App, Look & Insights: design system, Tauri app, timeline, organizer, guard+ (`specs/PHASE6_SPEC.md`) | in progress |
 | 7 | My Own Model (training, needs ≥1,000 examples + GPU) | later |
 | 8 | Voice & Face | later |
 
@@ -46,8 +46,11 @@ backend/app/
   eval/          Twin Test, persona eval set
   goals/ decisions/ interview/ reminders.py   (Phase 3)
   capture/ collect/ quality/                  (Phase 4: inbox, life story, practice, tagging)
+  files/ guard/  ai/routing.py                (Phase 5: folders, file index, doc dates; guard
+                                               process writes alerts via the sealed inbox)
   db/            migrations.py (numbered), store.py (all DB access + audit)
 backend/tests/   pytest; fakes.py mocks AI/Ollama; synthetic fixtures only
+frontend/e2e/     Playwright smoke tests + axe accessibility check (Phase 6)
 frontend/src/
   pages/         one page per screen (+ *.test.tsx)
   components/    Avatar/, ui/ (design system), shared widgets

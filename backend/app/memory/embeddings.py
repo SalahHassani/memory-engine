@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import re
 import threading
 
@@ -71,6 +72,8 @@ class E5Embedder(IdleModel):
 
 
 def make_embedder(model_name: str, dim: int):
+    if os.environ.get("MEMORY_ENGINE_EMBEDDER") == "hash":  # browser tests: no model download
+        return HashEmbedder(dim)
     try:
         import sentence_transformers  # noqa: F401
     except ImportError:

@@ -14,5 +14,5 @@ export default defineConfig({
   },
   preview: { host: '127.0.0.1', port: 4173 },
   build: { sourcemap: false },
-  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'] },
+  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
 })
