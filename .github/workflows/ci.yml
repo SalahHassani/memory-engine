@@ -60,6 +60,35 @@ jobs:
       - run: npm test
       - run: npm audit --audit-level=high
 
+  e2e:
+    # Phase 6: browser smoke tests (setup, unlock, journal, Ctrl+K) + axe accessibility
+    # check, against the real backend on a throwaway data folder. No AI, no model downloads.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --group dev
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results/
+          retention-days: 7
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:

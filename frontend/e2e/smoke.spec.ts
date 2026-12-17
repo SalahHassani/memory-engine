@@ -1,0 +1,67 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+// Synthetic test passphrase for a throwaway data folder (never a real one).
+const PASS = 'alex-beispiel-test-passphrase'
+
+async function unlock(page: Page) {
+  await page.goto('/')
+  const setup = page.getByRole('button', { name: 'Create my encrypted space' })
+  const unlockBtn = page.getByRole('button', { name: 'Unlock' })
+  await expect(setup.or(unlockBtn)).toBeVisible()
+  if (await setup.isVisible()) {
+    await page.getByLabel('Create a passphrase (at least 10 characters)').fill(PASS)
+    await page.getByLabel('Repeat passphrase').fill(PASS)
+    await page.getByLabel('I understand that a lost passphrase means lost data.').check()
+    await setup.click()
+    await page.getByRole('button', { name: 'Not now' }).click() // recovery kit offer
+  } else {
+    await page.getByLabel('Passphrase').fill(PASS)
+    await unlockBtn.click()
+  }
+  const lock = page.getByRole('button', { name: 'Lock' })
+  const tour = page.getByRole('button', { name: 'Skip the tour' })
+  await expect(lock.or(tour)).toBeVisible()
+  if (await tour.isVisible()) await tour.click() // first-run welcome tour
+  await expect(lock).toBeVisible()
+}
+
+async function expectNoSeriousA11yIssues(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  const serious = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
+  for (const v of serious) for (const n of v.nodes) console.log(v.id, n.target.join(' '), n.failureSummary)
+  expect(serious.map((v) => `${v.id}: ${v.nodes.length} element(s)`)).toEqual([])
+}
+
+test('setup screen is accessible', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: /Create my encrypted space|Unlock/ })).toBeVisible()
+  await expectNoSeriousA11yIssues(page)
+})
+
+test('create the account and unlock', async ({ page }) => {
+  await unlock(page)
+  await expectNoSeriousA11yIssues(page)
+})
+
+test('write a journal entry', async ({ page }) => {
+  await unlock(page)
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Journal' }).click()
+  await page.getByLabel('Write an entry').fill('Heute habe ich mit Alex Beispiel Fahrradfahren geübt.')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(page.getByText('Fahrradfahren geübt')).toBeVisible()
+})
+
+test('Ctrl+K finds the entry', async ({ page }) => {
+  await unlock(page)
+  await page.keyboard.press('Control+k')
+  const box = page.getByRole('dialog', { name: 'Search everything' })
+  await expect(box).toBeVisible()
+  await box.getByRole('combobox').fill('Fahrradfahren')
+  await expect(
+    box
+      .getByRole('listbox', { name: 'Results' })
+      .getByText(/Fahrradfahren/)
+      .first(),
+  ).toBeVisible()
+})
