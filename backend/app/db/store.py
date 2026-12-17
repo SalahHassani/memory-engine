@@ -26,6 +26,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "extract_on_save": True,  # learn facts right after an entry is saved (else only on "Process today")
     "last_backup_at": None,  # set when an encrypted backup is exported
     "backup_snoozed_until": None,  # "remind me later" on the weekly backup prompt
+    "model_routing": {},  # task -> claude | local | auto (defaults in ai/routing.py)
+    "model_idle_minutes": 5,  # unload idle local models after this many minutes (0 = never)
     "offline_fallback": True,  # chat falls back to the local Ollama model when Claude is unreachable
     "future_years": 10,  # Future Me speaks from this many years ahead (1-30)
     # Healthy use (Phase 3): after this many messages in a day, Future Me gently suggests

@@ -207,7 +207,7 @@ def learn_now(eid: int, s=Depends(require_session)):
     if not e:
         raise HTTPException(404)
     try:
-        return extract_entry(s.store, s.ai, s.retriever, s.config, e)
+        return extract_entry(s.store, s.router or s.ai, s.retriever, s.config, e)
     except AIError as exc:
         raise HTTPException(402 if "cap" in str(exc) else 503, str(exc)) from exc
 

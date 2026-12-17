@@ -8,6 +8,7 @@ import threading
 import wave
 from pathlib import Path
 
+from app.resources import IdleModel
 from app.speech.models import models_dir
 
 VOICES = {"en": "en_US-lessac-medium", "de": "de_DE-thorsten-medium"}
@@ -18,7 +19,7 @@ class TTSUnavailable(RuntimeError):
     pass
 
 
-class PiperTTS:
+class PiperTTS(IdleModel):
     def __init__(self, home: Path | None = None):
         self.dir = models_dir(home) / "piper"
         self._voices: dict = {}
@@ -43,7 +44,14 @@ class PiperTTS:
     def status(self) -> dict:
         return {lang: {"voice": v, "available": self.available(lang)} for lang, v in VOICES.items()}
 
+    def loaded(self) -> bool:
+        return bool(self._voices)
+
+    def _drop(self) -> None:
+        self._voices = {}
+
     def _load(self, name: str):
+        self._touch()
         with self._lock:
             if name not in self._voices:
                 from piper import PiperVoice

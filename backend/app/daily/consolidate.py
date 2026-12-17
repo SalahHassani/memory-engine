@@ -38,7 +38,7 @@ def process_today(ctx) -> dict:
     results, stop_reason = [], None
     for e in store.q("SELECT * FROM entries WHERE status='new' AND import_id IS NULL ORDER BY id"):
         try:
-            results.append(extract_entry(store, ctx.ai, ctx.retriever, ctx.config, e))
+            results.append(extract_entry(store, getattr(ctx, "router", None) or ctx.ai, ctx.retriever, ctx.config, e))
         except AIError as exc:
             stop_reason = str(exc)
             break

@@ -36,6 +36,12 @@ def assert_local_url(url: str) -> str:
     return url.rstrip("/")
 
 
+def _keep_alive(settings: dict) -> str | int:
+    """Ollama unloads its model after the same idle time as our own models (0 = keep loaded)."""
+    minutes = int(settings.get("model_idle_minutes", 5) or 0)
+    return f"{minutes}m" if minutes > 0 else -1
+
+
 class OllamaClient:
     def __init__(self, store, base_url: str = DEFAULT_URL, transport: httpx.BaseTransport | None = None):
         self.store = store
@@ -108,6 +114,7 @@ class OllamaClient:
             "model": model,
             "messages": [{"role": "system", "content": red_system}, *red_messages],
             "stream": False,
+            "keep_alive": _keep_alive(settings),
             "options": {"temperature": temperature, "num_predict": max_tokens},
         }
         if schema:

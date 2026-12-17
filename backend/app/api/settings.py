@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
+from app.ai.routing import routing_table
 from app.api.deps import COOKIE, get_state, require_session
 from app.security import secrets_store
 from app.security.backup import create_backup, restore_backup
@@ -39,6 +40,8 @@ class SettingsPatch(BaseModel):
     user_name: str | None = Field(default=None, max_length=100)
     extract_on_save: bool | None = None
     offline_fallback: bool | None = None
+    model_routing: dict[Literal["chat", "extract_facts", "documents"], Literal["claude", "local", "auto"]] | None = None
+    model_idle_minutes: int | None = Field(default=None, ge=0, le=24 * 60)
     ollama_model: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[\w.:/-]+$")
     claude_generator_opt_in: bool | None = None
     future_years: int | None = Field(default=None, ge=1, le=30)
@@ -79,6 +82,7 @@ def _view(s, state) -> dict:
             "embedding": state.embedder.name,
             "whisper": s.config.whisper_model,
         },
+        "model_routing": routing_table(s.store.get_settings()),
         "semantic_search": getattr(state.embedder, "semantic", False),
         "transcription_available": getattr(state.transcriber, "available", lambda: False)(),
         "redaction_categories": list(CATEGORIES),
@@ -109,6 +113,8 @@ def patch_settings(body: SettingsPatch, s=Depends(require_session), state=Depend
         if not all(1 <= d <= 3650 for d in days):
             raise HTTPException(400, "Check-back days must be between 1 and 3650.")
         changes["decision_followup_days"] = days
+    if "model_routing" in changes:
+        changes["model_routing"] = {**s.store.get_settings().get("model_routing", {}), **changes["model_routing"]}
     if changes:
         s.store.set_settings(changes)
     if "language" in changes and (state.config.home / "reminders.json").exists():

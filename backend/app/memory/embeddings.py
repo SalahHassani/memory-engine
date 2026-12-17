@@ -11,6 +11,8 @@ import threading
 
 import numpy as np
 
+from app.resources import IdleModel
+
 log = logging.getLogger(__name__)
 
 
@@ -36,7 +38,7 @@ class HashEmbedder:
         return np.stack([self._vec(t) for t in texts]) if texts else np.zeros((0, self.dim), np.float32)
 
 
-class E5Embedder:
+class E5Embedder(IdleModel):
     def __init__(self, model_name: str, dim: int = 384):
         self.model_name = model_name
         self.name = model_name
@@ -45,7 +47,14 @@ class E5Embedder:
         self._model = None
         self._lock = threading.Lock()
 
+    def loaded(self) -> bool:
+        return self._model is not None
+
+    def _drop(self) -> None:
+        self._model = None
+
     def _load(self):
+        self._touch()
         with self._lock:
             if self._model is None:
                 from sentence_transformers import SentenceTransformer

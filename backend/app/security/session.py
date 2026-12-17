@@ -8,9 +8,11 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.ai.client import AIClient
 from app.ai.ollama_client import OllamaClient
+from app.ai.routing import Router
 from app.db.migrations import migrate
 from app.db.store import Store
 from app.memory.retrieval import Retriever
@@ -48,6 +50,8 @@ class Unlocked:
     last_active: float = field(default_factory=time.monotonic)
     # Parsed uploads waiting for "Import" (memory only: gone when the app locks).
     imports: dict = field(default_factory=dict)
+    # Which model does which job (Phase 5): same contract as AIClient.complete.
+    router: Any = None
 
 
 class AppState:
@@ -249,6 +253,7 @@ class AppState:
         self.session = Unlocked(
             self.config, store, vault, retriever, ai, self.transcriber, db_key, media_key, jobs, local_ai
         )
+        self.session.router = Router(store, self.config, ai, local_ai)
         jobs.bind(self.session)
         store.audit("app.unlock")
         # Quick captures (Phase 4): keep inbox.pub right, then open what arrived while locked.
@@ -284,6 +289,20 @@ class AppState:
         if s and token and hmac.compare_digest(token, s.token):
             return s
         return None
+
+    def unload_idle_models(self) -> list[str]:
+        """Give RAM back: drop local models unused for `model_idle_minutes` (Phase 5)."""
+        from app.resources import unload_idle
+
+        s = self.session
+        minutes = 5.0
+        if s:
+            try:
+                minutes = float(s.store.get_settings().get("model_idle_minutes", 5) or 0)
+            except Exception:
+                pass
+        models = [self._embedder, self._transcriber, getattr(self, "tts", None), getattr(self, "vad", None)]
+        return unload_idle([m for m in models if m is not None], minutes)
 
     def autolock_if_idle(self) -> bool:
         s = self.session
