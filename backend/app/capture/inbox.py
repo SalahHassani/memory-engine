@@ -264,7 +264,10 @@ def status(s) -> dict:
         "SELECT SUM(status='new') AS waiting, SUM(status='failed') AS failed, "
         "SUM(status='processed' AND seen=0) AS unseen FROM inbox"
     )
+    from app.capture import phone
+
     return {
+        "phone_old_files": phone.status(s.config.home)["old_files"],
         "files": len(pending_files(s.config.home)),
         "waiting": int(row["waiting"] or 0),
         "failed": int(row["failed"] or 0),

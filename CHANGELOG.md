@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 4)
+- Phone inbox via Syncthing: files in `~/.memory-engine/inbox/phone/` (voice memos, `.txt`/`.md` notes, photos) are sealed into the encrypted inbox every few seconds, also while locked, then deleted. Syncthing temp files, hidden files and files still being written are ignored.
+- Settings → "Capture from your phone": step-by-step Syncthing / Möbius Sync guide, the folder to share, and a warning when files wait there for more than 24 hours (also shown under the header).
+- `docs/FUTURE_IDEAS.md`: the phone PWA over local Wi-Fi, written down for later.
+
 ### Added (Phase 4 step 3)
 - Quick-capture window at `/capture` (text, hold-to-talk, photo; Enter saves and closes, Esc closes), works while the app is locked.
 - `make install-hotkey` / `uninstall-hotkey`: global hotkey (default `Ctrl+Alt+Space`) on GNOME and KDE; prints what to bind elsewhere. `scripts/capture-window.sh` opens an app-style browser window and falls back to a plain dialog + inbox when the app isn't running.

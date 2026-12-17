@@ -105,6 +105,13 @@ def capture_status(s=Depends(require_session)):
     return inbox.status(s)
 
 
+@router.get("/phone")
+def phone_status(s=Depends(require_session)):
+    from app.capture import phone
+
+    return phone.status(s.config.home)
+
+
 @router.post("/seen")
 def capture_seen(s=Depends(require_session)):
     s.store.x("UPDATE inbox SET seen=1 WHERE status='processed' AND seen=0")

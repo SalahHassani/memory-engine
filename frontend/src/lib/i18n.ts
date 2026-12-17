@@ -593,6 +593,30 @@ const en = {
   'capture.processedOne': '1 new capture processed.',
   'capture.show': 'Show in Journal',
   'capture.dismiss': 'Dismiss',
+  'phone.title': 'Capture from your phone (Syncthing)',
+  'phone.intro':
+    'Record voice memos, write notes or take photos on your phone. Syncthing copies them straight to this computer (no cloud), the app encrypts them at once and deletes the originals, also from the phone.',
+  'phone.folder': 'Folder to share:',
+  'phone.copy': 'Copy path',
+  'phone.copied': 'Copied',
+  'phone.connected': 'Syncthing is connected to this folder.',
+  'phone.notConnected': 'Not shared with Syncthing yet.',
+  'phone.oldFiles':
+    '{n} file(s) have been waiting in the phone folder for more than 24 hours. They are not a type the app can take (text, audio, photo) or are too large. Move or delete them.',
+  'phone.step1':
+    'On this computer, install Syncthing (for example: sudo apt install syncthing) and open it at http://127.0.0.1:8384.',
+  'phone.step2': 'On your phone, install Syncthing (Android) or Möbius Sync (iPhone).',
+  'phone.step3':
+    'Pair the two devices: in Syncthing on the computer, "Add Remote Device" and scan or type the phone\'s device ID.',
+  'phone.step4':
+    'On the computer, "Add Folder" with the path above. Folder type: "Send & Receive". Share it with your phone.',
+  'phone.step5':
+    'On the phone, accept the folder and pick or create a folder there (for example "Memory Engine"). Also "Send & Receive", so deletions reach the phone.',
+  'phone.step6':
+    'Save a voice memo, a .txt note or a photo into that folder on the phone. Within a minute it appears here as "new captures processed".',
+  'phone.privacy':
+    'On the phone and while syncing, files are not encrypted by Memory Engine. Use phone encryption and a screen lock. Syncthing encrypts the transfer between your devices. Here, files are sealed within seconds and the originals deleted.',
+  'capture.phoneOld': '{n} file(s) have been waiting in the phone folder for over 24 hours. See Settings.',
   'capture.title': 'Quick capture',
   'capture.placeholder': "What's on your mind?",
   'capture.hold': 'Hold to talk',
@@ -1230,6 +1254,30 @@ const de: Partial<Dict> = {
   'capture.processedOne': '1 neue Notiz verarbeitet.',
   'capture.show': 'Im Journal zeigen',
   'capture.dismiss': 'Ausblenden',
+  'phone.title': 'Vom Handy aus notieren (Syncthing)',
+  'phone.intro':
+    'Nimm Sprachmemos auf, schreib Notizen oder mach Fotos auf dem Handy. Syncthing kopiert sie direkt auf diesen Computer (keine Cloud), die App verschlüsselt sie sofort und löscht die Originale, auch auf dem Handy.',
+  'phone.folder': 'Zu teilender Ordner:',
+  'phone.copy': 'Pfad kopieren',
+  'phone.copied': 'Kopiert',
+  'phone.connected': 'Syncthing ist mit diesem Ordner verbunden.',
+  'phone.notConnected': 'Noch nicht mit Syncthing geteilt.',
+  'phone.oldFiles':
+    '{n} Datei(en) liegen seit mehr als 24 Stunden im Handy-Ordner. Die App kann diesen Typ nicht übernehmen (Text, Audio, Foto) oder sie sind zu groß. Verschiebe oder lösche sie.',
+  'phone.step1':
+    'Installiere auf diesem Computer Syncthing (zum Beispiel: sudo apt install syncthing) und öffne es unter http://127.0.0.1:8384.',
+  'phone.step2': 'Installiere auf dem Handy Syncthing (Android) oder Möbius Sync (iPhone).',
+  'phone.step3':
+    'Verbinde die Geräte: In Syncthing auf dem Computer „Gerät hinzufügen“ und die Geräte-ID des Handys scannen oder eintippen.',
+  'phone.step4':
+    'Auf dem Computer „Ordner hinzufügen“ mit dem Pfad oben. Ordnertyp: „Senden & Empfangen“. Mit dem Handy teilen.',
+  'phone.step5':
+    'Auf dem Handy den Ordner annehmen und dort einen Ordner wählen oder anlegen (zum Beispiel „Memory Engine“). Auch „Senden & Empfangen“, damit Löschungen beim Handy ankommen.',
+  'phone.step6':
+    'Speichere ein Sprachmemo, eine .txt-Notiz oder ein Foto in diesen Ordner auf dem Handy. Innerhalb einer Minute erscheint es hier als „neue Notizen verarbeitet“.',
+  'phone.privacy':
+    'Auf dem Handy und während der Übertragung verschlüsselt Memory Engine die Dateien nicht. Nutze Geräteverschlüsselung und eine Bildschirmsperre. Syncthing verschlüsselt die Übertragung zwischen deinen Geräten. Hier werden die Dateien innerhalb von Sekunden versiegelt und die Originale gelöscht.',
+  'capture.phoneOld': '{n} Datei(en) warten seit über 24 Stunden im Handy-Ordner. Sieh in den Einstellungen nach.',
   'capture.title': 'Schnell notieren',
   'capture.placeholder': 'Was geht dir durch den Kopf?',
   'capture.hold': 'Halten zum Sprechen',

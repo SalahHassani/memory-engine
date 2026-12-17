@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../lib/app'
 import { CaptureNote } from '../components/CaptureNote'
+import { PhoneSync } from '../components/PhoneSync'
 
 function mockApi(status: Record<string, number>) {
   const calls: string[] = []
@@ -44,5 +45,34 @@ describe('Captures processed note', () => {
     )
     await waitFor(() => expect(calls).toContain('GET /api/capture/status'))
     expect(container.textContent).toBe('')
+  })
+})
+
+describe('Phone sync guide', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the folder to share, the steps and a warning for old files', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const body =
+          url === '/api/capture/phone'
+            ? { path: '/home/a/.memory-engine/inbox/phone', exists: true, syncthing: false, waiting: 1, old_files: 1 }
+            : { unlocked: false }
+        return new Response(JSON.stringify(body))
+      }),
+    )
+    render(
+      <AppProvider>
+        <PhoneSync />
+      </AppProvider>,
+    )
+    await screen.findByText('/home/a/.memory-engine/inbox/phone')
+    expect(screen.getByRole('alert').textContent).toContain('more than 24 hours')
+    expect(screen.getByText(/Möbius Sync/)).toBeTruthy()
+    expect(screen.getByText(/not encrypted by Memory Engine/)).toBeTruthy()
   })
 })
