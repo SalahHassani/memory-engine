@@ -218,8 +218,8 @@ export function SettingsPage() {
             .map(([k, v]) => `${k} = ${v}`)
             .join(' · ')}
         </p>
-        {!s.semantic_search && <p className="text-xs text-amber-700">{t('settings.semanticOff')}</p>}
-        {!s.transcription_available && <p className="text-xs text-amber-700">{t('settings.transcriptionOff')}</p>}
+        {!s.semantic_search && <p className="text-xs text-warn-text">{t('settings.semanticOff')}</p>}
+        {!s.transcription_available && <p className="text-xs text-warn-text">{t('settings.transcriptionOff')}</p>}
       </Section>
 
       <Section title={t('settings.spending')}>
@@ -551,7 +551,7 @@ export function SettingsPage() {
                   )}
                 </button>
                 {openLog === r.id && (
-                  <pre className="mt-2 text-xs whitespace-pre-wrap break-words max-h-96 overflow-auto bg-black/5 rounded p-2">
+                  <pre className="mt-2 text-xs whitespace-pre-wrap break-words max-h-96 overflow-auto bg-steel-950/5 rounded p-2">
                     {`SYSTEM:\n${r.redacted_payload.system}\n\n${r.redacted_payload.messages.map((m) => `${m.role.toUpperCase()}:\n${m.content}`).join('\n\n')}\n\nRESPONSE:\n${r.response_text ?? ''}`}
                   </pre>
                 )}
@@ -688,7 +688,7 @@ export function GeneratorSection({
         </label>
       </fieldset>
 
-      <div className="text-sm rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 dark:bg-amber-950 dark:text-amber-100 space-y-2">
+      <div className="text-sm rounded-xl border border-warn-300 bg-warn-50 text-warn-900 p-3 dark:bg-warn-950 dark:text-warn-100 space-y-2">
         <p role="note">{s.terms_note}</p>
         <label className="flex items-center gap-2">
           <input

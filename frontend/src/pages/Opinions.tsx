@@ -106,7 +106,7 @@ function Play() {
           ▶ {t('op.start')}
         </button>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger-text">
             {error}
           </p>
         )}
@@ -162,7 +162,7 @@ function Play() {
         <span className="text-xs muted">{t('op.keys')}</span>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}

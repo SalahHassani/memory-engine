@@ -442,7 +442,7 @@ export function Home() {
         )}
         {last?.offline && activity === 'idle' && (
           <p className="mt-1">
-            <span className="chip border-amber-400 text-amber-800 dark:text-amber-200" title={t('home.offlineHint')}>
+            <span className="chip border-warn-400 text-warn-800 dark:text-warn-200" title={t('home.offlineHint')}>
               📴 {t('home.offline')}
             </span>
           </p>
@@ -452,7 +452,7 @@ export function Home() {
             {last.memories.map((m) => (
               <button
                 key={m.id}
-                className="chip hover:bg-black/5"
+                className="chip hover:bg-steel-950/5"
                 onClick={() => setSource(m)}
                 title={t('home.source')}
               >
@@ -507,7 +507,7 @@ export function Home() {
       )}
       {help && <HelpCard help={help} />}
       {error && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="text-danger-text text-sm">
           {error}
         </p>
       )}
@@ -530,7 +530,7 @@ export function Home() {
         </button>
       </form>
       <button
-        className={`btn !rounded-full !px-6 !py-3 ${activity === 'listening' ? 'ring-4 ring-indigo-300' : ''}`}
+        className={`btn !rounded-full !px-6 !py-3 ${activity === 'listening' ? 'ring-4 ring-accent-300' : ''}`}
         onPointerDown={startTalk}
         onPointerUp={endTalk}
         onPointerLeave={endTalk}
@@ -554,7 +554,7 @@ export function Home() {
             {turns.map((x, i) => (
               <li key={i} className={x.role === 'user' ? 'text-right' : ''}>
                 <span
-                  className={`inline-block rounded-2xl px-3 py-2 ${x.role === 'user' ? 'bg-indigo-100 dark:bg-indigo-900' : 'bg-[var(--color-card)] border border-[var(--color-line)]'}`}
+                  className={`inline-block rounded-2xl px-3 py-2 ${x.role === 'user' ? 'bg-accent-100 dark:bg-accent-900' : 'bg-[var(--color-card)] border border-[var(--color-line)]'}`}
                 >
                   {x.text}
                 </span>

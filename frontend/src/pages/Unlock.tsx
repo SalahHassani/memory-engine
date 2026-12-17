@@ -97,7 +97,7 @@ export function Unlock() {
             </label>
             <div
               role="note"
-              className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 p-3 text-sm dark:bg-amber-950 dark:text-amber-100"
+              className="rounded-xl border border-warn-300 bg-warn-50 text-warn-900 p-3 text-sm dark:bg-warn-950 dark:text-warn-100"
             >
               {t('setup.warning')}
             </div>
@@ -137,7 +137,7 @@ export function Unlock() {
         )}
 
         {error && (
-          <p role="alert" className="text-red-600 text-sm">
+          <p role="alert" className="text-danger-text text-sm">
             {error}
           </p>
         )}
@@ -187,7 +187,7 @@ function RecoveryOffer({ pass, onFinish }: { pass: string; onFinish: () => void 
           <>
             <p className="muted">{t('recovery.offerText')}</p>
             {error && (
-              <p role="alert" className="text-red-600 text-sm">
+              <p role="alert" className="text-danger-text text-sm">
                 {error}
               </p>
             )}
@@ -271,7 +271,7 @@ function Recover({ onCancel }: { onCancel: () => void }) {
           />
         </label>
         {error && (
-          <p role="alert" className="text-red-600 text-sm">
+          <p role="alert" className="text-danger-text text-sm">
             {error}
           </p>
         )}

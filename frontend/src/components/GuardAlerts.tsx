@@ -45,7 +45,7 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
       {events.map((e) => (
         <li
           key={e.id}
-          className={`rounded-lg border p-2 ${e.severity === 'high' ? 'border-red-500' : 'border-amber-500/60'}`}
+          className={`rounded-lg border p-2 ${e.severity === 'high' ? 'border-danger-500' : 'border-warn-500/60'}`}
         >
           <p className="font-medium">
             {e.severity === 'high' ? '⚠ ' : ''}

@@ -100,7 +100,7 @@ export function CostDashboard() {
                       width={Math.max(1, bw - 2)}
                       height={bh}
                       rx={Math.min(4, (bw - 2) / 2)}
-                      fill="#5b6ee1"
+                      fill="var(--color-chart-1)"
                       opacity={hover === null || hover === i ? 1 : 0.5}
                     />
                   )}

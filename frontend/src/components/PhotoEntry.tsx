@@ -57,7 +57,7 @@ export function PhotoEntry({ entry, onChange }: { entry: Entry; onChange: (e: En
       )}
       {!meta.described && <p className="text-xs muted">{t('photo.looking')}</p>}
       {!!meta.described && !meta.answered && typeof meta.question === 'string' && (
-        <div className="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 p-3 space-y-2">
+        <div className="rounded-lg bg-accent-50 dark:bg-accent-950/40 p-3 space-y-2">
           <label htmlFor={`photo-answer-${entry.id}`} className="block text-sm font-medium">
             {meta.question}
           </label>
@@ -72,7 +72,7 @@ export function PhotoEntry({ entry, onChange }: { entry: Entry; onChange: (e: En
             {t('photo.answer')}
           </button>
           {error && (
-            <p role="alert" className="text-red-600 text-sm">
+            <p role="alert" className="text-danger-text text-sm">
               {error}
             </p>
           )}
@@ -86,7 +86,7 @@ export function PhotoEntry({ entry, onChange }: { entry: Entry; onChange: (e: En
 export function LinkSource({ entry }: { entry: Entry }) {
   const meta = entry.meta ?? {}
   return (
-    <div className="mt-2 border-l-2 border-indigo-300 pl-3 text-sm space-y-1">
+    <div className="mt-2 border-l-2 border-accent-300 pl-3 text-sm space-y-1">
       {typeof meta.quote === 'string' && <p className="italic">“{meta.quote}”</p>}
       {typeof meta.url === 'string' && <p className="muted break-all text-xs">{meta.url}</p>}
     </div>

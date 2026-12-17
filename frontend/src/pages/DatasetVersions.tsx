@@ -154,7 +154,7 @@ export function ExportDialog({ snapshot, onClose }: { snapshot: Snapshot; onClos
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-steel-950/40 p-4"
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <form onSubmit={submit} className="card w-full max-w-md space-y-3">
@@ -197,7 +197,7 @@ export function ExportDialog({ snapshot, onClose }: { snapshot: Snapshot; onClos
                 />
               </label>
             ) : (
-              <div className="rounded-lg border border-amber-500/60 bg-amber-500/10 p-3 text-sm space-y-2">
+              <div className="rounded-lg border border-warn-500/60 bg-warn-500/10 p-3 text-sm space-y-2">
                 <p>{t('versions.plainWarning')}</p>
                 <label className="flex items-start gap-2">
                   <input type="checkbox" checked={confirmPlain} onChange={(e) => setConfirmPlain(e.target.checked)} />
@@ -206,7 +206,7 @@ export function ExportDialog({ snapshot, onClose }: { snapshot: Snapshot; onClos
               </div>
             )}
             {error && (
-              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              <p role="alert" className="text-sm text-danger-600 dark:text-danger-400">
                 {error}
               </p>
             )}

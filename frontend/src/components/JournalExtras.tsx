@@ -81,7 +81,7 @@ export function JournalCalendar({ onPick }: { onPick: (day: string) => void }) {
               disabled={!n}
               onClick={() => onPick(day)}
               aria-label={t('journal.dayCount', { day: i + 1, n })}
-              className={`rounded-lg py-2 ${n ? 'hover:ring-2 ring-indigo-400' : 'opacity-50'}`}
+              className={`rounded-lg py-2 ${n ? 'hover:ring-2 ring-accent-400' : 'opacity-50'}`}
               style={n ? { background: `rgba(91,110,225,${0.15 + 0.6 * (n / max)})` } : undefined}
             >
               <div>{i + 1}</div>

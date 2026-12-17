@@ -217,8 +217,8 @@ export function Memory() {
             <span className="chip">{t(`status.${f.status}` as Key)}</span>
             {f.sensitivity !== 'normal' && <span className="chip">🔐 {t(`sens.${f.sensitivity}` as Key)}</span>}
             <span className="chip" title={t('memory.confidence')}>
-              <span className="inline-block h-1.5 w-10 rounded bg-black/10 overflow-hidden">
-                <span className="block h-full bg-indigo-400" style={{ width: `${f.confidence * 100}%` }} />
+              <span className="inline-block h-1.5 w-10 rounded bg-steel-950/10 overflow-hidden">
+                <span className="block h-full bg-accent-400" style={{ width: `${f.confidence * 100}%` }} />
               </span>
               {Math.round(f.confidence * 100)}%
             </span>
@@ -251,12 +251,12 @@ export function Memory() {
                 {t('memory.source')}
               </button>
             )}
-            <button className="btn !py-1 text-red-600" onClick={() => removeFact(f)}>
+            <button className="btn !py-1 text-danger-text" onClick={() => removeFact(f)}>
               {t('memory.delete')}
             </button>
           </div>
           {open[f.id] === 'source' && f.source && (
-            <blockquote className="mt-2 text-sm border-l-2 border-indigo-300 pl-3 whitespace-pre-wrap">
+            <blockquote className="mt-2 text-sm border-l-2 border-accent-300 pl-3 whitespace-pre-wrap">
               <span className="muted text-xs">{new Date(f.source.created_at).toLocaleString()}</span>
               <br />
               {f.source.text}

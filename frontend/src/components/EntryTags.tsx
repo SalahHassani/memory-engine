@@ -83,7 +83,7 @@ export function EntryTags({ entryId, tags, onChange }: { entryId: number; tags: 
             {t('memory.cancel')}
           </button>
           {error && (
-            <span role="alert" className="text-red-700">
+            <span role="alert" className="text-danger-text">
               {error}
             </span>
           )}

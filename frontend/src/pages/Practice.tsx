@@ -36,7 +36,7 @@ export function Practice() {
         <p className="text-sm muted">{t('pr.intro')}</p>
       </header>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}
@@ -89,7 +89,7 @@ function Scenario({ item, onDone }: { item: PracticeItem; onDone: () => void }) 
         {item.message}
       </p>
       {item.status === 'answered' && (
-        <p className="whitespace-pre-wrap border-l-4 border-indigo-400 pl-3">{item.reply}</p>
+        <p className="whitespace-pre-wrap border-l-4 border-accent-400 pl-3">{item.reply}</p>
       )}
       {item.status === 'skipped' && <p className="text-sm muted">{t('pr.skipped')}</p>}
       {item.status === 'open' && (
@@ -108,7 +108,7 @@ function Scenario({ item, onDone }: { item: PracticeItem; onDone: () => void }) 
             />
           </label>
           {error && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger-text">
               {error}
             </p>
           )}

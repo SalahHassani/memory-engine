@@ -5,7 +5,7 @@ export function HelpCard({ help }: { help: { title: string; lines: string[] } })
   return (
     <aside
       role="alert"
-      className="card border-rose-300 bg-rose-50 text-rose-950 dark:bg-rose-950 dark:text-rose-50 max-w-xl"
+      className="card border-danger-300 bg-danger-50 text-danger-950 dark:bg-danger-950 dark:text-danger-50 max-w-xl"
     >
       <p className="text-xs uppercase tracking-wide opacity-70">{t('help.real')}</p>
       <p className="font-semibold">{help.title}</p>

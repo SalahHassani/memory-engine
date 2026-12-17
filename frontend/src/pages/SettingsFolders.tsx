@@ -100,7 +100,7 @@ export function FoldersSettings() {
         </button>
       </form>
       {error && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-danger-400">
           {error}
         </p>
       )}

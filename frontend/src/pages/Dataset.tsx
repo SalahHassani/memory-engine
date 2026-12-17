@@ -106,9 +106,9 @@ export function StatsBar({ s }: { s: Stats }) {
               title={`${r.topic}: ${r.approved}`}
             >
               <span className="truncate">{r.topic.replace('_', ' ')}</span>
-              <span className="h-3 rounded bg-black/5 overflow-hidden">
+              <span className="h-3 rounded bg-steel-950/5 overflow-hidden">
                 <span
-                  className="block h-full rounded-r bg-indigo-400"
+                  className="block h-full rounded-r bg-accent-400"
                   style={{ width: `${(r.approved / max) * 100}%` }}
                 />
               </span>
@@ -125,14 +125,14 @@ function Meter({ label, value, max }: { label: string; value: number; max: numbe
   return (
     <div>
       <div
-        className="h-2 rounded bg-black/10 overflow-hidden"
+        className="h-2 rounded bg-steel-950/10 overflow-hidden"
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={value}
       >
-        <div className="h-full bg-indigo-400" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
+        <div className="h-full bg-accent-400" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
       </div>
       <p className="text-xs muted mt-1">{label}</p>
     </div>
@@ -371,7 +371,7 @@ export function Review({ onChange }: { onChange: () => void }) {
           </div>
         )}
         {error && (
-          <p className="text-sm text-red-700" role="alert">
+          <p className="text-sm text-danger-text" role="alert">
             {error}
           </p>
         )}

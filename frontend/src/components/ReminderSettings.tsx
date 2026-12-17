@@ -68,7 +68,7 @@ export function ReminderSettings() {
       </fieldset>
       <p className="muted sm:col-span-3">{t('reminders.note')}</p>
       {error && (
-        <p role="alert" className="text-red-600 sm:col-span-3">
+        <p role="alert" className="text-danger-text sm:col-span-3">
           {error}
         </p>
       )}

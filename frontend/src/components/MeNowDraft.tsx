@@ -43,15 +43,15 @@ export function MeNowDraft({ messageId, draft, sounds }: { messageId: number; dr
             {t('meNow.sounds', { n: sounds })}
           </span>
         )}
-        <button type="button" className="chip hover:bg-black/5" onClick={copy}>
+        <button type="button" className="chip hover:bg-steel-950/5" onClick={copy}>
           📋 {copied ? t('meNow.copied') : t('meNow.copy')}
         </button>
         {!done && (
           <>
-            <button type="button" className="chip hover:bg-black/5" onClick={() => send('me')}>
+            <button type="button" className="chip hover:bg-steel-950/5" onClick={() => send('me')}>
               👍 {t('meNow.yes')}
             </button>
-            <button type="button" className="chip hover:bg-black/5" onClick={() => setFixing(true)}>
+            <button type="button" className="chip hover:bg-steel-950/5" onClick={() => setFixing(true)}>
               ✏️ {t('meNow.no')}
             </button>
           </>
@@ -85,7 +85,7 @@ export function MeNowDraft({ messageId, draft, sounds }: { messageId: number; dr
       )}
       {done && <p role="status">{done}</p>}
       {error && (
-        <p role="alert" className="text-red-600">
+        <p role="alert" className="text-danger-text">
           {error}
         </p>
       )}

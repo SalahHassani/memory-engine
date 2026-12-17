@@ -13,7 +13,7 @@ export function Button({
   const cls =
     variant === 'link'
       ? 'underline'
-      : `btn ${variant === 'primary' ? 'btn-primary' : variant === 'danger' ? 'text-red-700 dark:text-red-300' : ''}`
+      : `btn ${variant === 'primary' ? 'btn-primary' : variant === 'danger' ? 'text-danger-700 dark:text-danger-300' : ''}`
   return <button type="button" className={`${cls} ${className}`} {...rest} />
 }
 
@@ -46,7 +46,7 @@ export function ErrorNote({ error, onRetry }: { error: string; onRetry?: () => v
   const { t } = useApp()
   if (!error) return null
   return (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-300 flex flex-wrap items-center gap-2">
+    <p role="alert" className="text-sm text-danger-700 dark:text-danger-300 flex flex-wrap items-center gap-2">
       <span>{error}</span>
       {onRetry && (
         <button type="button" className="underline" onClick={onRetry}>

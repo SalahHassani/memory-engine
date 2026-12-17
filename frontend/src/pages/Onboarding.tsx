@@ -110,7 +110,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         <div className="flex items-center gap-2 text-xs muted">
           <span>{t('onb.step', { n: Math.min(step + 1, STEPS), of: STEPS })}</span>
           <div className="flex-1 h-1.5 rounded-full bg-[var(--color-line)]" aria-hidden>
-            <div className="h-full rounded-full bg-indigo-500" style={{ width: `${(step / STEPS) * 100}%` }} />
+            <div className="h-full rounded-full bg-accent-500" style={{ width: `${(step / STEPS) * 100}%` }} />
           </div>
           {step < STEPS && (
             <button className="underline" onClick={finish}>
@@ -272,7 +272,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         )}
 
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger-text">
             {error}
           </p>
         )}

@@ -35,7 +35,7 @@ export function ModeChips({ mode, onChange }: { mode: ChatMode; onChange: (m: Ch
             disabled={!ready}
             title={ready ? `${t(`mode.${m}`)} (${i + 1})` : t('mode.soon')}
             onClick={() => onChange(m)}
-            className={`chip ${mode === m ? 'bg-indigo-600 text-white border-indigo-600' : 'hover:bg-black/5'} disabled:opacity-40`}
+            className={`chip ${mode === m ? 'bg-accent-600 text-white border-accent-600' : 'hover:bg-steel-950/5'} disabled:opacity-40`}
           >
             <span aria-hidden="true">{ICON[m]}</span> {t(`mode.${m}`)}
           </button>

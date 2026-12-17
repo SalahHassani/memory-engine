@@ -3,19 +3,16 @@
 /* dark: follows data-theme on <html>, which follows the system unless overridden. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --color-ink: #2b2a33;
-  --color-mist: #f6f4f1;
-  --color-card: #ffffff;
-  --color-line: #e7e3dd;
-  --color-soft: #6f6b78;
-}
+@import './styles/tokens.css';
 
 @layer base {
   html {
     background: var(--color-mist);
     color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   html.large-text {
     font-size: 118%;
@@ -23,82 +20,134 @@
   body {
     margin: 0;
     min-height: 100vh;
+    overflow-x: hidden; /* never sideways scrolling */
   }
+  /* Headings: tighter lines than body, more space above than below. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  /* Plain text links only; styled links (navigation, link buttons) keep their own colour. */
+  a:not([class]) {
+    color: var(--color-link);
+    text-underline-offset: 0.18em;
+  }
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: slashed-zero tabular-nums;
+  }
+  ::selection {
+    background: var(--color-accent-200);
+    color: var(--color-steel-950);
+  }
+  /* Visible focus on every control, never removed. */
   :focus-visible {
-    outline: 3px solid #7c9cff;
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
-    border-radius: 6px;
-  }
-  :root[data-theme='dark'] {
-    --color-ink: #ecebf2;
-    --color-mist: #17161c;
-    --color-card: #211f28;
-    --color-line: #34313d;
-    --color-soft: #a7a3b3;
-    color-scheme: dark;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) {
-      --color-ink: #ecebf2;
-      --color-mist: #17161c;
-      --color-card: #211f28;
-      --color-line: #34313d;
-      --color-soft: #a7a3b3;
-    }
+    border-radius: var(--radius-sm);
   }
 }
 
 @layer components {
   .card {
     background: var(--color-card);
-    border: 1px solid var(--color-line);
-    border-radius: 1rem;
+    border-radius: var(--radius-xl);
     padding: 1rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+  }
+  :root[data-theme='dark'] .card {
+    box-shadow: none;
+    border: 1px solid var(--color-line); /* shadows don't show on dark: a quiet edge instead */
   }
   .btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.4rem;
-    border-radius: 0.75rem;
-    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-lg);
+    padding: 0.5rem 1rem; /* more horizontal than vertical */
     font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap; /* button labels never break */
+    flex-shrink: 0;
     border: 1px solid var(--color-line);
     background: var(--color-card);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-xs);
     cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
   }
   .btn:hover {
-    filter: brightness(0.97);
+    background: var(--color-raised);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
+  /* The one most important action on a screen. */
   .btn-primary {
-    background: #5266dc;
-    border-color: #5266dc;
-    color: white;
+    background: var(--color-primary);
+    border-color: transparent;
+    color: var(--color-on-primary);
+    box-shadow: var(--shadow-on-color);
+  }
+  .btn-primary:hover {
+    background: color-mix(in oklch, var(--color-primary), var(--color-ember-700) 15%);
   }
   .btn-danger {
-    background: #c2413b;
-    border-color: #c2413b;
-    color: white;
+    background: var(--color-danger);
+    border-color: transparent;
+    color: var(--color-on-danger);
+    box-shadow: var(--shadow-on-color);
+  }
+  .btn-danger:hover {
+    background: color-mix(in oklch, var(--color-danger), var(--color-danger-800) 20%);
   }
   .input {
     width: 100%;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--color-line);
     background: var(--color-card);
-    padding: 0.55rem 0.8rem;
+    padding: 0.55rem 0.85rem;
     color: inherit;
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .input:hover {
+    border-color: var(--color-steel-300);
+  }
+  .input:focus-visible {
+    outline: none;
+    border-color: var(--color-focus);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-focus), transparent 70%);
   }
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
     border-radius: 999px;
-    padding: 0.1rem 0.55rem;
+    padding: 0.1rem 0.6rem;
     font-size: 0.75rem;
-    border: 1px solid var(--color-line);
+    background: var(--color-raised);
+    color: var(--color-soft);
   }
   .muted {
     color: var(--color-soft);
@@ -117,8 +166,13 @@
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
   }
 }
 
