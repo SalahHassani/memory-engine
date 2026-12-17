@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 5 step 3)
+- Document understanding (`files/understand.py`): document type from keywords tuned for
+  life in Germany (contract, payslip, tax, invoice, insurance, ID/residence permit, bank,
+  medical, certificate, authority letter, CV). IDs, bank and medical documents are
+  `secret` (never to Claude, never in chat context); payslips, tax, contracts and similar
+  are `private`.
+- Key dates from the wording ("gültig bis", "bis zum", "Kündigungsfrist", "fällig", and
+  English cues), only future dates. If the "documents" route allows a model (local by
+  default, only when Ollama is ready), it adds a short summary and may find more dates.
+- "Coming up" card on Home: confirmed dates with days left; dates found in documents are
+  suggested ("Remind you?") until I confirm or dismiss them (migration 26: `doc_dates`).
+
 ### Added (Phase 5 step 2)
 - File index (migration 25: `files`, `file_chunks`, `file_fts`): watched folders are
   indexed in the background when added and refreshed every 10 minutes while unlocked.

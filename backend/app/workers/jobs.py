@@ -141,8 +141,10 @@ def tag_entries(s, payload: dict, ctx) -> dict:
 def index_files(s, payload: dict, ctx) -> dict:
     """Incremental pass over the watched folders (Phase 5 step 2)."""
     from app.files.index import index_all
+    from app.files.understand import understand_pending
 
-    return index_all(s.store, s.retriever.embedder, ctx)
+    counts = index_all(s.store, s.retriever.embedder, ctx)
+    return {**counts, **understand_pending(s.store, s.router, None)}
 
 
 def register_all(queue) -> None:

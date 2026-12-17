@@ -729,6 +729,19 @@ MIGRATIONS: list[str] = [
     CREATE TRIGGER file_chunks_ad AFTER DELETE ON file_chunks BEGIN
         DELETE FROM file_fts WHERE rowid = old.id;
     END;
+    """,  # 26: Phase 5 step 3 - key dates found in documents; suggested until I confirm them.
+    """
+    CREATE TABLE doc_dates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('deadline','expiry','notice','payment')),
+        date TEXT NOT NULL,
+        meaning TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'suggested' CHECK (status IN ('suggested','confirmed','dismissed')),
+        created_at TEXT NOT NULL,
+        UNIQUE (file_id, kind, date)
+    );
+    CREATE INDEX idx_doc_dates_date ON doc_dates(status, date);
     """,
 ]
 
