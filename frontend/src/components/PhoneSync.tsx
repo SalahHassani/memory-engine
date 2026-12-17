@@ -41,7 +41,7 @@ export function PhoneSync() {
         </div>
       )}
       {st && st.old_files > 0 && (
-        <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">
+        <p role="alert" className="text-sm text-warn-700 dark:text-warn-300">
           {t('phone.oldFiles', { n: st.old_files })}
         </p>
       )}

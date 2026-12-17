@@ -67,7 +67,10 @@ export function Shortcuts() {
 
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setOpen(false)}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-steel-950/40 p-4"
+      onClick={() => setOpen(false)}
+    >
       <div
         role="dialog"
         aria-modal="true"

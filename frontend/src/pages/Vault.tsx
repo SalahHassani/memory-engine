@@ -54,7 +54,7 @@ export function Vault() {
         <input type="file" accept="video/*,image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
       </label>
       {error && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="text-danger-text text-sm">
           {error}
         </p>
       )}
@@ -73,7 +73,7 @@ export function Vault() {
                     {t('vault.view')}
                   </button>
                   <button
-                    className="underline text-red-600"
+                    className="underline text-danger-text"
                     onClick={() => {
                       const show = (on: boolean) =>
                         setHidden((h) => {

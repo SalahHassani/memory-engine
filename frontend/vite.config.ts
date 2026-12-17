@@ -13,6 +13,7 @@ export default defineConfig({
     proxy: { '/api': { target: 'http://127.0.0.1:8765', changeOrigin: false } },
   },
   preview: { host: '127.0.0.1', port: 4173 },
-  build: { sourcemap: false },
+  // Fonts never inlined as data: URLs (the CSP allows fonts from 'self' only).
+  build: { sourcemap: false, assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'], include: ['src/**/*.test.{ts,tsx}'] },
 })

@@ -238,7 +238,7 @@ export function Journal() {
 
       <form onSubmit={save} className="card space-y-3">
         {kind === 'checkin' && checkinQ && (
-          <div className="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 p-3 text-sm space-y-1">
+          <div className="rounded-lg bg-accent-50 dark:bg-accent-950/40 p-3 text-sm space-y-1">
             <p className="font-medium">{t('journal.checkinQuestion')}</p>
             <p>{checkinQ.text}</p>
             <label className="flex items-center gap-2 text-xs">
@@ -409,7 +409,7 @@ export function Journal() {
             {!semantic && <p className="text-xs muted">{t('journal.searchHint')}</p>}
             <ul className="mt-2 space-y-2">
               {hits.map((h) => (
-                <li key={h.id} className="text-sm border-l-2 border-indigo-300 pl-3">
+                <li key={h.id} className="text-sm border-l-2 border-accent-300 pl-3">
                   <span className="muted text-xs">
                     {h.date} · {h.kind} · {(h.score * 100).toFixed(0)}%
                   </span>
@@ -476,7 +476,7 @@ export function Journal() {
                     >
                       {t('journal.edit')}
                     </button>
-                    <button className="underline text-red-600" onClick={() => remove(e.id)}>
+                    <button className="underline text-danger-text" onClick={() => remove(e.id)}>
                       {t('journal.delete')}
                     </button>
                   </span>

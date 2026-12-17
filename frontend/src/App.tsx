@@ -61,7 +61,7 @@ function NavLink({ p, page, label }: { p: Page; page: Page; label: string }) {
     <a
       href={`#/${p}`}
       aria-current={page === p ? 'page' : undefined}
-      className={`px-3 py-1.5 rounded-lg text-sm ${page === p ? 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900 dark:text-indigo-100' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}
+      className={`px-3 py-1.5 rounded-lg text-sm ${page === p ? 'bg-accent-100 text-accent-900 dark:bg-accent-900 dark:text-accent-100' : 'hover:bg-steel-950/5 dark:hover:bg-white/10'}`}
     >
       {label}
     </a>
@@ -91,7 +91,7 @@ function NavGroup({ label, pages, page }: { label: string; pages: Page[]; page: 
   return (
     <details ref={ref} className="relative">
       <summary
-        className={`list-none cursor-pointer px-3 py-1.5 rounded-lg text-sm ${active ? 'bg-indigo-100 text-indigo-900 dark:bg-indigo-900 dark:text-indigo-100' : 'hover:bg-black/5 dark:hover:bg-white/10'}`}
+        className={`list-none cursor-pointer px-3 py-1.5 rounded-lg text-sm ${active ? 'bg-accent-100 text-accent-900 dark:bg-accent-900 dark:text-accent-100' : 'hover:bg-steel-950/5 dark:hover:bg-white/10'}`}
       >
         {label} ▾
       </summary>

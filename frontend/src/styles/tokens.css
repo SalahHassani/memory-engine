@@ -1,0 +1,149 @@
+/* Design tokens (Phase 6 step 1). The ONLY place for raw colour, shadow, radius, font and
+   motion values. Components use the semantic tokens (ink, mist, card, …) or the scales.
+   Contrast of every semantic text/background pair is checked in tokens.test.ts. */
+
+@theme {
+  --font-sans: 'Noto Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Noto Sans Mono', ui-monospace, monospace;
+
+  /* steel: blue-tinted neutrals: text, backgrounds, lines (hue 255) */
+  --color-steel-50: oklch(0.985 0.004 255);
+  --color-steel-100: oklch(0.962 0.007 255);
+  --color-steel-200: oklch(0.918 0.013 255);
+  --color-steel-300: oklch(0.848 0.02 255);
+  --color-steel-400: oklch(0.752 0.027 255);
+  --color-steel-500: oklch(0.655 0.032 255);
+  --color-steel-600: oklch(0.52 0.03 255);
+  --color-steel-700: oklch(0.485 0.027 255);
+  --color-steel-800: oklch(0.405 0.023 255);
+  --color-steel-900: oklch(0.325 0.019 255);
+  --color-steel-950: oklch(0.235 0.014 255);
+  /* accent: ice blue: links, focus, selection, charts (hue 232) */
+  --color-accent-50: oklch(0.985 0.016 232);
+  --color-accent-100: oklch(0.962 0.03 232);
+  --color-accent-200: oklch(0.918 0.054 232);
+  --color-accent-300: oklch(0.848 0.084 232);
+  --color-accent-400: oklch(0.752 0.115 232);
+  --color-accent-500: oklch(0.655 0.135 232);
+  --color-accent-600: oklch(0.545 0.128 232);
+  --color-accent-700: oklch(0.485 0.115 232);
+  --color-accent-800: oklch(0.405 0.097 232);
+  --color-accent-900: oklch(0.325 0.078 232);
+  --color-accent-950: oklch(0.235 0.061 232);
+  /* ember: fire orange: the one most important action per screen (hue 45) */
+  --color-ember-50: oklch(0.985 0.023 45);
+  --color-ember-100: oklch(0.962 0.042 45);
+  --color-ember-200: oklch(0.918 0.076 45);
+  --color-ember-300: oklch(0.848 0.118 45);
+  --color-ember-400: oklch(0.752 0.162 45);
+  --color-ember-500: oklch(0.655 0.19 45);
+  --color-ember-600: oklch(0.545 0.18 45);
+  --color-ember-700: oklch(0.485 0.162 45);
+  --color-ember-800: oklch(0.405 0.137 45);
+  --color-ember-900: oklch(0.325 0.11 45);
+  --color-ember-950: oklch(0.235 0.086 45);
+  /* danger: errors, destructive actions, high guard alerts only (hue 25) */
+  --color-danger-50: oklch(0.985 0.024 25);
+  --color-danger-100: oklch(0.962 0.044 25);
+  --color-danger-200: oklch(0.918 0.08 25);
+  --color-danger-300: oklch(0.848 0.124 25);
+  --color-danger-400: oklch(0.752 0.17 25);
+  --color-danger-500: oklch(0.655 0.2 25);
+  --color-danger-600: oklch(0.545 0.19 25);
+  --color-danger-700: oklch(0.485 0.17 25);
+  --color-danger-800: oklch(0.405 0.144 25);
+  --color-danger-900: oklch(0.325 0.116 25);
+  --color-danger-950: oklch(0.235 0.09 25);
+  /* warn: warnings (hue 75) */
+  --color-warn-50: oklch(0.985 0.019 75);
+  --color-warn-100: oklch(0.962 0.035 75);
+  --color-warn-200: oklch(0.918 0.064 75);
+  --color-warn-300: oklch(0.848 0.099 75);
+  --color-warn-400: oklch(0.752 0.136 75);
+  --color-warn-500: oklch(0.655 0.16 75);
+  --color-warn-600: oklch(0.545 0.152 75);
+  --color-warn-700: oklch(0.485 0.136 75);
+  --color-warn-800: oklch(0.405 0.115 75);
+  --color-warn-900: oklch(0.325 0.093 75);
+  --color-warn-950: oklch(0.235 0.072 75);
+  /* ok: success (hue 155) */
+  --color-ok-50: oklch(0.985 0.017 155);
+  --color-ok-100: oklch(0.962 0.031 155);
+  --color-ok-200: oklch(0.918 0.056 155);
+  --color-ok-300: oklch(0.848 0.087 155);
+  --color-ok-400: oklch(0.752 0.119 155);
+  --color-ok-500: oklch(0.655 0.14 155);
+  --color-ok-600: oklch(0.545 0.133 155);
+  --color-ok-700: oklch(0.485 0.119 155);
+  --color-ok-800: oklch(0.405 0.101 155);
+  --color-ok-900: oklch(0.325 0.081 155);
+  --color-ok-950: oklch(0.235 0.063 155);
+
+  /* Semantic colours (light). Dark values are set below. */
+  --color-mist: var(--color-steel-50);
+  --color-card: #ffffff;
+  --color-raised: var(--color-steel-100);
+  --color-line: var(--color-steel-200);
+  --color-ink: var(--color-steel-900);
+  --color-soft: var(--color-steel-600);
+  --color-link: var(--color-accent-700);
+  --color-focus: var(--color-accent-600);
+  --color-primary: var(--color-ember-500);
+  --color-on-primary: var(--color-ember-950);
+  --color-danger: var(--color-danger-600);
+  --color-on-danger: #ffffff;
+  --color-danger-text: var(--color-danger-700);
+  --color-warn-text: var(--color-warn-800);
+  --color-ok-text: var(--color-ok-700);
+  --color-chart-1: var(--color-accent-600);
+  --color-chart-2: var(--color-ember-500);
+  --color-chart-3: var(--color-ok-500);
+
+  /* Radii */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+
+  /* Shadows: thin layers, tinted with the steel hue (never pure black). */
+  --shadow-xs: 0 1px 1px oklch(0.3 0.03 255 / 0.06);
+  --shadow-sm: 0 1px 1px oklch(0.3 0.03 255 / 0.05), 0 1px 3px oklch(0.3 0.03 255 / 0.07);
+  --shadow-md:
+    0 1px 1px oklch(0.3 0.03 255 / 0.04), 0 2px 4px oklch(0.3 0.03 255 / 0.05), 0 6px 12px oklch(0.3 0.03 255 / 0.06);
+  --shadow-lg:
+    0 1px 2px oklch(0.3 0.03 255 / 0.04), 0 4px 8px oklch(0.3 0.03 255 / 0.05), 0 12px 28px oklch(0.3 0.03 255 / 0.08);
+  --shadow-on-color: 0 1px 2px oklch(0.3 0.06 45 / 0.18);
+
+  /* Motion: entrances ease-out, on-screen moves ease-in-out, exits ~20% shorter. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+}
+
+/* Dark mode: brand colours a little softer, surfaces from the same steel hue. */
+@layer base {
+  :root[data-theme='dark'] {
+    --color-mist: var(--color-steel-950);
+    --color-card: oklch(0.27 0.022 255);
+    --color-raised: var(--color-steel-900);
+    --color-line: var(--color-steel-800);
+    --color-ink: var(--color-steel-100);
+    --color-soft: var(--color-steel-400);
+    --color-link: var(--color-accent-300);
+    --color-focus: var(--color-accent-400);
+    --color-primary: var(--color-ember-400);
+    --color-on-primary: var(--color-ember-950);
+    --color-danger: var(--color-danger-500);
+    --color-on-danger: var(--color-danger-950);
+    --color-danger-text: var(--color-danger-300);
+    --color-warn-text: var(--color-warn-300);
+    --color-ok-text: var(--color-ok-300);
+    --color-chart-1: var(--color-accent-400);
+    --color-chart-2: var(--color-ember-400);
+    --color-chart-3: var(--color-ok-400);
+    color-scheme: dark;
+  }
+}

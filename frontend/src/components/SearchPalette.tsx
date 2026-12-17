@@ -98,7 +98,7 @@ export function SearchPalette() {
 
   let idx = -1
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[10vh]" onClick={close}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-steel-950/40 p-4 pt-[10vh]" onClick={close}>
       <div
         role="dialog"
         aria-modal="true"
@@ -146,7 +146,7 @@ export function SearchPalette() {
                         id={`sr-${i}`}
                         role="option"
                         aria-selected={i === sel}
-                        className={`rounded-lg px-2 py-1 cursor-pointer text-sm ${i === sel ? 'bg-indigo-100 dark:bg-indigo-900/40' : ''}`}
+                        className={`rounded-lg px-2 py-1 cursor-pointer text-sm ${i === sel ? 'bg-accent-100 dark:bg-accent-900/40' : ''}`}
                         onMouseEnter={() => setSel(i)}
                         onClick={() => pick(i)}
                       >

@@ -115,7 +115,7 @@ export function Capture({ close = () => window.close() }: { close?: () => void }
       <div className="flex items-center gap-2">
         <button
           type="button"
-          className={`btn ${phase === 'recording' ? 'bg-red-600 text-white' : ''}`}
+          className={`btn ${phase === 'recording' ? 'bg-danger-600 text-white' : ''}`}
           aria-pressed={phase === 'recording'}
           disabled={!Recorder.supported() || phase === 'saving'}
           onPointerDown={startTalk}

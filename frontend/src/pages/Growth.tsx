@@ -30,10 +30,10 @@ export function ReportCard({ r, onChange }: { r: Report; onChange?: () => void }
               </span>
               {onChange && f.status === 'suggested' && (
                 <>
-                  <button className="chip hover:bg-black/5" onClick={() => decide(f.id, true)}>
+                  <button className="chip hover:bg-steel-950/5" onClick={() => decide(f.id, true)}>
                     ✓ {t('memory.confirm')}
                   </button>
-                  <button className="chip hover:bg-black/5" onClick={() => decide(f.id, false)}>
+                  <button className="chip hover:bg-steel-950/5" onClick={() => decide(f.id, false)}>
                     ✗ {t('memory.reject')}
                   </button>
                 </>
@@ -53,14 +53,14 @@ export function ReportCard({ r, onChange }: { r: Report; onChange?: () => void }
       </div>
       <div>
         <div
-          className="h-2 rounded bg-black/10 overflow-hidden"
+          className="h-2 rounded bg-steel-950/10 overflow-hidden"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={ex.milestone}
           aria-valuenow={ex.total}
         >
           <div
-            className="h-full bg-indigo-400"
+            className="h-full bg-accent-400"
             style={{ width: `${Math.min(100, (ex.total / ex.milestone) * 100)}%` }}
           />
         </div>
@@ -119,7 +119,7 @@ export function Growth() {
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="text-danger-text text-sm">
           {error}
         </p>
       )}

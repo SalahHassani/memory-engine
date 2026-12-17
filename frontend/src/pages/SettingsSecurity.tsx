@@ -75,7 +75,7 @@ export function ChangePassphrase() {
         />
       </label>
       {msg && (
-        <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? '' : 'text-red-600'}`}>
+        <p role={msg.ok ? 'status' : 'alert'} className={`text-sm ${msg.ok ? '' : 'text-danger-text'}`}>
           {msg.text}
         </p>
       )}
@@ -136,7 +136,7 @@ export function RecoverySettings() {
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}
@@ -178,7 +178,7 @@ export function BackupLine({ refreshKey }: { refreshKey?: number }) {
   }, [refreshKey])
   if (!b) return null
   return (
-    <p className={`text-sm ${b.due ? 'text-amber-700 dark:text-amber-300' : 'muted'}`}>
+    <p className={`text-sm ${b.due ? 'text-warn-700 dark:text-warn-300' : 'muted'}`}>
       {t('backup.last')}: {lastBackupText(t, b)}
     </p>
   )
@@ -198,7 +198,7 @@ export function BackupReminder() {
   return (
     <div
       role="status"
-      className="w-full max-w-xl rounded-xl border border-amber-400/70 bg-amber-50 dark:bg-amber-950 p-3 text-sm flex flex-wrap items-center gap-2"
+      className="w-full max-w-xl rounded-xl border border-warn-400/70 bg-warn-50 dark:bg-warn-950 p-3 text-sm flex flex-wrap items-center gap-2"
     >
       <span className="mr-auto">
         💾 {t('backup.reminder')} ({t('backup.last')}: {lastBackupText(t, b)})

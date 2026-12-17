@@ -65,3 +65,10 @@ test('Ctrl+K finds the entry', async ({ page }) => {
       .first(),
   ).toBeVisible()
 })
+
+test('Home is accessible in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await unlock(page)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expectNoSeriousA11yIssues(page)
+})

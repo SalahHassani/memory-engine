@@ -103,7 +103,7 @@ export function TwoFutures() {
         </div>
         <p className="muted text-xs">{t('tf.label')}</p>
         {error && (
-          <p role="alert" className="text-red-600">
+          <p role="alert" className="text-danger-text">
             {error}
           </p>
         )}

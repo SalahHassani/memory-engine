@@ -54,7 +54,7 @@ export function LifeStory() {
                 aria-valuemin={0}
                 aria-valuemax={100}
               >
-                <span className="block h-full bg-indigo-500" style={{ width: `${c.progress}%` }} />
+                <span className="block h-full bg-accent-500" style={{ width: `${c.progress}%` }} />
               </span>
               <span className="block text-xs muted">{t(`ls.status.${c.status}`)}</span>
             </button>
@@ -163,7 +163,7 @@ function ChapterView({ chapterKey, onBack }: { chapterKey: string; onBack: () =>
           {c.title} · {c.progress}%
         </h1>
         <span className="block h-2 rounded-full bg-[var(--color-line)] overflow-hidden" aria-hidden>
-          <span className="block h-full bg-indigo-500" style={{ width: `${c.progress}%` }} />
+          <span className="block h-full bg-accent-500" style={{ width: `${c.progress}%` }} />
         </span>
       </header>
 
@@ -193,7 +193,7 @@ function ChapterView({ chapterKey, onBack }: { chapterKey: string; onBack: () =>
               {t('ls.save')}
             </button>
             <button
-              className={`btn ${recording ? 'bg-red-600 text-white' : ''}`}
+              className={`btn ${recording ? 'bg-danger-600 text-white' : ''}`}
               aria-pressed={recording}
               disabled={!Recorder.supported() || (busy && !recording)}
               onClick={dictate}
@@ -245,7 +245,7 @@ function ChapterView({ chapterKey, onBack }: { chapterKey: string; onBack: () =>
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-text">
           {error}
         </p>
       )}

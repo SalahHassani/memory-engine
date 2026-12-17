@@ -138,7 +138,7 @@ export function ImportPage() {
         </div>
         <p className="text-xs muted">{t('import.safety')}</p>
         {error && (
-          <p role="alert" className="text-red-600 text-sm">
+          <p role="alert" className="text-danger-text text-sm">
             {error}
           </p>
         )}
@@ -183,17 +183,17 @@ export function ImportPage() {
                 </div>
                 {(j.status === 'queued' || j.status === 'running') && (
                   <div
-                    className="h-1.5 rounded-full bg-black/10 overflow-hidden"
+                    className="h-1.5 rounded-full bg-steel-950/10 overflow-hidden"
                     role="progressbar"
                     aria-label={t('import.progress')}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(j.progress * 100)}
                   >
-                    <div className="h-full bg-indigo-500" style={{ width: `${Math.round(j.progress * 100)}%` }} />
+                    <div className="h-full bg-accent-500" style={{ width: `${Math.round(j.progress * 100)}%` }} />
                   </div>
                 )}
-                {j.error && <p className="text-sm text-red-600">{j.error}</p>}
+                {j.error && <p className="text-sm text-danger-text">{j.error}</p>}
               </li>
             ))}
           </ul>

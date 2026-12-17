@@ -43,7 +43,7 @@ export function CoverageMap({ cov }: { cov: Coverage }) {
             data-weak={a.weak || undefined}
             className={`rounded-xl border p-3 space-y-2 ${
               a.weak
-                ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/40 shadow-[0_0_14px_rgba(251,191,36,0.55)]'
+                ? 'border-warn-400 bg-warn-50 dark:bg-warn-950/40 shadow-[0_0_14px_rgba(251,191,36,0.55)]'
                 : 'border-[var(--color-line)]'
             }`}
             animate={
@@ -60,19 +60,17 @@ export function CoverageMap({ cov }: { cov: Coverage }) {
               </span>
             </div>
             <div
-              className="h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"
+              className="h-1.5 rounded-full bg-steel-950/10 dark:bg-white/10 overflow-hidden"
               role="meter"
               aria-label={a.label}
               aria-valuemin={0}
               aria-valuemax={cov.target_per_area}
               aria-valuenow={Math.min(a.approved, cov.target_per_area)}
             >
-              <div className="h-full rounded-full bg-indigo-500" style={{ width: `${Math.round(a.level * 100)}%` }} />
+              <div className="h-full rounded-full bg-accent-500" style={{ width: `${Math.round(a.level * 100)}%` }} />
             </div>
             <div className="text-xs muted flex gap-2">
-              {a.weak && (
-                <span className="font-medium text-amber-800 dark:text-amber-300">✦ {t('interview.weak')}</span>
-              )}
+              {a.weak && <span className="font-medium text-warn-800 dark:text-warn-300">✦ {t('interview.weak')}</span>}
               {a.pending > 0 && <span>{t('interview.pendingN', { n: a.pending })}</span>}
             </div>
           </motion.li>
@@ -225,7 +223,7 @@ export function Session({ onAnswered }: { onAnswered: () => void }) {
         </div>
       )}
       {error && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="text-danger-text text-sm">
           {error}
         </p>
       )}

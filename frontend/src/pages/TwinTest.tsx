@@ -95,7 +95,7 @@ export function TwinTest() {
         <section className="card space-y-3">
           {run?.status === 'done' && <Result run={run} />}
           {run?.status === 'failed' && (
-            <p role="alert" className="text-red-600 text-sm">
+            <p role="alert" className="text-danger-text text-sm">
               {run.error}
             </p>
           )}
@@ -126,7 +126,7 @@ export function TwinTest() {
             <p className="text-sm muted">{t('twin.needMore', { n: summary.approved_examples })}</p>
           )}
           {error && (
-            <p role="alert" className="text-red-600 text-sm">
+            <p role="alert" className="text-danger-text text-sm">
               {error}
             </p>
           )}
@@ -135,14 +135,14 @@ export function TwinTest() {
         <section className="card space-y-3" aria-busy="true">
           <p>{t('twin.preparing')}</p>
           <div
-            className="h-1.5 rounded-full bg-black/10 overflow-hidden"
+            className="h-1.5 rounded-full bg-steel-950/10 overflow-hidden"
             role="progressbar"
             aria-label={t('twin.preparing')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(run.progress * 100)}
           >
-            <div className="h-full bg-indigo-500" style={{ width: `${Math.round(run.progress * 100)}%` }} />
+            <div className="h-full bg-accent-500" style={{ width: `${Math.round(run.progress * 100)}%` }} />
           </div>
           <button className="btn" onClick={cancel}>
             {t('twin.cancel')}
@@ -164,9 +164,9 @@ export function TwinTest() {
                   key={i}
                   className={`text-left rounded-xl border p-4 space-y-2 ${
                     !reveal
-                      ? 'border-[var(--color-line)] hover:border-indigo-400'
+                      ? 'border-[var(--color-line)] hover:border-accent-400'
                       : mine
-                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
+                        ? 'border-ok-500 bg-ok-50 dark:bg-ok-950/40'
                         : 'border-[var(--color-line)] opacity-80'
                   }`}
                   onClick={() => pick(i)}
@@ -262,11 +262,18 @@ export function TwinChart({ points }: { points: TwinChartPoint[] }) {
             </text>
           </g>
         ))}
-        {points.length > 1 && <path d={d} fill="none" stroke="#5b6ee1" strokeWidth="2" />}
+        {points.length > 1 && <path d={d} fill="none" stroke="var(--color-chart-1)" strokeWidth="2" />}
         {points.map((p, i) => (
           <g key={p.id} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             <circle cx={x(i)} cy={y(p.twin_score)} r="14" fill="transparent" />
-            <circle cx={x(i)} cy={y(p.twin_score)} r="4.5" fill="#5b6ee1" stroke="var(--color-card)" strokeWidth="2" />
+            <circle
+              cx={x(i)}
+              cy={y(p.twin_score)}
+              r="4.5"
+              fill="var(--color-chart-1)"
+              stroke="var(--color-card)"
+              strokeWidth="2"
+            />
           </g>
         ))}
         {points.length > 0 && (

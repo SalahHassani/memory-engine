@@ -36,7 +36,7 @@ export type Health = {
   suggestions: Suggestion[]
 }
 
-const ACCENT = '#5b6ee1'
+const ACCENT = 'var(--color-chart-1)'
 const LANG_NAMES: Record<string, string> = { en: 'English', de: 'Deutsch' }
 function goTo(page: string) {
   window.location.hash = `#/${page}`
@@ -59,7 +59,7 @@ export function DataHealth() {
 
   if (error)
     return (
-      <p className="card text-red-700" role="alert">
+      <p className="card text-danger-text" role="alert">
         {error}
       </p>
     )
@@ -140,7 +140,7 @@ export function DataHealth() {
                   {a.approved}
                   {a.weak && <span className="sr-only"> {t('health.weak')}</span>}
                   {a.weak && (
-                    <span className="ml-1 text-amber-700" aria-hidden title={t('health.weak')}>
+                    <span className="ml-1 text-warn-text" aria-hidden title={t('health.weak')}>
                       !
                     </span>
                   )}

@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 6 step 1)
+- Design system (`frontend/src/styles/tokens.css`): steel/ice-blue/fire-orange palette in
+  OKLCH with one hue per family across all shades, blue-tinted neutrals, semantic colours
+  for light and dark, thin layered shadows tinted with the steel hue, radii, motion
+  durations and easings. The only place for raw values.
+- Noto Sans (variable) and Noto Sans Mono bundled with the app (no font requests to the
+  internet; never inlined as `data:` so the CSP stays strict). Code and codes use the mono
+  font with tabular, clearly marked zeros.
+- Shared motion presets (`lib/motion.ts`): ease-out entrances, shorter exits, popovers
+  from 0.95, 30 ms list stagger, press scale 0.97, icon crossfade, success pulse, error
+  shake, and a reduced-motion helper that keeps only fades.
+- Contrast test: every semantic text/background pair meets WCAG AA in light and dark
+  mode; scales keep one hue. Browser test: Home has no serious accessibility issues in
+  dark mode too.
+- Development-only token page (`npm run dev`, then `/#/dev/tokens`); not in the build.
+
+### Changed (Phase 6 step 1)
+- All pages use the new palette (old indigo/red/amber/green classes renamed to
+  accent/danger/warn/ok). Error and warning text now adapts to dark mode. Charts use the
+  chart tokens. Cards use a soft shadow instead of a border (a quiet edge in dark mode).
+  Buttons press to 0.97 and their labels don't wrap. Reduced motion keeps fades only.
+
 ### Added (Phase 6 step 0)
 - Phase 6 spec (`docs/specs/PHASE6_SPEC.md`): real app, design system, insights,
   organizer, guard+; design standards are a toolbox, used only where they fit.

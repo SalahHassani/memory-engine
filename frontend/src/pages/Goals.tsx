@@ -118,7 +118,7 @@ export function Goals() {
       </h1>
       <p className="muted">{t('goals.intro')}</p>
       {error && (
-        <p role="alert" className="text-red-600 text-sm">
+        <p role="alert" className="text-danger-text text-sm">
           {error}
         </p>
       )}
@@ -244,7 +244,7 @@ export function Goals() {
                       {t('common.edit')}
                     </button>
                     <button
-                      className="underline text-red-700"
+                      className="underline text-danger-text"
                       onClick={() => {
                         setHidden((h) => new Set(h).add(g.id))
                         schedule(
