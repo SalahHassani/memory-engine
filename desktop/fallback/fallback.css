@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light dark;
+  --bg: oklch(0.975 0.006 255);
+  --ink: oklch(0.24 0.02 255);
+  --soft: oklch(0.52 0.02 255);
+  --box: oklch(0.93 0.01 255);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(0.2 0.02 255);
+    --ink: oklch(0.94 0.008 255);
+    --soft: oklch(0.74 0.015 255);
+    --box: oklch(0.27 0.022 255);
+  }
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, sans-serif;
+}
+main {
+  max-width: 28rem;
+  padding: 2rem;
+  text-align: center;
+}
+h1 {
+  font-size: 1.4rem;
+  margin: 0.75rem 0 0.25rem;
+}
+pre {
+  text-align: left;
+  background: var(--box);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+.muted {
+  color: var(--soft);
+  font-size: 0.875rem;
+}

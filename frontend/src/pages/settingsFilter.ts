@@ -8,6 +8,12 @@ export type Group = (typeof GROUPS)[number]
 export const SettingsFilter = createContext<{ group: Group | null; query: string }>({ group: null, query: '' })
 export const useSettingsFilter = () => useContext(SettingsFilter)
 
+/** '#/settings/privacy' opens that group (the desktop tray links to the guard this way). */
+export function groupFromHash(hash: string): Group {
+  const g = hash.split('/')[2] as Group | undefined
+  return g && GROUPS.includes(g) ? g : 'ai'
+}
+
 export const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 
 export function sectionVisible(f: { group: Group | null; query: string }, group: Group, text: string) {

@@ -16,7 +16,7 @@ async function unlock(page: Page) {
     await setup.click()
     await page.getByRole('button', { name: 'Not now' }).click() // recovery kit offer
   } else {
-    await page.getByLabel('Passphrase').fill(PASS)
+    await page.getByLabel('Passphrase', { exact: true }).fill(PASS)
     await unlockBtn.click()
   }
   const lock = page.getByRole('button', { name: 'Lock' })
@@ -117,3 +117,11 @@ for (const width of [1280, 360]) {
     expect(problems).toEqual([])
   })
 }
+
+test('desktop tray hooks: Lock now event and guard link', async ({ page }) => {
+  await unlock(page)
+  await page.goto('/#/settings/privacy')
+  await expect(page.getByRole('tab', { name: 'Privacy & security' })).toHaveAttribute('aria-selected', 'true')
+  await page.evaluate("window.dispatchEvent(new Event('me:lock'))")
+  await expect(page.getByLabel('Passphrase', { exact: true })).toBeVisible()
+})

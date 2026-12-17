@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src http://127.0.0.1:*; img-src 'self'"
+    />
+    <title>Memory Engine</title>
+    <link rel="stylesheet" href="fallback.css" />
+  </head>
+  <body>
+    <main>
+      <img src="icon.png" alt="" width="72" height="72" />
+      <h1>Memory Engine</h1>
+      <p id="status" role="status">Connecting to your local Memory Engine…</p>
+      <div id="help" hidden>
+        <p>The app isn't running on this computer yet. Start it with one of these, then wait here:</p>
+        <pre>systemctl --user start memory-engine</pre>
+        <pre>make dev</pre>
+        <p class="muted">This window only ever talks to 127.0.0.1 (your own computer).</p>
+      </div>
+    </main>
+    <script src="fallback.js"></script>
+  </body>
+</html>

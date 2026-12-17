@@ -25,7 +25,7 @@ import { Shortcuts } from './components/Shortcuts'
 import { SearchPalette } from './components/SearchPalette'
 import { CaptureNote } from './components/CaptureNote'
 import { Dialog } from './components/ui'
-import { openSearch } from './lib/events'
+import { LOCK_NOW, openSearch } from './lib/events'
 
 const PAGES = [
   'home',
@@ -134,7 +134,8 @@ function ThemeButton() {
 }
 
 function pageFromHash(): Page {
-  const h = window.location.hash.replace('#/', '') as Page
+  // '#/settings/privacy' → 'settings' (the rest is for the page itself)
+  const h = window.location.hash.replace('#/', '').split('/')[0] as Page
   return PAGES.includes(h) ? h : 'home'
 }
 
@@ -153,6 +154,12 @@ export default function App() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
+  useEffect(() => {
+    const onLock = () => void lock()
+    window.addEventListener(LOCK_NOW, onLock)
+    return () => window.removeEventListener(LOCK_NOW, onLock)
+  }, [lock])
 
   if (!status) return <p className="p-8 muted">{t('common.loading')}</p>
   if (!status.unlocked) return <Unlock />

@@ -1,0 +1,13 @@
+{
+  "name": "memory-engine-desktop",
+  "private": true,
+  "version": "0.6.0",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build --bundles deb,appimage",
+    "icons": "tauri icon icon-source.png -o src-tauri/icons"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

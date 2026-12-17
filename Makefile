@@ -5,7 +5,7 @@ FRONTEND := frontend
 
 
 .PHONY: install-autostart uninstall-autostart install-hotkey uninstall-hotkey install-guard uninstall-guard
-.PHONY: models doctor perf
+.PHONY: models doctor perf desktop desktop-build
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
@@ -14,6 +14,8 @@ help:
 	@echo "make setup-lite install without the large local-model packages"
 	@echo "make dev        backend (127.0.0.1:8765) + frontend dev server (127.0.0.1:5173)"
 	@echo "make run        build the UI and serve everything from 127.0.0.1:8765"
+	@echo "make desktop    desktop window + tray (Tauri; needs Rust, see docs/DESKTOP.md)"
+	@echo "make desktop-build  build the .deb and AppImage"
 	@echo "make test       backend + frontend tests and dependency audits"
 	@echo "make perf       performance budget on the synthetic 10k-entry profile"
 	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
@@ -85,6 +87,16 @@ open-export:
 	cd $(BACKEND) && uv run python -m app.tools.open_export "$(abspath $(FILE))"
 
 test: test-backend test-frontend audit
+
+# ---- desktop window + tray (Phase 6, Tauri) ---------------------------------------
+# Needs Rust and the Linux libraries listed in docs/DESKTOP.md. The backend stays the
+# systemd service on 127.0.0.1:8765; the desktop app only shows it.
+desktop:
+	cd desktop && npm ci && npx tauri dev
+
+desktop-build:
+	cd desktop && npm ci && npm run build
+	@echo "Packages: desktop/src-tauri/target/release/bundle/{deb,appimage}/"
 
 clean:
 	rm -rf $(FRONTEND)/dist $(BACKEND)/.pytest_cache
