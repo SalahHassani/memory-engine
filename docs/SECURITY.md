@@ -94,6 +94,19 @@ directly.
 - **Documents (Phase 5):** IDs, residence permits, bank and medical documents are marked
   `secret`: never sent to Claude, never used as chat context; tested.
 
+- **Guard+ (Phase 6):** port alerts read `/proc/net/tcp*` for your own processes only.
+  Quarantine moves risky downloads (regular files directly in `~/Downloads`, no links) into
+  `~/.memory-engine/quarantine` (folder `0700`, files `000`, random names without extension);
+  Restore never overwrites. Opening a program or script from search shows its folder instead.
+- **Security review (Phase 6 step 9, by hand):** checked CSRF and Host/Origin checks, the
+  session cookie (HttpOnly, SameSite=Strict, lock revokes it), unlock/recover backoff,
+  parameterized SQL, organize/open/quarantine paths, XSS (React escaping, no raw HTML),
+  file parsing (separate process with memory/CPU/time limits), prompt injection (user text in
+  guarded tags, no AI tools), Tauri permissions (none for the page), `pip-audit` and
+  `npm audit` (clean). Fixed: query strings (search text) no longer reach the server log;
+  programs open as their folder; photo captions and decision options sit in guarded tags.
+  The automated claude-security scan still has to run before v0.6.0.
+
 ## What this does not protect against
 - Malware or another person using your computer **while the app is unlocked** (it can read
   what you can read). Auto-lock (default 15 minutes) narrows this.
