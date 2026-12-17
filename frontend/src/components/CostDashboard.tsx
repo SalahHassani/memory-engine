@@ -9,6 +9,9 @@ export type Costs = {
   period_eur: number
   daily_cap_eur: number
   local_tokens: number
+  saved_month_eur?: number
+  open_batches?: number
+  on_battery?: boolean
   by_day: { day: string; eur: number; tokens: number }[]
   by_feature: { feature: string; eur: number; tokens: number; requests: number; local_requests: number }[]
   by_month: { month: string; eur: number; tokens: number }[]
@@ -51,7 +54,19 @@ export function CostDashboard() {
           {t('costs.period', { n: c.days })}: <strong>{eur(c.period_eur)}</strong>
         </span>
         {c.local_tokens > 0 && <span className="muted">{t('costs.local', { n: k(c.local_tokens) })}</span>}
+        {(c.saved_month_eur ?? 0) > 0 && (
+          <span>
+            {t('costs.saved')}: <strong>{eur(c.saved_month_eur ?? 0)}</strong>
+          </span>
+        )}
       </div>
+      {((c.open_batches ?? 0) > 0 || c.on_battery) && (
+        <p className="text-xs muted" role="status">
+          {(c.open_batches ?? 0) > 0 && t('costs.batchesWaiting', { n: c.open_batches ?? 0 })}
+          {(c.open_batches ?? 0) > 0 && c.on_battery && ' · '}
+          {c.on_battery && t('costs.onBattery')}
+        </p>
+      )}
 
       {table ? (
         <table className="text-sm w-full">

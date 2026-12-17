@@ -25,6 +25,7 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 KINDS = (
+    "batch_poll",
     "transcribe",
     "embed",
     "extract",
@@ -40,6 +41,10 @@ KINDS = (
     "index_files",
 )
 ACTIVE = ("queued", "running")
+
+
+# OCR + embeddings (file index), entry embeddings, example generation, batch collection.
+HEAVY_KINDS = frozenset({"index_files", "embed", "generate", "batch_poll"})
 
 
 class JobCancelled(Exception):
@@ -128,7 +133,8 @@ class JobQueue:
             "INSERT INTO jobs (kind, payload, status, created_at) VALUES (?,?,'queued',?)", (kind, body, now_iso())
         )
         if self.mode == "inline":
-            self._run_one(jid)
+            if not (kind in HEAVY_KINDS and self.held_on_battery()):
+                self._run_one(jid)
         else:
             self._wake.set()
         return jid
@@ -164,7 +170,7 @@ class JobQueue:
         """Run queued jobs now, in this thread. Returns how many ran."""
         n = 0
         while n < max_jobs:
-            job = self.store.one("SELECT id FROM jobs WHERE status='queued' ORDER BY id LIMIT 1")
+            job = self._next_job()
             if not job:
                 break
             self._run_one(int(job["id"]))
@@ -172,13 +178,32 @@ class JobQueue:
         return n
 
     # ---- internals -------------------------------------------------------------
+    def held_on_battery(self) -> bool:
+        """Battery mode (Phase 6 step 7): heavy jobs wait while on battery."""
+        from app.resources import on_battery
+
+        try:
+            saver = bool(self.store.get_settings().get("battery_saver", True))
+        except Exception:
+            return False
+        return saver and on_battery()
+
+    def _next_job(self):
+        if self.held_on_battery():
+            marks = ",".join("?" * len(HEAVY_KINDS))
+            return self.store.one(
+                f"SELECT id FROM jobs WHERE status='queued' AND kind NOT IN ({marks}) ORDER BY id LIMIT 1",
+                tuple(sorted(HEAVY_KINDS)),
+            )
+        return self.store.one("SELECT id FROM jobs WHERE status='queued' ORDER BY id LIMIT 1")
+
     def _loop(self) -> None:
         while not self._stop.is_set():
             self._wake.wait(timeout=5)
             self._wake.clear()
             while not self._stop.is_set():
                 try:
-                    job = self.store.one("SELECT id FROM jobs WHERE status='queued' ORDER BY id LIMIT 1")
+                    job = self._next_job()
                 except Exception:  # database closed by lock
                     return
                 if not job:

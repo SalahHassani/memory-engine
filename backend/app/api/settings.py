@@ -42,6 +42,8 @@ class SettingsPatch(BaseModel):
     offline_fallback: bool | None = None
     model_routing: dict[Literal["chat", "extract_facts", "documents"], Literal["claude", "local", "auto"]] | None = None
     model_idle_minutes: int | None = Field(default=None, ge=0, le=24 * 60)
+    use_batch_api: bool | None = None
+    battery_saver: bool | None = None
     ollama_model: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[\w.:/-]+$")
     claude_generator_opt_in: bool | None = None
     future_years: int | None = Field(default=None, ge=1, le=30)
@@ -306,5 +308,11 @@ def snooze_backup(s=Depends(require_session)):
 @router.get("/costs")
 def costs(days: int = 30, s=Depends(require_session)):
     from app.ai.costs_report import report
+    from app.dataset.generator import open_batches
+    from app.resources import on_battery
 
-    return report(s.store, max(7, min(days, 90)))
+    return {
+        **report(s.store, max(7, min(days, 90))),
+        "open_batches": open_batches(s.store),
+        "on_battery": on_battery(),
+    }

@@ -71,6 +71,8 @@ export type Settings = {
     Record<'chat' | 'extract_facts' | 'documents' | 'weekly_summary', 'claude' | 'local' | 'auto'>
   >
   model_idle_minutes?: number
+  use_batch_api?: boolean
+  battery_saver?: boolean
   last_backup_at: string | null
   future_years: number
   healthy_use: boolean

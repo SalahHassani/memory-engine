@@ -784,6 +784,29 @@ MIGRATIONS: list[str] = [
         created_dirs TEXT NOT NULL DEFAULT '[]'
     );
     """,
+    # 30: Phase 6 step 7 - Message Batches for background work, and what they saved.
+    """
+    ALTER TABLE ai_request_log ADD COLUMN saved_eur REAL NOT NULL DEFAULT 0;
+    CREATE TABLE ai_batches (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        remote_id TEXT NOT NULL UNIQUE,
+        task TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','ended')),
+        ended_at TEXT
+    );
+    CREATE TABLE ai_batch_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        batch_id INTEGER NOT NULL REFERENCES ai_batches(id) ON DELETE CASCADE,
+        custom_id TEXT NOT NULL,
+        log_id INTEGER NOT NULL,
+        model TEXT NOT NULL,
+        mapping TEXT NOT NULL DEFAULT '{}',
+        context TEXT NOT NULL DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting','done','failed'))
+    );
+    CREATE INDEX idx_batch_items_custom ON ai_batch_items(custom_id, status);
+    """,
 ]
 
 

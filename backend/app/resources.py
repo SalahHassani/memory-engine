@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import gc
 import time
+from pathlib import Path
 from typing import Any
 
 
@@ -49,3 +50,32 @@ def unload_idle(models: list[Any], idle_minutes: float, now: float | None = None
     if done:
         gc.collect()
     return done
+
+
+# ---- Phase 6 step 7: battery mode ------------------------------------------------------
+POWER = Path("/sys/class/power_supply")
+_battery_cache: tuple[float, bool] | None = None
+
+
+def on_battery(power_dir: Path = POWER, now: float | None = None) -> bool:
+    """True when running on battery (no mains power online). Desktops and unknown: False."""
+    global _battery_cache
+    now = time.monotonic() if now is None else now
+    if power_dir == POWER and _battery_cache and now - _battery_cache[0] < 30:
+        return _battery_cache[1]
+    result = False
+    try:
+        supplies = [p for p in power_dir.iterdir() if (p / "type").exists()]
+        kinds = {p: (p / "type").read_text().strip() for p in supplies}
+        mains = [p for p, k in kinds.items() if k == "Mains"]
+        batteries = [p for p, k in kinds.items() if k == "Battery"]
+        if batteries:
+            if mains:
+                result = not any((p / "online").read_text().strip() == "1" for p in mains)
+            else:
+                result = any((p / "status").read_text().strip() == "Discharging" for p in batteries)
+    except OSError:
+        result = False
+    if power_dir == POWER:
+        _battery_cache = (now, result)
+    return result

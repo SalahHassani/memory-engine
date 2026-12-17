@@ -27,7 +27,9 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "last_backup_at": None,  # set when an encrypted backup is exported
     "backup_snoozed_until": None,  # "remind me later" on the weekly backup prompt
     "model_routing": {},  # task -> claude | local | auto (defaults in ai/routing.py)
-    "model_idle_minutes": 5,  # unload idle local models after this many minutes (0 = never)
+    "model_idle_minutes": 5,
+    "use_batch_api": True,  # Claude background work via Message Batches (half price, within 24 h)
+    "battery_saver": True,  # on battery, heavy jobs (OCR, embeddings, generation, batches) wait  # unload idle local models after this many minutes (0 = never)
     "offline_fallback": True,  # chat falls back to the local Ollama model when Claude is unreachable
     "future_years": 10,  # Future Me speaks from this many years ahead (1-30)
     # Healthy use (Phase 3): after this many messages in a day, Future Me gently suggests

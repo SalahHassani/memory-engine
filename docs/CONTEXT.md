@@ -65,7 +65,7 @@ inbox/). Never in the repo.
 - Server binds 127.0.0.1 only. All routes except capture-inbox writes need session + CSRF.
 - Everything at rest is encrypted (DB, vault, exports, inbox).
 - Every Anthropic call goes through `ai/client.py` (redaction, cap, logged in
-  `ai_request_log`). Secret-tagged items never go to any AI. Local model only via
+  `ai_request_log`), Message Batches included (`batch_request`). Secret-tagged items never go to any AI. Local model only via
   `ollama_client.py` (localhost).
 - User text is passed to models inside `<user_data>` tags (prompt-injection guard).
 - New facts/goals/tags are *suggested* until the user confirms. Nothing destructive

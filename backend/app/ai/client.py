@@ -17,7 +17,7 @@ from typing import Any
 
 from app.security.redaction import Redactor
 
-from .cost import estimate_cost_eur, request_cost_eur
+from .cost import BATCH_FACTOR, estimate_cost_eur, request_cost_eur
 
 
 class AIError(Exception):
@@ -105,28 +105,13 @@ class AIClient:
         """`system_prefix`: a stable start of the system prompt, sent as a cached block."""
         settings = self.store.get_settings()
         cap = float(settings.get("spending_cap_eur", 1.0))
-        redactor = Redactor(allowed=frozenset(settings.get("redaction_allowed", [])))
-        red_prefix = redactor.redact(system_prefix) if system_prefix else ""
-        red_system = redactor.redact(system)
-        red_messages = [{"role": m["role"], "content": redactor.redact(m["content"])} for m in messages]
-        payload_chars = len(red_prefix) + len(red_system) + sum(len(m["content"]) for m in red_messages)
+        kwargs, redactor, logged, payload_chars = self._prepare(
+            settings, model, system, messages, schema, max_tokens, effort, system_prefix
+        )
         estimate = estimate_cost_eur(self.config, model, payload_chars, expected_output_tokens=600)
         api = self._messages_api()
-        kwargs: dict[str, Any] = dict(
-            model=model,
-            max_tokens=max_tokens,
-            system=red_system,
-            messages=red_messages,
-            output_config={"effort": effort},
-        )
-        if red_prefix:
-            kwargs["system"] = [
-                {"type": "text", "text": red_prefix, "cache_control": {"type": "ephemeral"}},
-                {"type": "text", "text": red_system},
-            ]
-        if schema:
-            kwargs["output_config"]["format"] = {"type": "json_schema", "schema": schema}
-        logged_system = f"{red_prefix}\n\n{red_system}" if red_prefix else red_system
+        red_messages = kwargs["messages"]
+        logged_system = logged
         # Check the cap and reserve the estimate in one step, under the store lock, so two
         # parallel calls can't both see "room left" (review fix 0.6). The "sending" row
         # counts towards today's spend until it is settled below.
@@ -182,6 +167,124 @@ class AIClient:
             cost_eur=cost,
             redaction_counts=redactor.counts,
         )
+
+    @staticmethod
+    def _prepare(settings, model, system, messages, schema, max_tokens, effort, system_prefix=""):
+        """Redact everything that will be sent and build the request. Shared by normal and batch calls."""
+        redactor = Redactor(allowed=frozenset(settings.get("redaction_allowed", [])))
+        red_prefix = redactor.redact(system_prefix) if system_prefix else ""
+        red_system = redactor.redact(system)
+        red_messages = [{"role": m["role"], "content": redactor.redact(m["content"])} for m in messages]
+        payload_chars = len(red_prefix) + len(red_system) + sum(len(m["content"]) for m in red_messages)
+        kwargs: dict[str, Any] = dict(
+            model=model,
+            max_tokens=max_tokens,
+            system=red_system,
+            messages=red_messages,
+            output_config={"effort": effort},
+        )
+        if red_prefix:
+            kwargs["system"] = [
+                {"type": "text", "text": red_prefix, "cache_control": {"type": "ephemeral"}},
+                {"type": "text", "text": red_system},
+            ]
+        if schema:
+            kwargs["output_config"]["format"] = {"type": "json_schema", "schema": schema}
+        logged = f"{red_prefix}\n\n{red_system}" if red_prefix else red_system
+        return kwargs, redactor, logged, payload_chars
+
+    # ---- Phase 6 step 7: Message Batches (half price, result within 24 h) ---------------
+    def batch_request(
+        self,
+        *,
+        task: str,
+        model: str,
+        system: str,
+        messages: list[dict],
+        custom_id: str,
+        schema: dict | None = None,
+        max_tokens: int = 4000,
+        effort: str = "low",
+    ) -> tuple[dict, int, dict]:
+        """Redact, check the cap, log it as 'batched'. Returns (request, log_id, placeholder mapping).
+        The mapping stays in the encrypted database until the result is back."""
+        settings = self.store.get_settings()
+        cap = float(settings.get("spending_cap_eur", 1.0))
+        kwargs, redactor, logged, chars = self._prepare(settings, model, system, messages, schema, max_tokens, effort)
+        estimate = estimate_cost_eur(self.config, model, chars, expected_output_tokens=600) * BATCH_FACTOR
+        with self.store.lock:
+            spent = self.store.spend_today_eur()
+            if spent + estimate > cap:
+                raise SpendingCapReached(
+                    f"Today's AI spending cap (€{cap:.2f}) is reached (spent €{spent:.3f}). "
+                    "You can raise it in Settings, or continue tomorrow."
+                )
+            log_id = self.store.log_ai_request(
+                timestamp=_now(),
+                task=task,
+                model=model,
+                redacted_payload=json.dumps({"system": logged, "messages": kwargs["messages"]}, ensure_ascii=False),
+                status="batched",
+                cost_eur=estimate,
+                redaction_counts=json.dumps(redactor.counts),
+            )
+        return {"custom_id": custom_id, "params": kwargs}, log_id, dict(redactor.mapping)
+
+    def submit_batch(self, requests: list[dict]) -> str:
+        try:
+            return self._messages_api().batches.create(requests=requests).id
+        except Exception as exc:
+            raise (AIUnreachable if _unreachable(exc) else AIError)(_friendly_error(exc)) from exc
+
+    def batch_ended(self, remote_id: str) -> bool:
+        try:
+            return self._messages_api().batches.retrieve(remote_id).processing_status == "ended"
+        except Exception as exc:
+            raise (AIUnreachable if _unreachable(exc) else AIError)(_friendly_error(exc)) from exc
+
+    def batch_results(self, remote_id: str):
+        try:
+            return list(self._messages_api().batches.results(remote_id))
+        except Exception as exc:
+            raise (AIUnreachable if _unreachable(exc) else AIError)(_friendly_error(exc)) from exc
+
+    def settle_batch_item(
+        self, log_id: int, result, mapping: dict, model: str, schema: dict | None = None, restore: bool = True
+    ) -> AIResult | None:
+        """Record one batch result (cost at the batch price, and what that saved). None if it failed."""
+        if getattr(result, "type", "") != "succeeded":
+            self.store.update_ai_request(log_id, status="error", response_text=f"batch: {result.type}", cost_eur=0)
+            return None
+        resp = result.message
+        usage = getattr(resp, "usage", None)
+        uncached = int(getattr(usage, "input_tokens", 0) or 0)
+        cache_read = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
+        cache_write = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+        out_tok = int(getattr(usage, "output_tokens", 0) or 0)
+        full = request_cost_eur(self.config, model, uncached, out_tok, cache_read, cache_write)
+        cost = round(full * BATCH_FACTOR, 6)
+        raw = "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text")
+        refused = getattr(resp, "stop_reason", None) == "refusal"
+        self.store.update_ai_request(
+            log_id,
+            status="refused" if refused else "ok",
+            response_text=raw,
+            input_tokens=uncached + cache_read + cache_write,
+            output_tokens=out_tok,
+            cost_eur=cost,
+            saved_eur=round(full - cost, 6),
+        )
+        if refused:
+            return None
+        redactor = Redactor(mapping=dict(mapping))
+        data = None
+        if schema:
+            try:
+                parsed = parse_json_text(raw)
+                data = _restore_obj(parsed, redactor) if restore else parsed
+            except (json.JSONDecodeError, ValueError):
+                data = None
+        return AIResult(text=redactor.restore(raw) if restore else raw, data=data, log_id=log_id, cost_eur=cost)
 
 
 def _now() -> str:
