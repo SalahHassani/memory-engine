@@ -1,0 +1,10 @@
+#!/bin/sh
+# me: quick capture into Memory Engine from any terminal.
+#   me note "text" | me voice [file] | me photo <file> [caption]
+# Install once: ln -s "$PWD/cli/me" ~/.local/bin/me
+set -eu
+REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+PATH="$HOME/.local/bin:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+UV="${MEMORY_ENGINE_UV:-$(command -v uv || true)}"
+[ -n "$UV" ] || { echo "me: uv not found (https://docs.astral.sh/uv/)" >&2; exit 127; }
+PYTHONPATH="$REPO/backend" exec "$UV" run --quiet --no-sync --project "$REPO/backend" python -m app.capture.cli "$@"

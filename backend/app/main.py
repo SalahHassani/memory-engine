@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api import (
     auth,
+    capture,
     chat,
     daily,
     dataset,
@@ -71,9 +72,24 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
                 except Exception:
                     log.exception("autolock check failed")
 
-        task = asyncio.create_task(autolock_loop())
+        async def inbox_loop():
+            # Captures written straight into the inbox folder (CLI while the server was down,
+            # phone sync) are picked up within a few seconds while the app is unlocked.
+            from app.capture.inbox import pending_files
+
+            while True:
+                await asyncio.sleep(5)
+                try:
+                    s = state.session
+                    if s and pending_files(config.home):
+                        s.jobs.enqueue("inbox", dedupe=True)
+                except Exception:
+                    log.exception("inbox check failed")
+
+        tasks = [asyncio.create_task(autolock_loop()), asyncio.create_task(inbox_loop())]
         yield
-        task.cancel()
+        for task in tasks:
+            task.cancel()
         state.lock()
 
     app = FastAPI(title="Memory Engine", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -100,6 +116,7 @@ def create_app(config: Config | None = None, state: AppState | None = None) -> F
 
     for r in (
         auth,
+        capture,
         entries,
         memory,
         chat,

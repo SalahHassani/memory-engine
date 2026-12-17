@@ -84,7 +84,15 @@ def twin_test(s, payload: dict, ctx) -> dict:
     return run_job(s, payload, ctx)
 
 
+def inbox(s, payload: dict, ctx) -> dict:
+    """Open the sealed quick captures (Phase 4 inbox) and turn them into entries."""
+    from app.capture.inbox import drain
+
+    return drain(s)
+
+
 def register_all(queue) -> None:
+    queue.register("inbox", inbox)
     queue.register("twin_test", twin_test)
     queue.register("import", import_writing)
     queue.register("generate", generate)

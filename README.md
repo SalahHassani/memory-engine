@@ -111,6 +111,22 @@ Keep it away from the computer. You can change your passphrase any time in Setti
   Polish, Spanish; no AI involved) and a `distress` flag from the chat model, which works
   in any language.
 
+## Quick capture (Phase 4)
+
+Capturing never needs your passphrase; reading does. Quick captures go into an encrypted
+inbox (a sealed box: anyone on this computer can drop a note in, only the unlocked app can
+open it). After you unlock, they become entries and the app says "3 new captures processed".
+
+* **Hotkey:** `make install-hotkey` (GNOME and KDE are set up for you; choose another key
+  with `HOTKEY=Ctrl+Alt+N`). `Ctrl+Alt+Space` opens a small capture window from any app:
+  type and press Enter, hold the mic button to talk, or attach a photo. Esc closes. If the
+  app isn't running, a plain dialog takes the note and seals it into the inbox. On X11 the
+  window stays on top when `wmctrl` is installed.
+* **Terminal:** `ln -s "$PWD/cli/me" ~/.local/bin/me` once, then `me note "text"`,
+  `me voice` (records until Enter, needs `pw-record`, `parecord` or `arecord`), or
+  `me photo <file> [caption]`. Works even when the app isn't running: the note waits in
+  `~/.memory-engine/inbox/sealed/`. (Photos are kept until photo journaling arrives.)
+
 ## Future Me (Phase 3)
 
 * **Four modes** on Home (chips or keys 1–4): Companion; **Me Now** writes as you ("how would

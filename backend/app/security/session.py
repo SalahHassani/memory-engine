@@ -251,7 +251,13 @@ class AppState:
         )
         jobs.bind(self.session)
         store.audit("app.unlock")
+        # Quick captures (Phase 4): keep inbox.pub right, then open what arrived while locked.
+        from app.capture import inbox as capture_inbox
+
+        capture_inbox.write_public_key(self.config.home, media_key)
         jobs.start()
+        if capture_inbox.has_work(self.session):
+            jobs.enqueue("inbox", dedupe=True)
         return self.session
 
     def lock(self) -> None:

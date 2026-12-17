@@ -4,7 +4,7 @@ BACKEND := backend
 FRONTEND := frontend
 
 
-.PHONY: install-autostart uninstall-autostart
+.PHONY: install-autostart uninstall-autostart install-hotkey uninstall-hotkey
 .PHONY: models doctor perf
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
@@ -20,6 +20,7 @@ help:
 	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
 	@echo "make hooks      install the pre-commit hooks (incl. gitleaks secret scan)"
 	@echo "make doctor     check the setup (versions, keyring, models, Ollama, disk, backup, autostart)"
+	@echo "make install-hotkey [HOTKEY=Ctrl+Alt+Space]  global hotkey for the quick-capture window"
 	@echo "make install-autostart  start the backend (locked) at login + local reminders (systemd user)"
 	@echo "make open-export FILE=...  decrypt a dataset export (.meexport) next to the file"
 
@@ -110,3 +111,12 @@ uninstall-autostart:
 	-systemctl --user disable --now memory-engine.service memory-engine-reminders.timer
 	rm -f $(UNIT_DIR)/memory-engine.service $(UNIT_DIR)/memory-engine-reminders.service $(UNIT_DIR)/memory-engine-reminders.timer
 	systemctl --user daemon-reload
+
+# Global hotkey for the quick-capture window (Phase 4). GNOME and KDE are set up
+# automatically; elsewhere it prints what to bind.
+HOTKEY ?= Ctrl+Alt+Space
+install-hotkey:
+	@scripts/install-hotkey.sh install "$(HOTKEY)"
+
+uninstall-hotkey:
+	@scripts/install-hotkey.sh uninstall

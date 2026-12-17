@@ -49,6 +49,18 @@ directly.
   `make models` from pinned revisions over HTTPS and checked against pinned hashes (SHA-256
   for the models, the git blob hash for the small JSON configs); a mismatch deletes the file.
   They live in `~/.memory-engine/models/`, never in the repo (`*.onnx` is git-ignored).
+- **Encrypted inbox (Phase 4):** quick captures are sealed boxes (fresh X25519 key per item,
+  HKDF-SHA256, ChaCha20-Poly1305) for the inbox public key in `inbox.pub`. The private key is
+  derived from the media key with HKDF, so it exists only in memory while unlocked and
+  needs no extra key slot. `POST /api/capture` needs no session but can only write: it
+  answers with an id, never with content, is limited to 50 MB per item, 30 per minute and
+  300 per hour, refuses non-local Host/Origin headers, and stops at 500 waiting items or
+  2 GB. After unlock, items move into the encrypted database and the sealed files are
+  deleted; the sealed copy in the database is dropped once the item became an entry.
+  Unreadable files are renamed to `.bad`, never processed.
+- **Hotkey window (Phase 4):** opens `http://127.0.0.1:<port>/capture` only; the page uses
+  the write-only capture endpoint and can't read anything. Photo file names are replaced
+  by "photo" before upload.
 - **Autostart helper (Phase 3):** `make install-autostart` installs systemd *user* units (no
   root). The backend starts **locked**: nothing is readable until you unlock in the browser.
   The reminder timer reads only the plain schedule file and shows generic texts.
