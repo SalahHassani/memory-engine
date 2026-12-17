@@ -114,7 +114,15 @@ def split_walk(s, payload: dict, ctx) -> dict:
     return split_entry(s, int(payload["entry_id"]))
 
 
+def opinion_cards(s, payload: dict, ctx) -> dict:
+    """New opinion cards for the weakest areas, written by the local model (Ollama only)."""
+    from app.collect.opinions import generate_cards
+
+    return generate_cards(s, str(payload.get("language") or "en"))
+
+
 def register_all(queue) -> None:
+    queue.register("opinion_cards", opinion_cards)
     queue.register("split_walk", split_walk)
     queue.register("describe_photo", describe_photo)
     queue.register("inbox", inbox)

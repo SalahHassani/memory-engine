@@ -364,14 +364,19 @@ class Store:
         quality_detail: dict | None = None,
         reject_reason: str | None = None,
         vector: bytes | None = None,
+        origin_quality: str | None = None,
+        gold: bool = False,
     ) -> int:
         import secrets as _secrets
+
+        if origin_quality is None:  # who wrote the answer (Phase 4 spec 4)
+            origin_quality = "own_words" if source_kind == "correction" else "generated"
 
         uid = "ex_" + _secrets.token_hex(8)
         tid = self.x(
             "INSERT INTO training_examples (uid, created_at, messages_json, type, topic, language, source_entry_id, "
-            "source_kind, generator, quality, quality_detail, status, reject_reason, vector) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "source_kind, generator, quality, quality_detail, status, reject_reason, vector, origin_quality, gold) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 uid,
                 now_iso(),
@@ -387,6 +392,8 @@ class Store:
                 status,
                 reject_reason,
                 vector,
+                origin_quality,
+                int(gold),
             ),
         )
         self.audit("example.add", f"example:{tid}", {"type": type_, "status": status}, actor=actor)

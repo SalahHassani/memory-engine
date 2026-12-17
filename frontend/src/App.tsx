@@ -10,6 +10,7 @@ import { Goals } from './pages/Goals'
 import { Growth } from './pages/Growth'
 import { Dataset } from './pages/Dataset'
 import { Interview } from './pages/Interview'
+import { Opinions } from './pages/Opinions'
 import { ImportPage } from './pages/Import'
 import { TwinTest } from './pages/TwinTest'
 import { Vault } from './pages/Vault'
@@ -24,6 +25,7 @@ const PAGES = [
   'goals',
   'dataset',
   'interview',
+  'opinions',
   'import',
   'twin',
   'growth',
@@ -96,6 +98,7 @@ export default function App() {
         {page === 'goals' && <Goals />}
         {page === 'dataset' && <Dataset />}
         {page === 'interview' && <Interview />}
+        {page === 'opinions' && <Opinions />}
         {page === 'import' && <ImportPage />}
         {page === 'twin' && <TwinTest />}
         {page === 'growth' && <Growth />}

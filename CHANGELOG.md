@@ -9,6 +9,12 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 7)
+- Daily Question on Home: one a day, never repeats (also not an interview question), rotates across coverage areas (weakest first, no area twice a week), EN/DE bank, then new ones from the local model. Answers are journal entries.
+- Opinion Cards (Opinions page): fast statement/choice cards with a 2-minute timer and arrow keys. Taps go only to the values profile; a "why" becomes an entry and an own-words example (`source_kind: opinion`, no generator). Local model (Ollama only) writes new cards for weak areas when the bank runs low.
+- Values profile (Opinions → My values): editable, removable with undo, versioned.
+- Training examples gain `origin_quality` (own_words / light_edit / generated) and `gold`; source kinds `practice`, `life_story`, `opinion`, `photo`; generator `none` for own-words examples (migration 19).
+
 ### Added (Phase 4 step 6)
 - Talk walk: Journal → 🚶 Talk walk (up to 30 min) or any voice memo of 5+ minutes. Transcribed locally, then split into one entry per topic (TextTiling on the local embeddings + spoken cue phrases like "anyway" / "übrigens"), each with part number and a first topic tag. No AI call.
 - Calendar import (.ics) on the Import page: past events only, once each; title, time, place and notes kept, attendees and organisers never stored; recurring events imported once. The evening reflection asks about today's (or yesterday's) event.

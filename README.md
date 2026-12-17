@@ -144,6 +144,18 @@ open it). After you unlock, they become entries and the app says "3 new captures
   `me photo <file> [caption]`. Works even when the app isn't running: the note waits in
   `~/.memory-engine/inbox/sealed/`. 
 
+## Questions that draw you out (Phase 4)
+
+* **Daily Question:** one deep but quick question a day on Home ("What's a smell that
+  takes you back to childhood?"). It never repeats (not even an interview question),
+  rotates across life areas (weakest first) and comes from a built-in EN/DE bank; when
+  that is used up, the local model writes new ones. Your answer is a journal entry.
+* **Opinion Cards:** Opinions → Play: 20-30 "this or that" cards in two minutes (← and →
+  answer, ↓ skips). Taps only build your **values profile** (Opinions → My values, which
+  you can edit; every change is a new version). A one-sentence "why" also becomes an
+  example in your own words for review; no generator model is involved. When the cards
+  run low, the local model writes new ones for your weakest areas (never Claude).
+
 ## Future Me (Phase 3)
 
 * **Four modes** on Home (chips or keys 1–4): Companion; **Me Now** writes as you ("how would
