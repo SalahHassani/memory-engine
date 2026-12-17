@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.deps import require_session
-from app.collect import daily, opinions, practice
+from app.collect import daily, life_story, opinions, practice
 
 router = APIRouter(prefix="/api", tags=["collect"])
 
@@ -116,3 +117,67 @@ def practice_skip(answer_id: int, s=Depends(require_session)):
     if not practice.skip(s.store, answer_id):
         raise HTTPException(404)
     return {"ok": True}
+
+
+class StoryAnswerIn(BaseModel):
+    index: int = Field(ge=0, le=50)
+    text: str | None = Field(default=None, max_length=20000)
+    skip: bool = False
+    sensitivity: Literal["normal", "private", "secret"] = "normal"
+
+
+class SummaryIn(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+
+
+def _story(fn, *args, **kwargs):
+    try:
+        return fn(*args, **kwargs)
+    except LookupError as exc:
+        raise HTTPException(404) from exc
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.get("/life-story")
+def story_chapters(s=Depends(require_session)):
+    return {"chapters": life_story.chapters(s)}
+
+
+@router.get("/life-story/{key}")
+def story_chapter(key: str, s=Depends(require_session)):
+    return _story(life_story.chapter, s, key)
+
+
+@router.post("/life-story/{key}/answer")
+def story_answer(key: str, body: StoryAnswerIn, s=Depends(require_session)):
+    if not body.skip and not (body.text or "").strip():
+        raise HTTPException(422, "empty answer")
+    return _story(life_story.answer, s, key, body.index, body.text, skip=body.skip, sensitivity=body.sensitivity)
+
+
+@router.post("/life-story/{key}/draft")
+def story_draft(key: str, s=Depends(require_session)):
+    return _story(life_story.draft_summary, s, key)
+
+
+@router.post("/life-story/{key}/summary")
+def story_summary(key: str, body: SummaryIn, s=Depends(require_session)):
+    return _story(life_story.save_summary, s, key, body.text)
+
+
+DICTATE_MAX = 25 * 1024 * 1024
+
+
+@router.post("/life-story/dictate")
+async def story_dictate(audio: UploadFile = File(...), s=Depends(require_session)):
+    """Voice answer -> text I can edit. Transcribed locally in memory, never stored."""
+    from app.speech.transcribe import TranscriptionUnavailable
+
+    data = await audio.read(DICTATE_MAX + 1)
+    if not data or len(data) > DICTATE_MAX:
+        raise HTTPException(400, "Recording empty or too long")
+    try:
+        return {"text": await run_in_threadpool(life_story.transcribe, s, data)}
+    except TranscriptionUnavailable as exc:
+        raise HTTPException(501, str(exc)) from exc

@@ -155,6 +155,12 @@ open it). After you unlock, they become entries and the app says "3 new captures
   you can edit; every change is a new version). A one-sentence "why" also becomes an
   example in your own words for review; no generator model is involved. When the cards
   run low, the local model writes new ones for your weakest areas (never Claude).
+* **Life Story:** your autobiography in 15 chapters (childhood, family, school, moving,
+  work, love, hard times, beliefs, food, music, the future…), 6 guided questions each.
+  Type or talk (transcribed locally, never stored), in any language, and stop whenever
+  you like. Each answer becomes a story example in your words (secret answers never do).
+  At the end you write a short summary (the local model can draft it from your answers);
+  it becomes a story memory the twin can recall.
 * **Writing Practice:** Practice shows 3 everyday messages a day (a landlord's email, a
   friend's WhatsApp, a recruiter on LinkedIn…), adapted to your job and city once the twin
   knows them. You write the reply yourself; each reply becomes a gold "style" example in

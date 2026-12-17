@@ -578,8 +578,33 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_practice_day ON practice_answers(day, id);
     """,
+    # 21: Phase 4 step 9 - Life Story chapters (spec 3.1): guided questions, pause/resume,
+    # and a summary in my words at the end of each chapter.
+    """
+    CREATE TABLE life_story_chapters (
+        key TEXT PRIMARY KEY,
+        started_at TEXT,
+        summary TEXT,
+        summary_draft TEXT,
+        summary_entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL,
+        summary_example_id INTEGER REFERENCES training_examples(id) ON DELETE SET NULL,
+        finished_at TEXT
+    );
+    CREATE TABLE life_story_answers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chapter_key TEXT NOT NULL,
+        question_index INTEGER NOT NULL,
+        question TEXT NOT NULL,
+        answer TEXT,
+        status TEXT NOT NULL CHECK (status IN ('answered','skipped')),
+        sensitivity TEXT NOT NULL DEFAULT 'normal' CHECK (sensitivity IN ('normal','private','secret')),
+        entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL,
+        example_id INTEGER REFERENCES training_examples(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE (chapter_key, question_index)
+    );
+    """,
 ]
-
 FK_OFF = "-- fk-off"  # first line of a migration that rebuilds a table others point to
 
 

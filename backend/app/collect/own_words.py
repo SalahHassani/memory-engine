@@ -36,6 +36,7 @@ def add_example(
     source_kind: str,
     entry_id: int | None = None,
     gold: bool = False,
+    origin_quality: str = "own_words",
 ) -> int:
     store = s.store
     facts = store.list_facts()
@@ -62,9 +63,9 @@ def add_example(
         source_kind=source_kind,
         generator="none",
         status="rejected" if problems else "pending",
-        quality_detail={"own_words": True, "safe": not problems},
+        quality_detail={"own_words": origin_quality == "own_words", "safe": not problems},
         reject_reason="; ".join(problems) or None,
         vector=np.asarray(vec, dtype=np.float32).tobytes(),
-        origin_quality="own_words",
+        origin_quality=origin_quality,
         gold=gold,
     )
