@@ -36,7 +36,7 @@ export function LinkForm({ onSaved, onCancel }: { onSaved: (e: Entry) => void; o
         <textarea className="input mt-1 min-h-16" value={thought} onChange={(e) => setThought(e.target.value)} />
       </label>
       <div className="flex gap-2">
-        <button className="btn btn-primary" disabled={!thought.trim() || (!url.trim() && !quote.trim())}>
+        <button className="btn" disabled={!thought.trim() || (!url.trim() && !quote.trim())}>
           {t('link.save')}
         </button>
         <button type="button" className="btn" onClick={onCancel}>

@@ -92,7 +92,7 @@ export function ImportPage() {
               key={s}
               role="radio"
               aria-checked={source === s}
-              className={`btn ${source === s ? 'btn-primary' : ''}`}
+              className="btn"
               onClick={() => {
                 setSource(s)
                 setPreview(null)

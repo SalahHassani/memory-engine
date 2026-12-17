@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getTheme, setTheme, type Theme } from './lib/theme'
 import { useReminders } from './lib/reminders'
 import { useApp } from './lib/app'
@@ -24,6 +24,8 @@ import { SettingsPage } from './pages/Settings'
 import { Shortcuts } from './components/Shortcuts'
 import { SearchPalette } from './components/SearchPalette'
 import { CaptureNote } from './components/CaptureNote'
+import { Dialog } from './components/ui'
+import { openSearch } from './lib/events'
 
 const PAGES = [
   'home',
@@ -56,51 +58,57 @@ const NAV: (Page | { group: string; pages: Page[] })[] = [
   'settings',
 ]
 
-function NavLink({ p, page, label }: { p: Page; page: Page; label: string }) {
+function NavLink({ p, page, label, icon }: { p: Page; page: Page; label: string; icon?: string }) {
   return (
-    <a
-      href={`#/${p}`}
-      aria-current={page === p ? 'page' : undefined}
-      className={`px-3 py-1.5 rounded-lg text-sm ${page === p ? 'bg-accent-100 text-accent-900 dark:bg-accent-900 dark:text-accent-100' : 'hover:bg-steel-950/5 dark:hover:bg-white/10'}`}
-    >
+    <a href={`#/${p}`} aria-current={page === p ? 'page' : undefined} className="nav-link">
+      {icon && (
+        <span aria-hidden className="nav-icon">
+          {icon}
+        </span>
+      )}
       {label}
     </a>
   )
 }
 
-function NavGroup({ label, pages, page }: { label: string; pages: Page[]; page: Page }) {
+const ICON: Partial<Record<Page, string>> = { home: '🏠', journal: '📓', vault: '🔐', settings: '⚙️' }
+
+/** The full navigation: every page visible, grouped (no hidden dropdowns). */
+function NavList({ page }: { page: Page }) {
   const { t } = useApp()
-  const ref = useRef<HTMLDetailsElement>(null)
-  const active = pages.includes(page)
-  useEffect(() => {
-    if (ref.current) ref.current.open = false
-  }, [page])
-  useEffect(() => {
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      const d = ref.current
-      if (!d?.open) return
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !d.contains(e.target as Node)) d.open = false
-    }
-    document.addEventListener('click', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('click', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [])
   return (
-    <details ref={ref} className="relative">
-      <summary
-        className={`list-none cursor-pointer px-3 py-1.5 rounded-lg text-sm ${active ? 'bg-accent-100 text-accent-900 dark:bg-accent-900 dark:text-accent-100' : 'hover:bg-steel-950/5 dark:hover:bg-white/10'}`}
-      >
-        {label} ▾
-      </summary>
-      <div className="md:absolute md:z-30 md:mt-1 md:min-w-44 md:shadow-lg flex flex-col gap-1 p-1 md:rounded-xl md:border md:border-[var(--color-line)] md:bg-[var(--color-card)] pl-4 md:pl-1">
-        {pages.map((p) => (
-          <NavLink key={p} p={p} page={page} label={t(`nav.${p}` as Key)} />
-        ))}
-      </div>
-    </details>
+    <div className="flex flex-col gap-0.5">
+      {NAV.map((item) =>
+        typeof item === 'string' ? (
+          <NavLink key={item} p={item} page={page} icon={ICON[item]} label={t(`nav.${item}` as Key)} />
+        ) : (
+          <div key={item.group} className="nav-group" role="group" aria-labelledby={`nav-g-${item.group}`}>
+            <p id={`nav-g-${item.group}`} className="nav-group-label">
+              {t(`nav.group.${item.group}` as Key)}
+            </p>
+            {item.pages.map((p) => (
+              <NavLink key={p} p={p} page={page} label={t(`nav.${p}` as Key)} />
+            ))}
+          </div>
+        ),
+      )}
+    </div>
+  )
+}
+
+function SearchButton({ compact = false }: { compact?: boolean }) {
+  const { t } = useApp()
+  return (
+    <button
+      type="button"
+      className={compact ? 'bottom-item' : 'search-button'}
+      onClick={openSearch}
+      aria-label={t('search.open')}
+    >
+      <span aria-hidden>🔎</span>
+      <span className={compact ? '' : 'flex-1 text-left'}>{t('search.short')}</span>
+      {!compact && <kbd className="kbd">Ctrl K</kbd>}
+    </button>
   )
 }
 
@@ -112,7 +120,7 @@ function ThemeButton() {
   return (
     <button
       type="button"
-      className="btn text-sm"
+      className="btn btn-quiet btn-sm"
       aria-label={t('theme.label', { mode: t(`theme.${theme}` as Key) })}
       title={t('theme.label', { mode: t(`theme.${theme}` as Key) })}
       onClick={() => {
@@ -152,7 +160,7 @@ export default function App() {
     return <Onboarding onDone={() => setTourDone(true)} />
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="app-shell">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-[var(--color-card)] focus:p-2 focus:shadow"
@@ -161,48 +169,65 @@ export default function App() {
       </a>
       <Shortcuts />
       <SearchPalette />
-      <header className="border-b border-[var(--color-line)] bg-[var(--color-card)]">
-        <nav className="max-w-5xl mx-auto flex flex-wrap items-center gap-1 px-4 py-2" aria-label={t('a11y.mainNav')}>
-          <span className="font-semibold mr-3">{t('appName')}</span>
-          <button
-            type="button"
-            className="btn text-sm md:hidden ml-auto"
-            aria-expanded={menuOpen}
-            aria-controls="main-menu"
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            ☰ {t('nav.menu')}
-          </button>
-          <div
-            id="main-menu"
-            className={`${menuOpen ? 'flex' : 'hidden'} md:flex w-full md:w-auto flex-col md:flex-row md:items-center gap-1`}
-          >
-            {NAV.map((item) =>
-              typeof item === 'string' ? (
-                <NavLink key={item} p={item} page={page} label={t(`nav.${item}` as Key)} />
-              ) : (
-                <NavGroup key={item.group} label={t(`nav.group.${item.group}` as Key)} pages={item.pages} page={page} />
-              ),
-            )}
-          </div>
-          <div className="ml-auto flex gap-1">
-            <ThemeButton />
-            <button
-              className="btn text-sm"
-              onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
-              aria-label={t('shortcuts.title')}
-              title={t('shortcuts.title')}
-            >
-              ?
-            </button>
-            <button className="btn text-sm" onClick={() => lock()} aria-label={t('nav.lock')}>
-              🔒 {t('nav.lock')}
-            </button>
-          </div>
+      <aside className="sidebar" aria-label={t('a11y.mainNav')}>
+        <nav aria-label={t('a11y.mainNav')} className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
+          <a href="#/home" className="px-2 pt-1 text-[0.95rem] font-semibold tracking-tight">
+            {t('appName')}
+          </a>
+          <SearchButton />
+          <NavList page={page} />
         </nav>
+        <div className="flex items-center gap-1 border-t border-[var(--color-line)] p-3">
+          <ThemeButton />
+          <button
+            className="btn btn-quiet btn-sm"
+            onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))}
+            aria-label={t('shortcuts.title')}
+            title={t('shortcuts.title')}
+          >
+            ?
+          </button>
+          <button className="btn btn-sm ml-auto" onClick={() => lock()}>
+            🔒 {t('nav.lock')}
+          </button>
+        </div>
+      </aside>
+      <header className="topbar">
+        <a href="#/home" className="font-semibold tracking-tight">
+          {t('appName')}
+        </a>
+        <button className="btn btn-sm ml-auto" onClick={() => lock()}>
+          🔒 {t('nav.lock')}
+        </button>
       </header>
+      <nav className="bottombar" aria-label={t('nav.quick')}>
+        <a href="#/home" className="bottom-item" aria-current={page === 'home' ? 'page' : undefined}>
+          <span aria-hidden>🏠</span>
+          {t('nav.home')}
+        </a>
+        <a href="#/journal" className="bottom-item" aria-current={page === 'journal' ? 'page' : undefined}>
+          <span aria-hidden>📓</span>
+          {t('nav.journal')}
+        </a>
+        <SearchButton compact />
+        <button type="button" className="bottom-item" aria-haspopup="dialog" onClick={() => setMenuOpen(true)}>
+          <span aria-hidden>☰</span>
+          {t('nav.more')}
+        </button>
+      </nav>
+      <Dialog open={menuOpen} onClose={() => setMenuOpen(false)} title={t('nav.menu')} sheet>
+        <nav aria-label={t('a11y.mainNav')} className="max-h-[60vh] overflow-y-auto">
+          <NavList page={page} />
+        </nav>
+        <div className="flex items-center gap-1 border-t border-[var(--color-line)] pt-3">
+          <ThemeButton />
+          <button className="btn btn-sm ml-auto" onClick={() => setMenuOpen(false)}>
+            {t('ui.close')}
+          </button>
+        </div>
+      </Dialog>
       <CaptureNote />
-      <main id="main" tabIndex={-1} className="flex-1 w-full max-w-5xl mx-auto p-4 focus:outline-none">
+      <main id="main" tabIndex={-1} className="app-main focus:outline-none">
         {page === 'home' && <Home />}
         {page === 'journal' && <Journal />}
         {page === 'memory' && <Memory />}

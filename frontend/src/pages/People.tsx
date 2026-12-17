@@ -163,7 +163,7 @@ function PersonCard({ person, onRemove }: { person: Person; onRemove: () => void
       <div className="flex gap-2">
         {dirty && (
           <button
-            className="btn btn-primary text-sm"
+            className="btn text-sm"
             onClick={() => api.patch(`/api/people/${person.id}`, { role, notes }).catch(() => {})}
           >
             {t('pp.save')}

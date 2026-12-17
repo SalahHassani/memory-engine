@@ -5,7 +5,7 @@ import { useApp } from '../lib/app'
 import type { Key } from '../lib/i18n'
 import { answer, question, TOPICS, TYPES, type Example, type Stats } from '../lib/dataset'
 import { Versions } from './DatasetVersions'
-import { EmptyState, ErrorNote, UndoBar } from '../components/ui'
+import { EmptyState, ErrorNote, Tabs, UndoBar } from '../components/ui'
 import { useUndo } from '../components/ui/useUndo'
 
 const pct = (q: number) => `${Math.round(q * 100)}%`
@@ -46,19 +46,15 @@ export function Dataset() {
         </p>
       )}
       {stats && <StatsBar s={stats} />}
-      <div role="tablist" aria-label={t('dataset.title')} className="flex gap-1">
-        {(['review', 'browse', 'versions'] as const).map((k) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={tab === k}
-            className={`btn ${tab === k ? 'btn-primary' : ''}`}
-            onClick={() => setTab(k)}
-          >
-            {t(`dataset.tab.${k}` as Key)}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label={t('dataset.title')}
+        value={tab}
+        onChange={setTab}
+        tabs={(['review', 'browse', 'versions'] as const).map((k) => ({
+          value: k,
+          label: t(`dataset.tab.${k}` as Key),
+        }))}
+      />
       {tab === 'review' && <Review onChange={loadStats} />}
       {tab === 'browse' && <Browse onChange={loadStats} />}
       {tab === 'versions' && <Versions />}
@@ -331,7 +327,7 @@ export function Review({ onChange }: { onChange: () => void }) {
               <textarea className="input" rows={5} value={a} onChange={(e) => setA(e.target.value)} autoFocus />
             </label>
             <div className="flex gap-2">
-              <button className="btn btn-primary" onClick={saveEdit}>
+              <button className="btn" onClick={saveEdit}>
                 {t('dataset.saveApprove')}
               </button>
               <button className="btn" onClick={() => setEditing(false)}>

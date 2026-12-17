@@ -45,36 +45,38 @@ export function Tabs<T extends string>({
   }
 
   return (
-    <div role="tablist" aria-label={label} className="tabs">
-      {tabs.map((tab, i) => {
-        const active = tab.value === value
-        return (
-          <button
-            key={tab.value}
-            ref={(el) => {
-              refs.current[i] = el
-            }}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            aria-controls={panelId}
-            tabIndex={active ? 0 : -1}
-            className={`tab ${active ? 'tab-active' : ''}`}
-            onClick={() => onChange(tab.value)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            {active && (
-              <motion.span
-                layoutId={reduce ? undefined : `tab-${group}`}
-                transition={move}
-                className="tab-highlight"
-                aria-hidden
-              />
-            )}
-            <span className="relative">{tab.label}</span>
-          </button>
-        )
-      })}
+    <div className="tabs-scroll">
+      <div role="tablist" aria-label={label} className="tabs">
+        {tabs.map((tab, i) => {
+          const active = tab.value === value
+          return (
+            <button
+              key={tab.value}
+              ref={(el) => {
+                refs.current[i] = el
+              }}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls={panelId}
+              tabIndex={active ? 0 : -1}
+              className={`tab ${active ? 'tab-active' : ''}`}
+              onClick={() => onChange(tab.value)}
+              onKeyDown={(e) => onKey(e, i)}
+            >
+              {active && (
+                <motion.span
+                  layoutId={reduce ? undefined : `tab-${group}`}
+                  transition={move}
+                  className="tab-highlight"
+                  aria-hidden
+                />
+              )}
+              <span className="relative">{tab.label}</span>
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

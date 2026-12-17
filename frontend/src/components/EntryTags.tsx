@@ -39,7 +39,7 @@ export function EntryTags({ entryId, tags, onChange }: { entryId: number; tags: 
       {shown.map((x) => (
         <span
           key={x.id}
-          className={`chip ${x.status === 'suggested' ? 'border-dashed opacity-80' : ''}`}
+          className={`chip ${x.status === 'suggested' ? 'chip-suggested' : ''}`}
           title={t(`tags.kind.${x.kind}` as Key)}
         >
           {x.value}

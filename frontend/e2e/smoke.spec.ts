@@ -72,3 +72,48 @@ test('Home is accessible in dark mode', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expectNoSeriousA11yIssues(page)
 })
+
+const PAGES = [
+  'home',
+  'journal',
+  'memory',
+  'people',
+  'goals',
+  'dataset',
+  'interview',
+  'lifestory',
+  'opinions',
+  'practice',
+  'import',
+  'twin',
+  'growth',
+  'health',
+  'vault',
+  'settings',
+]
+
+for (const width of [1280, 360]) {
+  test(`every page: accessible, one h1, no sideways scroll at ${width}px`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.setViewportSize({ width, height: 800 })
+    await unlock(page)
+    const problems: string[] = []
+    for (const p of PAGES) {
+      await page.goto(`/#/${p}`)
+      await page.waitForLoadState('networkidle')
+      await page
+        .locator('main h1')
+        .first()
+        .waitFor({ timeout: 3000 })
+        .catch(() => {})
+      const h1 = await page.locator('main h1').count()
+      if (h1 !== 1) problems.push(`${p}: ${h1} h1`)
+      const overflow = await page.evaluate<number>('document.documentElement.scrollWidth - window.innerWidth')
+      if (overflow > 0) problems.push(`${p}: ${overflow}px sideways scroll`)
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+      for (const v of violations.filter((x) => x.impact === 'serious' || x.impact === 'critical'))
+        problems.push(`${p}: ${v.id} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`)
+    }
+    expect(problems).toEqual([])
+  })
+}

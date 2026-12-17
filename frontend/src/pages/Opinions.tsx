@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
 import { keyToAnswer, type CardAnswer, type OpinionCard, type Profile, type ProfileItem } from '../lib/collect'
+import { Tabs } from '../components/ui'
 
 const ROUND_SECONDS = 120
 
@@ -15,19 +16,15 @@ export function Opinions() {
         <h1 className="text-xl font-semibold">🃏 {t('op.title')}</h1>
         <p className="text-sm muted">{t('op.intro')}</p>
       </header>
-      <div role="tablist" className="flex gap-2">
-        {(['play', 'profile'] as const).map((k) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={tab === k}
-            className={`btn ${tab === k ? 'btn-primary' : ''}`}
-            onClick={() => setTab(k)}
-          >
-            {t(k === 'play' ? 'op.play' : 'op.profile')}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label={t('nav.opinions')}
+        value={tab}
+        onChange={setTab}
+        tabs={(['play', 'profile'] as const).map((k) => ({
+          value: k,
+          label: t(k === 'play' ? 'op.play' : 'op.profile'),
+        }))}
+      />
       {tab === 'play' ? <Play /> : <ValuesProfile />}
     </div>
   )
@@ -228,7 +225,7 @@ function ValuesProfile() {
                       <button
                         key={a}
                         aria-pressed={it.answer === a}
-                        className={`btn text-sm ${it.answer === a ? 'btn-primary' : ''}`}
+                        className="btn text-sm"
                         onClick={() => it.answer !== a && set(it, a)}
                       >
                         {label}

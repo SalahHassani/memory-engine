@@ -489,7 +489,7 @@ export function Journal() {
                       onChange={(ev) => setEditText(ev.target.value)}
                     />
                     <div className="flex gap-2">
-                      <button className="btn btn-primary" onClick={() => saveEdit(e.id)}>
+                      <button className="btn" onClick={() => saveEdit(e.id)}>
                         {t('memory.save')}
                       </button>
                       <button className="btn" onClick={() => setEditing(null)}>

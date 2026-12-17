@@ -337,6 +337,7 @@ export function Home() {
 
   return (
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
+      <h1 className="sr-only">{t('nav.home')}</h1>
       <GuardAlerts mode="home" />
       <TodayPanel />
       <ComingUp />
@@ -491,7 +492,7 @@ export function Home() {
             <s className="muted">{correction.old}</s> → <strong>{correction.new}</strong>
           </p>
           <div className="flex gap-2">
-            <button className="btn btn-primary !py-1" onClick={applyCorrection}>
+            <button className="btn !py-1" onClick={applyCorrection}>
               {t('home.correctionYes')}
             </button>
             <button className="btn !py-1" onClick={() => setCorrection(null)}>

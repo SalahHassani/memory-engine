@@ -74,7 +74,7 @@ export function DailyQuestion({ onAnswered }: { onAnswered?: () => void } = {}) 
             onChange={(e) => setMore(e.target.value)}
           />
           <div className="flex gap-2">
-            <button className="btn btn-primary" disabled={!more.trim()}>
+            <button className="btn" disabled={!more.trim()}>
               {t('dq.more')}
             </button>
             <button type="button" className="btn" onClick={() => setFollow(null)}>
@@ -106,7 +106,7 @@ export function DailyQuestion({ onAnswered }: { onAnswered?: () => void } = {}) 
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <button className="btn btn-primary" disabled={!text.trim() || busy}>
+            <button className="btn" disabled={!text.trim() || busy}>
               {t('dq.save')}
             </button>
             <button type="button" className="btn" onClick={skip}>

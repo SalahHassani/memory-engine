@@ -68,7 +68,7 @@ export function PhotoEntry({ entry, onChange }: { entry: Entry; onChange: (e: En
             onChange={(e) => setAnswer(e.target.value)}
             maxLength={20000}
           />
-          <button className="btn btn-primary text-sm" disabled={busy || !answer.trim()} onClick={send}>
+          <button className="btn text-sm" disabled={busy || !answer.trim()} onClick={send}>
             {t('photo.answer')}
           </button>
           {error && (

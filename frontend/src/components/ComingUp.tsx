@@ -47,7 +47,7 @@ export function ComingUp() {
           <button type="button" className="underline" onClick={() => void set(d.id, 'confirmed')}>
             {t('comingUp.confirm')}
           </button>
-          <button type="button" className="underline opacity-70" onClick={() => void set(d.id, 'dismissed')}>
+          <button type="button" className="underline muted" onClick={() => void set(d.id, 'dismissed')}>
             {t('comingUp.dismiss')}
           </button>
         </div>

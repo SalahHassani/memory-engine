@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added (Phase 6 step 3)
+- New app shell: a sidebar on wide screens (search button with Ctrl K hint, every page visible in groups,
+  theme / shortcuts / Lock at the bottom); on phones a top bar plus a bottom bar (Home, Journal, Search,
+  More), where More opens the full menu as a bottom sheet.
+- Settings: five groups as tabs (AI & costs, Privacy & security, Files & capture, Language & look,
+  Backup & data) and a settings search across all groups (EN and DE words, accents ignored).
+- Browser test that visits every page at 1280 px and 360 px: one heading, no sideways scroll, no
+  serious accessibility issue.
+
+### Changed (Phase 6 step 3)
+- One orange main action per screen: card, edit and Settings buttons are normal buttons now.
+- Selected choices (language, import source, answers) use a quiet blue tint instead of orange.
+- Dataset, Opinions and Memory view switches use the shared tabs; tabs scroll inside their row.
+- Faint see-through text replaced with the readable gray; Memory dropdowns have labels; Home has a
+  heading for screen readers.
+
 ### Added (Phase 6 step 2)
 - Shared components in `components/ui`: Button (variants, small size, busy state, type
   "button" by default), Field/TextInput/TextArea/Select (label above, hint and error wired

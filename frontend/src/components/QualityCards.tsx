@@ -73,7 +73,7 @@ export function QualityCards({ onChange }: { onChange?: () => void }) {
             {s.text}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button className="btn btn-primary" onClick={() => mark(s, true)}>
+            <button className="btn" onClick={() => mark(s, true)}>
               {t('quality.sensYes')}
             </button>
             <button className="btn" onClick={() => mark(s, false)}>
@@ -99,7 +99,7 @@ export function QualityCards({ onChange }: { onChange?: () => void }) {
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <button className="btn btn-primary" onClick={() => merge(p)}>
+            <button className="btn" onClick={() => merge(p)}>
               {t('quality.merge')}
             </button>
             <button className="btn" onClick={() => keepBoth(p)}>

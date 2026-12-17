@@ -58,7 +58,7 @@ export function TodayPanel() {
             <span className="text-sm">{t('today.captures', { n: d.captures })}</span>
             {d.streak > 0 && <span className="text-sm">🔥 {t('today.streak', { n: d.streak })}</span>}
             {d.suggestion && (
-              <button className="btn btn-primary ml-auto" onClick={() => goTo(TARGET[d.suggestion!.kind])}>
+              <button className="btn ml-auto" onClick={() => goTo(TARGET[d.suggestion!.kind])}>
                 ⏱ {t(`today.sug.${d.suggestion.kind}` as Key, { n: d.suggestion.n ?? 0 })}
               </button>
             )}
