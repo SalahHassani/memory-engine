@@ -807,6 +807,19 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_batch_items_custom ON ai_batch_items(custom_id, status);
     """,
+    # 31: Phase 6 step 8 - grouped guard alerts (every member kept) and the quarantine folder log.
+    """
+    ALTER TABLE guard_events ADD COLUMN items TEXT NOT NULL DEFAULT '[]';
+    CREATE TABLE guard_quarantine (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        event_id INTEGER REFERENCES guard_events(id) ON DELETE SET NULL,
+        original_path TEXT NOT NULL,
+        stored_name TEXT NOT NULL UNIQUE,
+        mode INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        restored_at TEXT
+    );
+    """,
 ]
 
 

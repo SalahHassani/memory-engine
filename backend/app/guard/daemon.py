@@ -34,6 +34,7 @@ def run_once(home: Path, user_home: Path | None = None, now: float | None = None
         lambda: checks.check_ssh(user_home, state),
         lambda: checks.check_downloads(user_home, state),
         lambda: checks.check_mass_changes(cfg["folders"], state, now),
+        lambda: checks.check_ports(state),
     ):
         try:
             alerts += fn()
@@ -42,12 +43,10 @@ def run_once(home: Path, user_home: Path | None = None, now: float | None = None
     save_state(home, state)
     ignore = set(cfg["ignore"])
     sent = []
-    for a in alerts:
-        if a.fingerprint in ignore:
-            continue
+    for a in checks.group_alerts([a for a in alerts if a.fingerprint not in ignore]):
         try:
-            write_guard_alert(home, {**a.as_dict(), "detected_at": now})
-            sent.append(a.as_dict())
+            write_guard_alert(home, {**a, "detected_at": now})
+            sent.append(a)
         except Exception:  # noqa: BLE001 - e.g. app never unlocked yet (no inbox key)
             log.exception("could not store a guard alert")
     if sent and notify and shutil.which("notify-send"):

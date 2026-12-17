@@ -222,3 +222,108 @@ def check_mass_changes(folders: list[str], state: dict, now: float) -> list[Aler
         path = str(example[0]) if example else None
         alerts.append(Alert(severity, "mass_change", title, "; ".join(reasons), path, fingerprint=fingerprint))
     return alerts
+
+
+# ---- new listening ports (Phase 6 step 8) ---------------------------------------------------
+PROC = Path("/proc")
+EPHEMERAL = 32768  # ports from here up change on every start, so they are keyed by program only
+
+
+def _addr(hexaddr: str) -> tuple[str, int]:
+    host, port = hexaddr.split(":")
+    if len(host) == 8:
+        ip = ".".join(str(b) for b in reversed(bytes.fromhex(host)))
+    else:  # IPv6: four little-endian 32-bit words
+        words = [bytes.fromhex(host[i : i + 8])[::-1].hex() for i in range(0, 32, 8)]
+        full = "".join(words)
+        ip = ":".join(full[i : i + 4] for i in range(0, 32, 4))
+        ip = {"0000:0000:0000:0000:0000:0000:0000:0000": "::", "0000:0000:0000:0000:0000:0000:0000:0001": "::1"}.get(
+            ip, ip
+        )
+    return ip, int(port, 16)
+
+
+def listening_sockets(proc: Path = PROC, uid: int | None = None) -> list[dict]:
+    """TCP sockets in LISTEN state owned by this user: [{program, port, address}]."""
+    uid = os.getuid() if uid is None else uid
+    socks: dict[str, tuple[str, int]] = {}
+    for name in ("tcp", "tcp6"):
+        try:
+            lines = (proc / "net" / name).read_text().splitlines()[1:]
+        except OSError:
+            continue
+        for line in lines:
+            f = line.split()
+            if len(f) > 9 and f[3] == "0A" and f[7] == str(uid):
+                socks[f[9]] = _addr(f[1])
+    owners: dict[str, str] = {}
+    if socks:
+        for pid in proc.iterdir():
+            if not pid.name.isdigit():
+                continue
+            try:
+                fds = list((pid / "fd").iterdir())
+                comm = (pid / "comm").read_text().strip() or "?"
+            except OSError:
+                continue  # other users' processes are not readable, by design
+            for fd in fds:
+                try:
+                    link = os.readlink(fd)
+                except OSError:
+                    continue
+                if link.startswith("socket:[") and (inode := link[8:-1]) in socks:
+                    owners[inode] = comm
+    return [{"program": owners.get(i, "?"), "address": a, "port": p} for i, (a, p) in socks.items()]
+
+
+def check_ports(state: dict, proc: Path = PROC, uid: int | None = None) -> list[Alert]:
+    current: dict[str, str] = {}
+    found: dict[str, dict] = {}
+    for s in listening_sockets(proc, uid):
+        port = s["port"] if s["port"] < EPHEMERAL else "ephemeral"
+        key = hashlib.sha256(f"{s['program']}|{port}".encode()).hexdigest()[:24]
+        current[key] = s["program"]
+        found.setdefault(key, s)
+    old = state.get("ports")
+    state["ports"] = current
+    if old is None:
+        return []
+    alerts = []
+    for key, s in found.items():
+        if key in old:
+            continue
+        local = s["address"] in ("127.0.0.1", "::1") or s["address"].startswith("127.")
+        where = "only this computer can connect" if local else "other computers on the network can connect"
+        alerts.append(Alert(
+            "info" if local else "warning", "port", "A program started listening on a network port",
+            f"{s['program']} on port {s['port']} ({where})", None, fingerprint=f"port-{key}",
+        ))  # fmt: skip
+    return alerts
+
+
+# ---- grouping (Phase 6 step 8): many alerts of one kind in one run become one ----------------
+SEVERITY_RANK = {"info": 0, "warning": 1, "high": 2}
+
+
+def group_alerts(alerts: list[Alert]) -> list[dict]:
+    """One dict per check. A group keeps every member's path and fingerprint in `items`, so
+    "This was me" ignores all of them and Quarantine can move all of the files."""
+    by_check: dict[str, list[Alert]] = {}
+    for a in alerts:
+        by_check.setdefault(a.check, []).append(a)
+    out = []
+    for group in by_check.values():
+        first = group[0].as_dict()
+        if len(group) > 1:
+            details = [a.detail for a in group]
+            first["detail"] = (
+                f"{len(group)} items: "
+                + "; ".join(details[:5])
+                + (f"; and {len(group) - 5} more" if len(group) > 5 else "")
+            )
+            first["severity"] = max((a.severity for a in group), key=SEVERITY_RANK.__getitem__)
+            first["path"] = None
+            first["fingerprint"] = hashlib.sha256("|".join(a.fingerprint for a in group).encode()).hexdigest()[:32]
+        first["items"] = [{"path": a.path, "fingerprint": a.fingerprint, "detail": a.detail} for a in group]
+        out.append(first)
+    return out

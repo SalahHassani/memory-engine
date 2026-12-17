@@ -12,6 +12,8 @@ type GuardEvent = {
   detail: string
   path: string | null
   status: string
+  items?: { path: string | null; detail: string }[]
+  quarantine?: { id: number; original_path: string; restored_at: string | null }[]
 }
 type GuardStatus = { installed: boolean; last_run: number | null; watched_folders: number; new_alerts: number }
 
@@ -20,6 +22,7 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
   const { t } = useApp()
   const [events, setEvents] = useState<GuardEvent[]>([])
   const [status, setStatus] = useState<GuardStatus | null>(null)
+  const [note, setNote] = useState('')
 
   const load = () => {
     api
@@ -39,6 +42,18 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
     load()
   }
 
+  async function quarantine(id: number) {
+    const r = await api.post<{ moved: number }>(`/api/guard/events/${id}/quarantine`, {})
+    setNote(t('guard.moved', { n: String(r?.moved ?? 0) }))
+    load()
+  }
+
+  async function restore(qid: number, path: string) {
+    await api.post(`/api/guard/quarantine/${qid}/restore`, {})
+    setNote(t('guard.restored', { name: baseName(path) }))
+    load()
+  }
+
   const advice = (e: GuardEvent) => t(`guard.advice.${e.check_name}` as Key)
   const list = (
     <ul className="space-y-2">
@@ -53,9 +68,35 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
           </p>
           <p className="muted break-all">{e.detail}</p>
           <p className="muted">{advice(e)}</p>
+          {e.quarantine?.map((q) => (
+            <p key={q.id} className="flex flex-wrap gap-2 items-center">
+              <span>
+                {t(q.restored_at ? 'guard.restored' : 'guard.quarantined', { name: baseName(q.original_path) })}
+              </span>
+              {!q.restored_at && (
+                <button type="button" className="underline" onClick={() => void restore(q.id, q.original_path)}>
+                  {t('guard.restore')}
+                </button>
+              )}
+            </p>
+          ))}
           <p className="text-xs muted">
             {e.detected_at.replace('T', ' ').slice(0, 16)} · {t(`guard.status.${e.status}` as Key)}
           </p>
+          {e.check_name === 'download' && !e.quarantine?.length && e.status !== 'this_was_me' && (
+            <button
+              type="button"
+              className="mt-1 underline font-medium"
+              title={t('guard.quarantineHint')}
+              aria-describedby={`q-hint-${e.id}`}
+              onClick={() => void quarantine(e.id)}
+            >
+              {t('guard.quarantine')}
+            </button>
+          )}
+          <span id={`q-hint-${e.id}`} className="sr-only">
+            {t('guard.quarantineHint')}
+          </span>
           {e.status === 'new' && (
             <div className="mt-1 flex flex-wrap gap-3">
               <button type="button" className="underline" onClick={() => void act(e.id, 'this_was_me')}>
@@ -79,6 +120,7 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
     return (
       <section className="card w-full max-w-xl text-sm" role="alert" aria-label={t('guard.title')}>
         <p className="font-medium mb-1">{t('guard.newAlerts', { n: String(events.length) })}</p>
+        {note && <p role="status">{note}</p>}
         {list}
       </section>
     )
@@ -95,8 +137,13 @@ export function GuardAlerts({ mode }: { mode: 'home' | 'settings' }) {
           })}
         </p>
       )}
+      {note && <p role="status">{note}</p>}
       {events.length ? list : <p className="muted">{t('guard.none')}</p>}
       <p className="muted">{t('guard.limits')}</p>
     </div>
   )
+}
+
+function baseName(p: string) {
+  return p.split(/[\\/]/).pop() ?? p
 }

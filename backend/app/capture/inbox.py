@@ -177,9 +177,15 @@ def write(home: Path, c: Capture) -> str:
     return item_id
 
 
+GUARD_ITEMS = 100
+
+
 def write_guard_alert(home: Path, alert: dict) -> str:
     """Seal one guard alert (Phase 5). Same write-only path as captures; small by design."""
-    body = json.dumps(alert, ensure_ascii=False)[:8000]
+    alert = {**alert, "items": list(alert.get("items") or [])[:GUARD_ITEMS]}
+    body = json.dumps(alert, ensure_ascii=False)
+    if len(body) > 64000:  # never cut JSON in half: drop the item list instead
+        body = json.dumps({**alert, "items": []}, ensure_ascii=False)[:64000]
     pub = load_public_key(home)
     d = queue_dir(home)
     d.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -202,11 +208,23 @@ def _store_guard_alert(s, header: dict) -> None:
         raise ValueError("bad guard alert")
     s.store.x(
         "INSERT OR IGNORE INTO guard_events (alert_id, detected_at, severity, check_name, title, detail, path, "
-        "fingerprint) VALUES (?,?,?,?,?,?,?,?)",
+        "fingerprint, items) VALUES (?,?,?,?,?,?,?,?,?)",
         (header["id"], header["received_at"], a["severity"], str(a.get("check", ""))[:40], str(a.get("title", ""))[:300],
          str(a.get("detail", ""))[:1000], (str(a["path"])[:2000] if a.get("path") else None),
-         str(a.get("fingerprint", ""))[:64]),
+         str(a.get("fingerprint", ""))[:64], json.dumps(_guard_items(a.get("items")))),
     )  # fmt: skip
+
+
+def _guard_items(raw) -> list[dict]:
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for it in raw[:GUARD_ITEMS]:
+        if isinstance(it, dict):
+            path = it.get("path")
+            out.append({"path": str(path)[:2000] if path else None, "fingerprint": str(it.get("fingerprint", ""))[:64],
+                        "detail": str(it.get("detail", ""))[:300]})  # fmt: skip
+    return out
 
 
 def pending_files(home: Path) -> list[Path]:
