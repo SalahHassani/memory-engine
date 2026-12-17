@@ -31,9 +31,9 @@ def _dt(s: str | None) -> datetime | None:
         return None
 
 
-def people_for(parsed: dict, owner: str | None, facts: list[dict]) -> list[Person]:
-    """Known people from memory (with roles), plus everyone else in the chat (no role)."""
-    known = people_from_facts(facts)
+def people_for(parsed: dict, owner: str | None, facts: list[dict], extra: list[Person] | None = None) -> list[Person]:
+    """Known people from memory and the people map (with roles), plus everyone else in the chat (no role)."""
+    known = list({p.name.lower(): p for p in [*(extra or []), *people_from_facts(facts)]}.values())
     by_name = {p.name.lower(): p for p in known}
     out = list(known)
     for key, name in parsed["senders"].items():

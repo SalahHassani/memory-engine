@@ -153,6 +153,9 @@ def merge_fact(store, f: ExtractedFact, source_entry_id: int | None) -> tuple[st
                 note=f"contradicted by fact {new['id']}",
                 confidence=round(old["confidence"] * 0.6, 3),
             )
+    from app.memory.contradictions import detect
+
+    detect(store, new)  # ask kindly instead of silently overwriting (Phase 4 spec 3.5)
     return "added", new
 
 

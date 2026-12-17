@@ -11,8 +11,9 @@ from __future__ import annotations
 import numpy as np
 
 from app.dataset import pii
-from app.dataset.anonymize import anonymize, people_from_facts
+from app.dataset.anonymize import anonymize
 from app.dataset.schema import system_message
+from app.memory.people import all_people
 
 OWN_WORDS_QUALITY = 0.8
 GOLD_QUALITY = 0.95
@@ -40,7 +41,7 @@ def add_example(
 ) -> int:
     store = s.store
     facts = store.list_facts()
-    people = people_from_facts(facts)
+    people = all_people(store)
     secrets = [f["object"] for f in facts if f["sensitivity"] == "secret"]
     q = anonymize(_mask_secrets(question.strip(), secrets), people, language)
     a = anonymize(_mask_secrets(answer.strip(), secrets), people, language)

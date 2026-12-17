@@ -139,11 +139,14 @@ export function Session({ onAnswered }: { onAnswered: () => void }) {
     setError('')
     try {
       if (action === 'answer') {
-        await api.post(`/api/interview/questions/${q.id}/answer`, {
+        const r = await api.post<{ follow_up?: Question | null }>(`/api/interview/questions/${q.id}/answer`, {
           text,
           kind: 'reflection',
           sensitivity: secret ? 'secret' : 'normal',
         })
+        // Short answer: the twin goes one level deeper right away (Phase 4 spec 3.5).
+        const fu = r?.follow_up
+        if (fu) setQs((list) => (list ? [...list.slice(0, i + 1), fu, ...list.slice(i + 1)] : list))
         setAnswered((n) => n + 1)
         onAnswered()
       } else await api.post(`/api/interview/questions/${q.id}/skip`)

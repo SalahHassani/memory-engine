@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 10)
+- Follow-ups: a short interview or Daily Question answer (< 15 words) gets one deeper question quoting it; interview follow-ups come next in the session (`source: followup`), never a follow-up on a follow-up.
+- Contradictions: when a new fact clashes with an earlier one (one-value relations like lives_in, or likes/dislikes the same thing), Home asks "In March you said X. Now you said Y. Did something change?". Changed / earlier is right / both / not now; changed and earlier-is-right update the facts and create a `correction` example (my own words if I write some). Secret facts never trigger it. Fixture: `tests/fixtures/alex_contradictions.json`.
+- People page: people from facts plus people added by hand, role, local notes, mentions, remove with undo, "Tell me about Mia, your sister." one person at a time. Every name on the map (hidden ones too) is replaced by its role in generated, own-words and imported examples (migration 22).
+
 ### Added (Phase 4 step 9)
 - Life Story page: 15 chapters × 6 guided questions (EN/DE), text or local dictation (audio not stored), privacy per answer, pause/resume, progress per chapter. Answers become entries and own-words `story` examples (`source_kind: life_story`, secret answers excluded). Chapter summary (optional local draft) becomes an episode ("story" memory), an example tagged own_words / light_edit / generated depending on how much I changed the draft, and an entry for the generator (migration 21).
 

@@ -11,6 +11,7 @@ import zipfile
 from app.dataset.importers import Files, ImportFormatError, parse
 from app.dataset.importers.build import build_items, people_for, preview
 from app.dataset.importers.sandbox import parse_isolated
+from app.memory.people import all_people
 
 PREVIEW_TTL = 3600  # seconds a parsed upload waits for "Import"
 BATCH = 200
@@ -43,7 +44,7 @@ def owner_preview(s, token: str, owner: str | None) -> dict:
     parsed = item["parsed"]
     if owner is not None and owner not in parsed["senders"]:
         raise ImportFormatError("unknown sender")
-    people = people_for(parsed, owner, s.store.list_facts())
+    people = people_for(parsed, owner, s.store.list_facts(), all_people(s.store))
     return preview(parsed, owner, people)
 
 
@@ -120,7 +121,7 @@ def run_job(s, payload: dict, ctx) -> dict:
     store.x("UPDATE import_jobs SET status='running' WHERE id=?", (iid,))
     parsed = item["parsed"]
     ctx.progress(0.02, "preparing")
-    people = people_for(parsed, item["owner"], store.list_facts())
+    people = people_for(parsed, item["owner"], store.list_facts(), all_people(store))
     items, counts = build_items(parsed, item["owner"], people)
     dates = sorted(i["date"] for i in items if i["date"])
     created = 0

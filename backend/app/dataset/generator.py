@@ -27,8 +27,9 @@ from app.ai.client import AIError
 from app.ai.prompts import INJECTION_GUARD
 from app.daily.style import _lang
 from app.dataset import quality
-from app.dataset.anonymize import Person, anonymize, people_from_facts
+from app.dataset.anonymize import Person, anonymize
 from app.dataset.schema import LANGUAGES, TOPICS, TYPES, system_message
+from app.memory.people import all_people
 
 log = logging.getLogger(__name__)
 MIN_EXAMPLES, MAX_EXAMPLES = 2, 6
@@ -255,7 +256,7 @@ def generate_for_source(s, src: Source, backend: Backend, existing: list[np.ndar
     st = store.get_settings()
     style = store.latest_style()
     facts = store.list_facts()
-    people: list[Person] = people_from_facts(facts)
+    people: list[Person] = all_people(store)  # facts + the people map (names stay local)
     secrets = [f["object"] for f in facts if f["sensitivity"] == "secret"]
     lang_guess = _lang(src.text)
     lang = lang_guess if lang_guess in LANGUAGES else "en"

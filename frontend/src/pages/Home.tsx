@@ -23,6 +23,7 @@ import { TwoFutures } from '../components/TwoFutures'
 import { DecisionFollowups } from '../components/DecisionFollowups'
 import { DailyRhythm } from '../components/DailyRhythm'
 import { DailyQuestion } from '../components/DailyQuestion'
+import { Contradictions } from '../components/Contradictions'
 import { postPartial, useHandsFree } from '../lib/handsFree'
 
 type Turn = {
@@ -313,6 +314,7 @@ export function Home() {
   return (
     <section className="flex flex-col items-center gap-4 py-4" aria-label={avatar?.name}>
       <DailyQuestion />
+      <Contradictions />
       <BackupReminder />
       <DecisionFollowups />
       <DailyRhythm />

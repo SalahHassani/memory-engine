@@ -161,6 +161,13 @@ open it). After you unlock, they become entries and the app says "3 new captures
   you like. Each answer becomes a story example in your words (secret answers never do).
   At the end you write a short summary (the local model can draft it from your answers);
   it becomes a story memory the twin can recall.
+* **Going deeper:** a short answer to an interview or Daily Question gets one follow-up
+  ("You said "Bread". Why did that matter to you?"). When something you say now doesn't
+  match what you said before ("In March you said you live in Leipzig, now Berlin"), Home
+  asks kindly whether it changed; your answer keeps memory true and becomes correction
+  data. **People** lists the people in your life with roles; names stay on this computer
+  and are replaced by roles ("my sister") in every training example, including people
+  you added or removed by hand. The twin asks about them one at a time.
 * **Writing Practice:** Practice shows 3 everyday messages a day (a landlord's email, a
   friend's WhatsApp, a recruiter on LinkedIn…), adapted to your job and city once the twin
   knows them. You write the reply yourself; each reply becomes a gold "style" example in

@@ -82,3 +82,18 @@ export type Chapter = {
     sensitivity: string
   }[]
 }
+
+export type Person = {
+  id: number
+  role: string
+  display_name: string
+  notes: string
+  source: 'facts' | 'user'
+  mentions: number
+  asked_at: string | null
+}
+export type Contradiction = {
+  id: number
+  kind: 'single_value' | 'opposite'
+  question: string
+}

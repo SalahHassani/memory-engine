@@ -160,7 +160,32 @@ def answer(s, qid: int, text: str, sensitivity: str = "normal") -> dict:
     )
     s.jobs.enqueue("embed", {"entry_id": e["id"]})
     s.jobs.enqueue("extract", {"entry_id": e["id"]}, dedupe=True)
-    return {"entry": e, "question": _row(s.store.one("SELECT * FROM daily_questions WHERE id=?", (qid,)))}
+    from app.collect.followups import follow_up
+
+    return {
+        "entry": e,
+        "question": _row(s.store.one("SELECT * FROM daily_questions WHERE id=?", (qid,))),
+        "follow_up": follow_up(text, q["language"], sensitivity),
+    }
+
+
+def more(s, qid: int, text: str) -> dict:
+    """Answer the follow-up on a short answer: a second entry with the follow-up as context."""
+    from app.collect.followups import follow_up
+
+    q = s.store.one("SELECT * FROM daily_questions WHERE id=?", (qid,))
+    if not q or not q["entry_id"]:
+        raise LookupError(qid)
+    first = s.store.get_entry(q["entry_id"])
+    asked = follow_up(first["text"], q["language"], first["sensitivity"]) if first else None
+    if not asked:
+        raise ValueError("no follow-up for this answer")
+    if s.store.one("SELECT id FROM entries WHERE kind='daily_question' AND context=?", (asked,)):
+        raise ValueError("already answered")
+    e = s.store.add_entry("daily_question", text.strip(), sensitivity=first["sensitivity"], context=asked)
+    s.jobs.enqueue("embed", {"entry_id": e["id"]})
+    s.jobs.enqueue("extract", {"entry_id": e["id"]}, dedupe=True)
+    return {"entry": e}
 
 
 def skip(s, qid: int) -> bool:

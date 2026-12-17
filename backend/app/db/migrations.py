@@ -604,7 +604,55 @@ MIGRATIONS: list[str] = [
         UNIQUE (chapter_key, question_index)
     );
     """,
+    # 22: Phase 4 step 10 - people map (names stay local, never in examples), kind
+    # questions about contradictions between what I said earlier and now, and interview
+    # follow-ups on short answers (source 'followup').
+    """
+    CREATE TABLE people (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        role TEXT NOT NULL DEFAULT '',
+        display_name TEXT NOT NULL,
+        notes TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT 'facts' CHECK (source IN ('facts','user')),
+        hidden INTEGER NOT NULL DEFAULT 0,
+        asked_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE UNIQUE INDEX idx_people_name ON people(lower(display_name));
+    CREATE TABLE contradictions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        old_fact_id INTEGER NOT NULL REFERENCES facts(id) ON DELETE CASCADE,
+        new_fact_id INTEGER NOT NULL REFERENCES facts(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('single_value','opposite')),
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','changed','old_true','both','dismissed')),
+        answer TEXT,
+        example_id INTEGER REFERENCES training_examples(id) ON DELETE SET NULL,
+        created_at TEXT NOT NULL,
+        resolved_at TEXT,
+        UNIQUE (old_fact_id, new_fact_id)
+    );
+    CREATE INDEX idx_contradictions_status ON contradictions(status, id);
+    CREATE TABLE interview_questions_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        area TEXT NOT NULL,
+        text TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'en',
+        source TEXT NOT NULL DEFAULT 'bank' CHECK (source IN ('bank','model','followup')),
+        created_at TEXT NOT NULL,
+        answered_at TEXT,
+        skipped INTEGER NOT NULL DEFAULT 0,
+        entry_id INTEGER REFERENCES entries(id) ON DELETE SET NULL
+    );
+    INSERT INTO interview_questions_new SELECT id, area, text, language, source, created_at, answered_at, skipped,
+        entry_id FROM interview_questions;
+    DROP TABLE interview_questions;
+    ALTER TABLE interview_questions_new RENAME TO interview_questions;
+    CREATE INDEX idx_interview_open ON interview_questions(answered_at, skipped);
+    """,
 ]
+
+
 FK_OFF = "-- fk-off"  # first line of a migration that rebuilds a table others point to
 
 
