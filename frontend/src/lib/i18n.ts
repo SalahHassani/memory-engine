@@ -630,6 +630,15 @@ const en = {
     'If you didn’t add a key: remove the unknown line from ~/.ssh/authorized_keys and change your passwords.',
   'guard.advice.download':
     'Don’t open it unless you’re sure where it came from. Files that look like documents but are programs are a common trick.',
+  'guard.title.port': 'A program started listening on a network port',
+  'guard.advice.port':
+    'Normal for development tools, games and chat apps. If you don’t recognize the program and other computers can connect, close it and check what installed it.',
+  'guard.quarantine': 'Quarantine',
+  'guard.quarantineHint': 'Moves the file into a locked folder. You can restore it later.',
+  'guard.quarantined': 'In quarantine: {name}',
+  'guard.restore': 'Restore',
+  'guard.restored': 'Restored: {name}',
+  'guard.moved': '{n} file(s) moved to quarantine.',
   'comingUp.title': 'Coming up',
   'comingUp.line': '{meaning}: {name}, in {days} days',
   'comingUp.suggest': 'Found in a document: {kind} on {date} ({name}). Remind you?',
@@ -1799,6 +1808,15 @@ const de: Partial<Dict> = {
     'Wenn du keinen Schlüssel hinzugefügt hast: Entferne die unbekannte Zeile aus ~/.ssh/authorized_keys und ändere deine Passwörter.',
   'guard.advice.download':
     'Nicht öffnen, wenn du dir nicht sicher bist, woher sie kommt. Dateien, die wie Dokumente aussehen, aber Programme sind, sind ein häufiger Trick.',
+  'guard.title.port': 'Ein Programm wartet jetzt auf einem Netzwerk-Port',
+  'guard.advice.port':
+    'Normal bei Entwicklerwerkzeugen, Spielen und Chat-Apps. Wenn du das Programm nicht kennst und andere Computer sich verbinden können: Schließe es und prüfe, was es installiert hat.',
+  'guard.quarantine': 'Quarantäne',
+  'guard.quarantineHint': 'Verschiebt die Datei in einen gesperrten Ordner. Du kannst sie später wiederherstellen.',
+  'guard.quarantined': 'In Quarantäne: {name}',
+  'guard.restore': 'Wiederherstellen',
+  'guard.restored': 'Wiederhergestellt: {name}',
+  'guard.moved': '{n} Datei(en) in Quarantäne verschoben.',
   'comingUp.title': 'Demnächst',
   'comingUp.line': '{meaning}: {name}, in {days} Tagen',
   'comingUp.suggest': 'In einem Dokument gefunden: {kind} am {date} ({name}). Erinnern?',
