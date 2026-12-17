@@ -67,6 +67,28 @@ async def add_voice(audio: UploadFile = File(...), s=Depends(require_session)):
     return s.store.get_entry(e["id"])
 
 
+MAX_WALK = 200 * 1024 * 1024  # ~30 minutes of compressed audio, with room to spare
+
+
+@router.post("/entries/talk-walk")
+async def add_talk_walk(audio: UploadFile = File(...), s=Depends(require_session)):
+    """A long free-talk recording (up to 30 minutes). Transcribed locally, then split
+    into one entry per topic."""
+    mime = (audio.content_type or "").split(";")[0]
+    if mime not in AUDIO_TYPES:
+        raise HTTPException(415, f"Unsupported audio type {mime!r}")
+    data = await audio.read(MAX_WALK + 1)
+    if len(data) > MAX_WALK:
+        raise HTTPException(413, "Recording too large (about 30 minutes is the limit)")
+    if not data:
+        raise HTTPException(400, "Empty recording")
+    media_id, sha, path = s.vault.put(data)
+    s.store.add_media(media_id, "voice", path.name, sha, mime)
+    e = s.store.add_entry("talk_walk", "", media_id=media_id, status="pending_transcription")
+    s.jobs.enqueue("transcribe", {"entry_id": e["id"]}, dedupe=True)
+    return s.store.get_entry(e["id"])
+
+
 MAX_PHOTO = 40 * 1024 * 1024
 
 

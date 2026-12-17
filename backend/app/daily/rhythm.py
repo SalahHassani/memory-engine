@@ -16,6 +16,8 @@ TEXT = {
         "goal": "Did you move toward “{x}” today, even a little?",
         "area": "Tell me one small thing about {x} from today.",
         "fallback": "What was the best moment of today?",
+        "event_today": "Today you had “{x}” in your calendar. How was it?",
+        "event_yesterday": "Yesterday you had “{x}” in your calendar. How was it?",
         "weekly": "What do you want next week to look like?",
         "summary": "Saved {n} reflections. {learned} new things to confirm. Streak: {streak} days.",
     },
@@ -25,6 +27,8 @@ TEXT = {
         "goal": "Bist du heute „{x}“ ein Stück näher gekommen?",
         "area": "Erzähl mir eine kleine Sache zum Thema {x} von heute.",
         "fallback": "Was war der schönste Moment heute?",
+        "event_today": "Heute stand „{x}“ in deinem Kalender. Wie war es?",
+        "event_yesterday": "Gestern stand „{x}“ in deinem Kalender. Wie war es?",
         "weekly": "Wie soll deine nächste Woche aussehen?",
         "summary": "{n} Reflexionen gespeichert. {learned} neue Dinge zum Bestätigen. Serie: {streak} Tage.",
     },
@@ -75,6 +79,11 @@ def evening_questions(store, today: str, lang: str) -> list[str]:
     intention = _entries(store, "checkin", today)
     if intention:
         qs.append(t["intention"].format(x=intention[-1]["text"][:200]))
+    from app.capture.ics import recent_for_reflection
+
+    ev = recent_for_reflection(store, today)
+    if ev:
+        qs.append(t[f"event_{ev['when']}"].format(x=ev["summary"][:120]))
     goals = active_goals(store)
     if goals:
         qs.append(t["goal"].format(x=goals[0]["title"]))  # the active goal with the nearest target date

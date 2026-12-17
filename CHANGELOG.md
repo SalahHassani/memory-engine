@@ -9,6 +9,11 @@ All notable changes to this project are documented here. The format follows
 Phase 4, "Capture Everything" (in progress). Training your own model is postponed to
 Phase 6, when the dataset is big enough.
 
+### Added (Phase 4 step 6)
+- Talk walk: Journal → 🚶 Talk walk (up to 30 min) or any voice memo of 5+ minutes. Transcribed locally, then split into one entry per topic (TextTiling on the local embeddings + spoken cue phrases like "anyway" / "übrigens"), each with part number and a first topic tag. No AI call.
+- Calendar import (.ics) on the Import page: past events only, once each; title, time, place and notes kept, attendees and organisers never stored; recurring events imported once. The evening reflection asks about today's (or yesterday's) event.
+- `calendar_events` table (migration 18).
+
 ### Added (Phase 4 step 5)
 - Photo journaling: a photo + caption becomes a `photo` entry. The photo is re-encoded from its pixels (turned upright first), so all EXIF/XMP metadata is gone; GPS is kept only if you allow it, and only in the entry. A local vision model via Ollama (default `qwen3-vl:4b`) describes it and asks one question; your answer is added to the entry in your own words. Works from the Journal, the hotkey window, `me photo` and the phone folder.
 - Link/quote save: a link and/or quote + what you think → `link` entry (the quote is kept as context). Nothing is fetched.

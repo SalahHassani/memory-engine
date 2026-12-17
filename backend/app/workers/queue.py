@@ -24,7 +24,7 @@ from typing import Any
 
 log = logging.getLogger(__name__)
 
-KINDS = ("transcribe", "embed", "extract", "import", "generate", "twin_test", "inbox", "describe_photo")
+KINDS = ("transcribe", "embed", "extract", "import", "generate", "twin_test", "inbox", "describe_photo", "split_walk")
 ACTIVE = ("queued", "running")
 
 

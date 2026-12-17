@@ -24,6 +24,15 @@ def transcribe(s, payload: dict, ctx) -> dict:
         raise
     s.store.update_entry(eid, actor="system", text=text, status="new")
     s.store.x("UPDATE media SET duration=? WHERE id=?", (duration, e["media_id"]))
+    # A long voice memo (e.g. from the phone) is a talk walk: split it into topics.
+    from app.capture.talkwalk import AUTO_WALK_SECONDS
+
+    if e["kind"] == "voice" and (duration or 0) >= AUTO_WALK_SECONDS:
+        s.store.x("UPDATE entries SET kind='talk_walk' WHERE id=?", (eid,))
+        e = s.store.get_entry(eid)
+    if e["kind"] == "talk_walk":
+        s.jobs.enqueue("split_walk", {"entry_id": eid}, dedupe=True)
+        return {"entry_id": eid, "chars": len(text), "duration": duration, "talk_walk": True}
     ctx.progress(0.8, "indexing")
     s.retriever.index_entry(s.store.get_entry(eid))
     s.jobs.enqueue("extract", {"entry_id": eid, "force": bool(payload.get("force_extract"))}, dedupe=True)
@@ -98,7 +107,15 @@ def describe_photo(s, payload: dict, ctx) -> dict:
     return describe(s, int(payload["entry_id"]))
 
 
+def split_walk(s, payload: dict, ctx) -> dict:
+    """Talk walk: split the transcript into one entry per topic (local, no AI)."""
+    from app.capture.talkwalk import split_entry
+
+    return split_entry(s, int(payload["entry_id"]))
+
+
 def register_all(queue) -> None:
+    queue.register("split_walk", split_walk)
     queue.register("describe_photo", describe_photo)
     queue.register("inbox", inbox)
     queue.register("twin_test", twin_test)
