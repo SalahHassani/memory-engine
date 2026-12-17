@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -102,6 +103,13 @@ for (const width of [1280, 360]) {
     for (const p of PAGES) {
       await page.goto(`/#/${p}`)
       await page.waitForLoadState('networkidle')
+      // let enter animations finish: mid-fade text is faint and fails the contrast check
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((a: Animation) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+      )
+      await page.waitForTimeout(400)
       await page
         .locator('main h1')
         .first()
