@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
+import { useConfirm } from '../components/ui'
 
 type Folder = {
   id: number
@@ -14,6 +15,7 @@ type FoldersView = { folders: Folder[]; suggestions: string[]; ocr_available: bo
 /** Phase 5: folders the twin may read (file index) and watch (guard). */
 export function FoldersSettings() {
   const { t } = useApp()
+  const confirm = useConfirm()
   const [view, setView] = useState<FoldersView | null>(null)
   const [path, setPath] = useState('')
   const [error, setError] = useState('')
@@ -45,7 +47,12 @@ export function FoldersSettings() {
   }
 
   async function remove(f: Folder) {
-    if (!window.confirm(t('folders.removeConfirm'))) return
+    const ok = await confirm({
+      title: t('folders.removeConfirm'),
+      confirmLabel: t('folders.removeButton'),
+      danger: true,
+    })
+    if (!ok) return
     await api.del(`/api/files/folders/${f.id}`)
     await load()
   }
