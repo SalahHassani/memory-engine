@@ -759,6 +759,15 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_guard_events_status ON guard_events(status, detected_at);
     """,
+    # 28: Phase 6 step 5 - the weekly look-back sentence (local model by default; never secret items).
+    """
+    CREATE TABLE weekly_summaries (
+        week_start TEXT PRIMARY KEY,
+        text TEXT NOT NULL,
+        backend TEXT NOT NULL CHECK (backend IN ('local','claude')),
+        created_at TEXT NOT NULL
+    );
+    """,
 ]
 
 

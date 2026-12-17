@@ -48,6 +48,7 @@ backend/app/
   capture/ collect/ quality/                  (Phase 4: inbox, life story, practice, tagging)
   files/ guard/  ai/routing.py                (Phase 5: folders, file index, doc dates; guard
                                                process writes alerts via the sealed inbox)
+  insights/                                   (Phase 6: timeline, weekly what-changed card)
   db/            migrations.py (numbered), store.py (all DB access + audit)
 backend/tests/   pytest; fakes.py mocks AI/Ollama; synthetic fixtures only
 frontend/e2e/     Playwright smoke tests + axe accessibility check (Phase 6)

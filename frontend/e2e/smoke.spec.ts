@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -79,6 +80,7 @@ const PAGES = [
   'memory',
   'people',
   'goals',
+  'insights',
   'dataset',
   'interview',
   'lifestory',
@@ -101,6 +103,13 @@ for (const width of [1280, 360]) {
     for (const p of PAGES) {
       await page.goto(`/#/${p}`)
       await page.waitForLoadState('networkidle')
+      // let enter animations finish: mid-fade text is faint and fails the contrast check
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every((a: Animation) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+      )
+      await page.waitForTimeout(400)
       await page
         .locator('main h1')
         .first()
@@ -124,4 +133,17 @@ test('desktop tray hooks: Lock now event and guard link', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Privacy & security' })).toHaveAttribute('aria-selected', 'true')
   await page.evaluate("window.dispatchEvent(new Event('me:lock'))")
   await expect(page.getByLabel('Passphrase', { exact: true })).toBeVisible()
+})
+
+test('timeline shows a new entry and the weekly numbers count it', async ({ page }) => {
+  await unlock(page)
+  await page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name: 'Journal' }).click()
+  await page.getByLabel('Write an entry').fill('Alex Beispiel tried the new climbing gym')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await page.goto('/#/insights')
+  await expect(page.getByRole('heading', { level: 1, name: 'Timeline' })).toBeVisible()
+  await expect(page.getByText('Alex Beispiel tried the new climbing gym')).toBeVisible()
+  await expect(page.locator('.stat').filter({ hasText: 'Entries' }).locator('.stat-value')).not.toHaveText('0')
+  await page.getByRole('button', { name: 'Entry', pressed: true }).click()
+  await expect(page.getByText('Alex Beispiel tried the new climbing gym')).toHaveCount(0)
 })

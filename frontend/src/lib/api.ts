@@ -67,7 +67,9 @@ export type Settings = {
   ollama_model: string
   claude_generator_opt_in: boolean
   offline_fallback: boolean
-  model_routing?: Record<'chat' | 'extract_facts' | 'documents', 'claude' | 'local' | 'auto'>
+  model_routing?: Partial<
+    Record<'chat' | 'extract_facts' | 'documents' | 'weekly_summary', 'claude' | 'local' | 'auto'>
+  >
   model_idle_minutes?: number
   last_backup_at: string | null
   future_years: number

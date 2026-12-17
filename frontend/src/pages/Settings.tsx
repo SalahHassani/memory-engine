@@ -356,7 +356,7 @@ export function SettingsPage() {
 
         <Section title={t('routing.title')} group="ai" keywords="model local ollama claude routing modell lokal">
           <p className="text-sm muted mb-2">{t('routing.text')}</p>
-          {(['chat', 'extract_facts', 'documents'] as const).map((task) => (
+          {(['chat', 'extract_facts', 'documents', 'weekly_summary'] as const).map((task) => (
             <label key={task} className="flex items-center justify-between gap-2 text-sm py-1">
               <span>{t(`routing.task.${task}`)}</span>
               <select

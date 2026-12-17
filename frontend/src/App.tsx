@@ -8,6 +8,7 @@ import { Home } from './pages/Home'
 import { Journal } from './pages/Journal'
 import { Memory } from './pages/Memory'
 import { Goals } from './pages/Goals'
+import { Insights } from './pages/Insights'
 import { Growth } from './pages/Growth'
 import { DataHealth } from './pages/DataHealth'
 import { Onboarding } from './pages/Onboarding'
@@ -33,6 +34,7 @@ const PAGES = [
   'memory',
   'people',
   'goals',
+  'insights',
   'dataset',
   'interview',
   'lifestory',
@@ -52,7 +54,7 @@ const NAV: (Page | { group: string; pages: Page[] })[] = [
   'home',
   'journal',
   { group: 'capture', pages: ['interview', 'lifestory', 'opinions', 'practice', 'import'] },
-  { group: 'me', pages: ['memory', 'people', 'goals'] },
+  { group: 'me', pages: ['insights', 'memory', 'people', 'goals'] },
   { group: 'dataset', pages: ['dataset', 'health', 'twin', 'growth'] },
   'vault',
   'settings',
@@ -240,6 +242,7 @@ export default function App() {
         {page === 'memory' && <Memory />}
         {page === 'people' && <People />}
         {page === 'goals' && <Goals />}
+        {page === 'insights' && <Insights />}
         {page === 'dataset' && <Dataset />}
         {page === 'interview' && <Interview />}
         {page === 'opinions' && <Opinions />}
