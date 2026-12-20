@@ -5,7 +5,7 @@ FRONTEND := frontend
 
 
 .PHONY: install-autostart uninstall-autostart install-hotkey uninstall-hotkey install-guard uninstall-guard
-.PHONY: models doctor perf desktop desktop-build
+.PHONY: models doctor perf desktop desktop-build security
 .PHONY: help setup setup-lite dev run build test test-backend test-frontend audit lint format hooks clean open-export
 
 help:
@@ -17,6 +17,7 @@ help:
 	@echo "make desktop    desktop window + tray (Tauri; needs Rust, see docs/DESKTOP.md)"
 	@echo "make desktop-build  build the .deb and AppImage"
 	@echo "make test       backend + frontend tests and dependency audits"
+	@echo "make security   offline repository policy checks and self-tests"
 	@echo "make perf       performance budget on the synthetic 10k-entry profile"
 	@echo "make lint       ruff, mypy, eslint, prettier check, typecheck (what CI runs)"
 	@echo "make format     auto-format backend (ruff) and frontend (prettier)"
@@ -65,6 +66,10 @@ perf:
 
 test-frontend:
 	cd $(FRONTEND) && npm test
+
+security:
+	python3 -B -m unittest discover -s scripts -p "test_security_check.py"
+	python3 -B scripts/security_check.py
 
 audit:
 	cd $(BACKEND) && uv run pip-audit --progress-spinner off

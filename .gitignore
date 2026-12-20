@@ -46,3 +46,8 @@ dist/
 desktop/node_modules/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
+
+# Local key metadata, generated backend lockfile and archived branch history
+keyfile.json
+/backend/uv.lock
+*.bundle

@@ -116,3 +116,17 @@ directly.
 
 ## Repository settings to enable (owner)
 GitHub → Settings → Code security: **Secret scanning** and **Push protection**.
+
+## Offline repository checks
+
+Run `make security` from the repository root with Git and Python 3.12. CI runs
+the same command in the Gitleaks job. Synthetic tests use temporary Git repositories.
+
+The check examines tracked paths (including newly staged files) for restricted
+names, checks direct Anthropic imports in backend application code, and checks
+for expected lines in the CI workflow. It reads working copies of tracked source
+files. Stage new code before running it. Diagnostics include paths, not file contents.
+
+The line checks do not evaluate workflow conditions. Dynamic imports and direct
+HTTP calls are outside the import check. CI runs Gitleaks and dependency audits
+separately. These checks do not replace a full security review.
