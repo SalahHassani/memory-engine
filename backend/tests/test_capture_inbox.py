@@ -185,3 +185,22 @@ def test_cli_posts_to_running_app(monkeypatch):
     assert sent["ctype"] == "application/json" and b'"source": "cli"' in sent["body"]
     cli.send("photo", "caption", data=b"\xff\xd8jpeg", mime="image/jpeg", filename="photo")
     assert sent["ctype"].startswith("multipart/form-data") and b'name="kind"\r\n\r\nphoto' in sent["body"]
+
+
+def test_frontend_fallback_preserves_api_routing(tmp_path, monkeypatch, app_env):
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    _, state, config = app_env
+    dist = tmp_path / "frontend"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("test frontend")
+    monkeypatch.setattr(main, "FRONTEND_DIST", dist)
+    client = TestClient(main.create_app(config, state), base_url="http://127.0.0.1:8765")
+    response = client.get("/api/capture")
+    assert response.status_code == 405
+    assert "POST" in response.headers["allow"]
+    assert client.get("/api/missing").status_code == 404
+    assert client.get("/assets/missing.js").status_code == 404
+    assert client.get("/journal").text == "test frontend"
