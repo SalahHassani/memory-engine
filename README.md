@@ -7,7 +7,7 @@ every day. Everything stays on your computer, encrypted.
 > *Talk to it for 5 minutes a day. It remembers, it learns, it grows, and it never
 > leaves your computer.*
 
-**Version 0.6 (Phase 6, "Real App, Look & Insights")**: a desktop app with a tray, a new
+**Version 0.6.0 (Phase 6, "Real App, Look & Insights")**: a desktop app with a tray, a new
 design system, a Timeline and a weekly "what changed" card, a file organizer with undo,
 cheaper background AI (Message Batches) and a battery saver, and a stronger security guard.
 It builds on Phase 5 (watched folders, an encrypted file index with search, document dates,
