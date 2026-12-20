@@ -15,9 +15,9 @@ Principle: **facts live in memory, personality will live in the weights.**
 | 1 | Foundation (journal, memory, avatar, chat) | merged |
 | 2 | Dataset (generation, review, importers, Twin Test) | v0.2.0 |
 | 3 | Future Me (modes, goals, decisions, rhythm, local voice) | v0.3.0 |
-| 4 | Capture Everything (inbox, hotkey, phone, photo, life story, practice, data health, UX) | PRs #33–#47 (#33 merged) |
-| 5 | Files & Guard: routing, folders, file index, doc dates, guard (`specs/PHASE5_SPEC.md`) | PRs #49–#54, pending merge |
-| 6 | Real App, Look & Insights: design system, Tauri app, timeline, organizer, guard+ (`specs/PHASE6_SPEC.md`) | in progress |
+| 4 | Capture Everything (inbox, hotkey, phone, photo, life story, practice, data health, UX) | merged in v0.6.0 |
+| 5 | Files & Guard: routing, folders, file index, doc dates, guard (`specs/PHASE5_SPEC.md`) | merged in v0.6.0 |
+| 6 | Real App, Look & Insights: design system, Tauri app, timeline, organizer, guard+ (`specs/PHASE6_SPEC.md`) | v0.6.0 |
 | 7 | My Own Model (training, needs ≥1,000 examples + GPU) | later |
 | 8 | Voice & Face | later |
 

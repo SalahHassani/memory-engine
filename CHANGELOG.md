@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-20
+
+This release includes Phases 4–6. Capture entries from a phone or desktop,
+search indexed files, review changes on the timeline and organize files with undo.
+
+### Fixed (Phase 6 steps 10–11)
+- Playwright waits for the unlock response and distinguishes Lock from Unlock.
+- With the frontend installed, GET /api/capture now returns 405 and lists POST
+  as the allowed method. Missing API paths still return 404.
+
+### Review scope
+- Security regression tests, dependency audits and repository policy checks passed.
+  The full automated source security review remains outstanding.
+
 ### Security (Phase 6 step 12)
 - Added `make security` and CI checks for restricted paths, direct Anthropic SDK imports and expected CI steps.
 - Git now ignores keyfile.json, backend/uv.lock and Git bundles.
