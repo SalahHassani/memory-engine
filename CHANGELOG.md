@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security (Phase 6 step 12)
+- Added `make security` and CI checks for restricted paths, direct Anthropic SDK imports and expected CI steps.
+- Git now ignores keyfile.json, backend/uv.lock and Git bundles.
+
 ### Security (Phase 6 step 9)
 - Review by hand of the Phase 6 checklist (see docs/SECURITY.md); `pip-audit` and `npm audit`
   clean. Fixed: the server log keeps query strings (search text) out; opening a program or
