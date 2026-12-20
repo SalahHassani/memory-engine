@@ -8,7 +8,7 @@ const PASS = 'alex-beispiel-test-passphrase'
 async function unlock(page: Page) {
   await page.goto('/')
   const setup = page.getByRole('button', { name: 'Create my encrypted space' })
-  const unlockBtn = page.getByRole('button', { name: 'Unlock' })
+  const unlockBtn = page.getByRole('button', { name: 'Unlock', exact: true })
   await expect(setup.or(unlockBtn)).toBeVisible()
   if (await setup.isVisible()) {
     await page.getByLabel('Create a passphrase (at least 10 characters)').fill(PASS)
@@ -18,9 +18,17 @@ async function unlock(page: Page) {
     await page.getByRole('button', { name: 'Not now' }).click() // recovery kit offer
   } else {
     await page.getByLabel('Passphrase', { exact: true }).fill(PASS)
+    // Give the backend time to open the encrypted store before timing the UI.
+    const response = page.waitForResponse(
+      (res) => res.url() === new URL('/api/auth/unlock', page.url()).href && res.request().method() === 'POST',
+      { timeout: 15_000 },
+    )
     await unlockBtn.click()
+    const result = await response
+    expect(result.ok(), `Unlock returned HTTP ${result.status()}`).toBe(true)
   }
-  const lock = page.getByRole('button', { name: 'Lock' })
+  // The lock icon is part of the accessible name. Never match "Unlock".
+  const lock = page.getByRole('button', { name: /\bLock$/ })
   const tour = page.getByRole('button', { name: 'Skip the tour' })
   await expect(lock.or(tour)).toBeVisible()
   if (await tour.isVisible()) await tour.click() // first-run welcome tour
